@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "distribution": "3.5.0",
+  "distribution": "3.5.2",
   "note": "Versions of the components tested together. Mirrors are copies (git subtree --squash) of the commit below; never edit them here: change the component's own repository and run scripts/sync_components.py.",
   "components": {
     "SwarmblyCore": {
@@ -33,11 +33,11 @@
       "folder": "SwarmblyApp",
       "source": "mirror",
       "package": "swarmbly-app",
-      "version": "0.8.1",
+      "version": "0.8.2",
       "repository": "https://github.com/Sebastardito/SwarmblyApp",
-      "ref": "v0.8.1",
-      "commit": "d7030229b014893704c9a84377a2babe2ac5a800",
-      "tree": "3b9e804c96051913f35a9938b6d5a8814c4a0892",
+      "ref": "v0.8.2",
+      "commit": "5da6e372cd71cfdda5d9e373bb9b9cfd62b0e032",
+      "tree": "1b64288665bbbd3c6c361fe88768cb5c07c7bc5f",
       "doi": "10.5281/zenodo.24617539"
     }
   }
