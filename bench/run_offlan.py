@@ -19,7 +19,9 @@ Two modes:
 
 The invitation is printed once as ``SWARMBLY-OFFLAN-INVITE:<base64url>``.
 It contains the relay address, the certificate pin and the signed manifest of
-a disposable test circle; it is not a production invitation.
+a disposable test circle; it is not a production invitation.  Without the App
+the owner also puts a **disposable test member key** in the invitation so the
+second computer can join; never reuse that mode for a real circle.
 """
 
 from __future__ import annotations
@@ -228,10 +230,16 @@ def fictitious_items(count: int) -> list[str]:
     return [f"{words[index % len(words)]} #{index + 1}" for index in range(count)]
 
 
-def canned_answer(prompt: str) -> str:
+class CannedModel:
     """A deterministic stand-in for a model; never written to the report."""
-    digest = hashlib.sha256(prompt.encode("utf-8")).hexdigest()[:10]
-    return f"canned-result-{digest}"
+
+    def answer(self, prompt: str) -> str:
+        digest = hashlib.sha256(prompt.encode("utf-8")).hexdigest()[:10]
+        return f"canned-result-{digest}"
+
+
+def canned_answer(prompt: str) -> str:
+    return CannedModel().answer(prompt)
 
 
 async def _read_line(stream: TLSStream) -> bytes:
