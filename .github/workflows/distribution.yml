@@ -87,3 +87,5 @@ jobs:
         run: python -m pip install --quiet pytest "cryptography>=41"
       - name: Relay tests (Linux)
         run: python -m pytest -q relay/tests
+      - name: Off-LAN loopback test (canned answers)
+        run: python -m pytest -q tests/test_offlan.py

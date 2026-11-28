@@ -238,6 +238,44 @@ For development, the **open battery** in [`dev/`](dev/README.md) uses the same m
 
 The two-node mode is also available for open cases: `python3 bench/run_dev.py --model qwen2.5:7b --two-node --battery bench/dev`. A case may set `"dos_nodos": true`, `"pasajes_al_circulo": true` and `"pasajes_esperados": true`; the row then carries the same report fields. The [team battery](dev_team/README.md) compares one node against 2–3 loopback nodes and writes a CSV plus Markdown; the [node-loss battery](dev_node_loss/README.md) kills a member during a search and checks the honest partial answer. Both accept `--fake-ollama` for a deterministic CI smoke run.
 
+### Off-LAN relay test
+
+`bench/run_offlan.py` exercises the circle relay between two machines on
+different networks and the beta relay.  The reports contain counts, timings,
+names and short prefixes only: never a prompt, an answer, a document or the
+member list.
+
+```bash
+# One machine, one local relay, both roles (CI mode; needs only cryptography)
+python3 bench/run_offlan.py --loopback --tasks 3 --out offlan-report
+
+# Owner computer: create a disposable test circle and print the invitation
+python3 bench/run_offlan.py --role owner --relay relay.example.org:8765 \
+    --pin <sha256> --enrolment-code swe1_... --out owner-report
+
+# Member computer (another network)
+python3 bench/run_offlan.py --role member --invite \
+    'SWARMBLY-OFFLAN-INVITE:...' --out member-report
+```
+
+Without `--app-url`, both roles use disposable test identities and the relay
+client: the owner bootstraps with the operator code, prints the invitation,
+pairs and answers canned tasks; the member joins, runs a real TLS 1.3 session
+through the splice and records the handshake and task latencies.  With
+`--role owner --app-url http://127.0.0.1:<port> --app-token ... --app-data-dir
+<owner data dir>` the script creates the circle and the invitation through the
+App's local API, uses the App key to present the first signed manifest with the
+code, approves the join and runs a few App tasks; the member side uses
+`--app-url`/`--app-token` to accept the invitation and read the counters the
+App exposes.  `--third` also checks that a non-member is refused (on by
+default; `--no-third` disables it).
+
+Each side writes `<role>-report.json` and `.md`: connection path, relay hop,
+inner-TLS handshake and registration time, per-task latency, application
+bytes, receipt with circle and member names, and `nonmember_refused`.
+`--loopback` writes both reports and a `summary.json`/`summary.md`.
+`tests/test_offlan.py` runs loopback in CI with canned answers.
+
 Requirements: Swarmbly installed (the installer's `.venv`, or `--python`), Ollama running with the chat model and `nomic-embed-text`. Run each bank once per version; a technical failure means repeating the whole battery, never a single case.
 
 ---
@@ -472,6 +510,46 @@ python3 bench/run_bank.py --bank /ruta/al/banco --model qwen2.5:7b \
 ```
 
 Para el desarrollo, la **batería abierta** de [`dev/`](dev/README.md) usa la misma maquinaria con material ficticio que se puede leer y usar para ajustar: `python3 bench/run_dev.py --model qwen2.5:7b`. Una segunda batería abierta, [`dev_v3/`](dev_v3/README.md), reproduce los patrones de fallo de los bancos sellados v3 con material ficticio: `python3 bench/run_dev.py --model qwen2.5:7b --battery bench/dev_v3`. Desde el arnés 1.2.0 una ficha puede decir también cómo se pregunta (`Receta:`, `Consulta aprobada:`, `Permiso público:`, `Turno 2:`…), y desde 1.2.1 `Documentos:` admite nombres de archivo con espacios o códigos definidos en una leyenda (`02_CASOS_RESERVADOS/LEYENDA*.md`).
+
+### Prueba del relay fuera de la LAN
+
+`bench/run_offlan.py` prueba el relay del círculo entre dos equipos en redes
+distintas y el relay de la beta.  Los informes solo llevan conteos, tiempos,
+nombres y prefijos cortos: nunca una pregunta, una respuesta, un documento ni
+la lista de miembros.
+
+```bash
+# Un solo equipo, relay local y ambos roles (modo CI; solo necesita cryptography)
+python3 bench/run_offlan.py --loopback --tasks 3 --out offlan-report
+
+# Equipo del dueño: crea un círculo de prueba desechable e imprime la invitación
+python3 bench/run_offlan.py --role owner --relay relay.example.org:8765 \
+    --pin <sha256> --enrolment-code swe1_... --out owner-report
+
+# Equipo del miembro (otra red)
+python3 bench/run_offlan.py --role member --invite \
+    'SWARMBLY-OFFLAN-INVITE:...' --out member-report
+```
+
+Sin `--app-url`, ambos roles usan identidades de prueba desechables y el
+cliente del relay: el dueño hace el bootstrap con el código de operador,
+imprime la invitación, se empareja y responde tareas prefabricadas; el miembro
+entra, ejecuta una sesión TLS 1.3 real por el empalme y registra el handshake y
+las latencias.  Con `--role owner --app-url http://127.0.0.1:<puerto>
+--app-token ... --app-data-dir <carpeta de datos del dueño>` el script crea el
+círculo y la invitación por la API local de la App, usa la clave de la App para
+presentar el primer manifiesto firmado con el código, aprueba la entrada y
+ejecuta unas tareas de la App; el lado del miembro usa `--app-url`/`--app-token`
+para aceptar la invitación y leer los contadores que la App expone.  `--third`
+comprueba además que un no miembro sea rechazado (activo por defecto;
+`--no-third` lo desactiva).
+
+Cada lado escribe `<rol>-report.json` y `.md`: ruta de conexión, salto del
+relay, tiempo de handshake TLS interno y de registro, latencia por tarea,
+bytes de aplicación, recibo con nombres de círculo y miembro, y
+`nonmember_refused`.  `--loopback` escribe ambos informes y un
+`summary.json`/`summary.md`.  `tests/test_offlan.py` ejecuta el loopback en CI
+con respuestas prefabricadas.
 
 **Requisitos:**
 
