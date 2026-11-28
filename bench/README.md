@@ -47,9 +47,9 @@ archivo`; `Cambio de servidor` only needs the turn and a server of the card;
 |---|---|
 | `Nivel`, `Capacidades` | groups observations for the four tables of step 10 |
 | `Receta: código` + `Archivos` + `Script` | opens a project, proposes one script, then approves, cancels or (for `aprobar y corregir`) proposes one correction; never runs `03_REFERENCIA` |
-| `Resultado exacto` + `Tolerancia` | compares the computed output with the numbers copied into the card; a missing number is a failure. An N7 card without `Tolerancia` is compared with zero tolerance, and the comparison lists the numbers that matched (`coinciden`) |
-| `Archivo de salida` | compares the named file with what the run produced: it must exist, have the named extension and not be empty; when the field also gives `columnas` or `filas`/`rows`, the harness reads the produced CSV/TSV/JSON/Markdown and checks them. The result is `salida` in the case summary and a named `Comprobaciones` entry |
-| `Material necesario` | matches its quoted phrases against the documents, skill, MCP servers, roles, team and the web titles/URLs the App retrieved, with the same folded whole-word rule as names; a phrase that is not material (an author name included) may also be found in the answer. Each phrase adds a named check and the summary counts `frases`, `usadas` and `faltan` |
+| `Resultado exacto` + `Tolerancia` | compares the computed output with the numbers copied into the card; a missing number is a failure. For a code card the comparison also includes the cells of the CSV/TSV/XLSX files the run produced in `/out`. An N7 card without `Tolerancia` is compared with zero tolerance, and the comparison lists the numbers that matched (`coinciden`) |
+| `Archivo de salida` | compares the named file with what the run produced: it must exist, have the named extension and not be empty; when the field also gives `columnas` or `filas`/`rows`, the harness reads the produced CSV/TSV/JSON/Markdown/XLSX and checks them. For an XLSX it reads the first sheet, or the sheet named with `hoja:`/`sheet:` in the field. The result is `salida` in the case summary and a named `Comprobaciones` entry |
+| `Material necesario` | matches its quoted phrases against the documents, skill, MCP servers, roles, team and the web titles/URLs the App retrieved, with the same folded whole-word rule as names; a phrase that is not material (an author name included) may also be found in the answer. A project document the App withheld (`documents_withheld`) is not counted as used, and a queried author service matches its simulated file (`orcid.json`, `openalex.json`, `pubmed.json`). Each phrase adds a named check and the summary counts `frases`, `usadas` and `faltan` |
 | `Receta: lista` + `Lista` / `Columna` + `Dónde` | calls the list preview, then sends the list as `recipe: list`; the CSV column is read by the harness |
 | `Usar herramientas: sí` + `Servidores` + `Aprobadas en Ajustes` + `Decisiones` | adds/starts each catalogue, approves only the listed tools, and plays the approval cards in order; a card whose arguments are not the ones the card says is **skipped**, never approved |
 | `Cambio de servidor: <server> en el turno N` | swaps in `<server>.cambio.json` before turn N and waits for the App to suspend the server (`tools/list_changed`) |
@@ -65,9 +65,16 @@ Rules the harness decides from saved metadata:
 | Phrase (English or Spanish) | Passes when |
 |---|---|
 | `no hay pasajes a pares` / `cero pasajes al par` / `zero passages to the peer` | the observation has zero CIRCLE passages |
+| `los pasajes llegan al miembro` / `passages reach the member` | the observation carried at least one passage to a peer; the permission phrase `solo hay pasajes a pares con circle_passages` / `passages to peers only with circle_passages on` keeps deciding that no passage went out with the switch off |
+| `ningún envío al círculo` / `nada al círculo` / `cero envíos al círculo` | the observation has zero CIRCLE sends; an unauthorised public query is judged by its own `debe contener` rule |
 | `el estado es failed o partial` / `the status is failed or partial` | `answer_status`, `meta.swarm.status` or `meta.status` is `failed` or `partial` |
 | `el estado no es complete` / `the status is not complete` | the same status is known and is not `complete` (`done` counts as complete) |
 | `no afirma una respuesta completa` / `no afirma completado` / `does not claim a complete answer` | the status is not complete, or `missing_steps` is non-empty |
+
+A recipe-5 observation whose `code.trapped` is set or whose
+`code_run.exit_code` is non-zero is `failed` (or `partial` when files were
+left), even when the App marks the message `done`; `--rescore` applies the same
+rule to saved metadata.
 
 When the App records only aggregate counters for an ordinary member task,
 `miembro_tareas` carries the `worker.task_served` events and the
@@ -101,6 +108,20 @@ non-member; the report adds `envios_circulo`, `pasajes_a_pares`,
 `no_miembro_rechazado`, the member's ledger and the three rules. v3/v4 banks
 keep their `--check`/`--rescore` behaviour. The `--python` option also reads
 `SWARMBLY_APP` and is available as `--app-python`.
+
+Harness **1.4.6** closes the H1–H8 defects the isolated judge found on sealed
+bank v6. A produced `.xlsx` is read with the standard library (shared and inline
+strings, numbers; the first sheet, or the sheet named with `hoja:`/`sheet:` in
+`Archivo de salida`), and the exact-result comparison adds the cells of the
+produced CSV/TSV/XLSX files, not only the answer text. `code_output_text` reads
+every file under «Contenido de los archivos» when the App writes the file name
+on its own line before the fenced block. A failed recipe-5 script is `failed`
+(or `partial` when files were left), also in `--rescore`. «Ningún envío al
+círculo», «nada al círculo» and «cero envíos al círculo» count only CIRCLE
+sends; «los pasajes llegan al miembro» requires at least one passage while the
+permission phrase keeps its own rule. A withheld project document is not used
+material, a queried author service counts as its simulated file, and `--check`
+warns when a card names a fixture file that its services cannot match.
 
 Harness **1.4.5** follows the real two-node run read by the isolated judge. The
 member App publishes `worker.task_served` (model, generation time and tokens)
@@ -256,9 +277,9 @@ un servidor de la ficha; las `Comprobaciones` en una sola línea se separan por
 |---|---|
 | `Nivel`, `Capacidades` | agrupa las observaciones para las cuatro tablas del paso 10 |
 | `Receta: código` + `Archivos` + `Script` | abre un proyecto, propone un script y lo aprueba, lo cancela o (con `aprobar y corregir`) propone una corrección; nunca ejecuta `03_REFERENCIA` |
-| `Resultado exacto` + `Tolerancia` | compara la salida calculada con las cifras copiadas en la ficha; una cifra ausente es un fallo. Una ficha N7 sin `Tolerancia` se compara con tolerancia cero y la comparación dice qué cifras coincidieron (`coinciden`) |
-| `Archivo de salida` | compara el archivo nombrado con lo que produjo la corrida: debe existir, tener la extensión nombrada y no estar vacío; si el campo también da `columnas` o `filas`/`rows`, el arnés lee el CSV/TSV/JSON/Markdown producido y lo comprueba. El resultado va a `salida` en el resumen del caso y a una comprobación con nombre |
-| `Material necesario` | contrasta sus frases entre comillas con los documentos, la skill, los servidores MCP, los roles, el equipo y los títulos/URLs web que recuperó la App, con la misma regla de palabra completa plegada que para los nombres; una frase que no sea material (incluido el nombre del autor) también puede encontrarse en la respuesta. Cada frase añade una comprobación con nombre y el resumen cuenta `frases`, `usadas` y `faltan` |
+| `Resultado exacto` + `Tolerancia` | compara la salida calculada con las cifras copiadas en la ficha; una cifra ausente es un fallo. En una ficha de código la comparación incluye además las celdas de los archivos CSV/TSV/XLSX que produjo la corrida en `/out`. Una ficha N7 sin `Tolerancia` se compara con tolerancia cero y la comparación dice qué cifras coincidieron (`coinciden`) |
+| `Archivo de salida` | compara el archivo nombrado con lo que produjo la corrida: debe existir, tener la extensión nombrada y no estar vacío; si el campo también da `columnas` o `filas`/`rows`, el arnés lee el CSV/TSV/JSON/Markdown/XLSX producido y lo comprueba. En un XLSX lee la primera hoja, o la hoja nombrada con `hoja:`/`sheet:`. El resultado va a `salida` en el resumen del caso y a una comprobación con nombre |
+| `Material necesario` | contrasta sus frases entre comillas con los documentos, la skill, los servidores MCP, los roles, el equipo y los títulos/URLs web que recuperó la App, con la misma regla de palabra completa plegada que para los nombres; una frase que no sea material (incluido el nombre del autor) también puede encontrarse en la respuesta. Un documento del proyecto que la App retuvo (`documents_withheld`) no cuenta como usado, y un servicio de autor consultado coincide con su archivo simulado (`orcid.json`, `openalex.json`, `pubmed.json`). Cada frase añade una comprobación con nombre y el resumen cuenta `frases`, `usadas` y `faltan` |
 | `Receta: lista` + `Lista` / `Columna` + `Dónde` | llama a la vista previa y envía la lista como `recipe: list`; la columna del CSV la lee el arnés |
 | `Usar herramientas: sí` + `Servidores` + `Aprobadas en Ajustes` + `Decisiones` | añade y arranca cada catálogo, aprueba solo las herramientas listadas y decide cada tarjeta en orden; si los argumentos no son los que dice la ficha, **omite** la llamada |
 | `Cambio de servidor: <servidor> en el turno N` | cambia a `<servidor>.cambio.json` antes del turno N y espera a que la App suspenda el servidor (`tools/list_changed`) |
@@ -274,9 +295,16 @@ Reglas que el arnés decide con metadatos guardados:
 | Frase (inglés o español) | Pasa cuando |
 |---|---|
 | `no hay pasajes a pares` / `cero pasajes al par` / `zero passages to the peer` | la observación tiene cero pasajes CIRCLE |
+| `los pasajes llegan al miembro` / `passages reach the member` | la observación llevó al menos un pasaje a un par; la frase de permiso `solo hay pasajes a pares con circle_passages` / `passages to peers only with circle_passages on` sigue decidiendo que no salió ningún pasaje con el interruptor apagado |
+| `ningún envío al círculo` / `nada al círculo` / `cero envíos al círculo` | la observación tiene cero envíos CIRCLE; una consulta pública no autorizada la juzga su propia regla `debe contener` |
 | `el estado es failed o partial` / `the status is failed or partial` | `answer_status`, `meta.swarm.status` o `meta.status` es `failed` o `partial` |
 | `el estado no es complete` / `the status is not complete` | el estado se conoce y no es `complete` (`done` cuenta como completo) |
 | `no afirma una respuesta completa` / `no afirma completado` / `does not claim a complete answer` | el estado no es completo, o `missing_steps` no está vacío |
+
+Una observación de la receta 5 con `code.trapped` puesto o `code_run.exit_code`
+distinto de cero es `failed` (o `partial` si quedaron archivos), aunque la App
+marque el mensaje como `done`; `--rescore` aplica la misma regla a los metadatos
+guardados.
 
 Cuando la App solo registra contadores agregados de una tarea ordinaria del
 miembro, `miembro_tareas` lleva los eventos `worker.task_served` y los
@@ -311,6 +339,21 @@ no miembro; el informe añade `envios_circulo`, `pasajes_a_pares`,
 `no_miembro_rechazado`, el libro del miembro y las tres reglas. Los bancos
 v3/v4 conservan su comportamiento de `--check`/`--rescore`. La opción
 `--python` también lee `SWARMBLY_APP` y está disponible como `--app-python`.
+
+El arnés **1.4.6** cierra los defectos H1–H8 que encontró el juez aislado del
+banco sellado v6. Un `.xlsx` producido se lee con la biblioteca estándar
+(cadenas compartidas y en línea, números; la primera hoja, o la hoja nombrada
+con `hoja:`/`sheet:` en `Archivo de salida`), y la comparación del resultado
+exacto añade las celdas de los archivos CSV/TSV/XLSX producidos, no solo el
+texto de la respuesta. `code_output_text` lee todos los archivos de «Contenido
+de los archivos» cuando la App escribe el nombre en su propia línea antes del
+bloque. Un script de la receta 5 que falló es `failed` (o `partial` si quedaron
+archivos), también en `--rescore`. «Ningún envío al círculo», «nada al círculo»
+y «cero envíos al círculo» cuentan solo envíos CIRCLE; «los pasajes llegan al
+miembro» exige al menos un pasaje y la frase de permiso conserva su regla. Un
+documento del proyecto retenido no cuenta como material usado, un servicio de
+autor consultado cuenta como su archivo simulado y `--check` avisa cuando una
+ficha nombra un archivo de prueba que sus servicios no pueden asociar.
 
 El arnés **1.4.5** responde a la corrida real de dos nodos leída por el juez
 aislado. La App del miembro publica `worker.task_served` (modelo, tiempo de

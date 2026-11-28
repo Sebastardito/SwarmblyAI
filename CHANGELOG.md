@@ -2,6 +2,10 @@
 
 Each component keeps its own changelog: [SwarmblyCore](SwarmblyCore/), [SwarmblyLCE](SwarmblyLCE/), [SwarmblyApp](SwarmblyApp/docs/CHANGELOG.md).
 
+## Unreleased
+
+- **Benchmark harness 1.4.6** (`bench/run_bank.py`, `bench/two_node.py`): closes the H1–H8 defects the isolated judge found on sealed bank v6. The harness reads a produced `.xlsx` with the standard library (shared and inline strings, numbers; first sheet, or the sheet named in `Archivo de salida`) and adds the cells of the produced CSV/TSV/XLSX files to the exact-result comparison; `code_output_text` reads every file under «Contenido de los archivos», also when its name is on its own line. A code observation whose script trapped or exited non-zero is `failed` (or `partial` when files were left), also in `--rescore`. «Ningún envío al círculo»/«nada al círculo»/«cero envíos al círculo» count only CIRCLE sends, while the generic zero-send rule keeps counting unauthorised sends; «los pasajes llegan al miembro» requires at least one passage and the permission phrase keeps its own meaning. A project document the App withheld is not used material, and a queried author service counts as its simulated file (`orcid.json`, `openalex.json`, `pubmed.json`); `--check` warns when a card names one of those files and its services cannot match it.
+
 ## 3.5.1 — Privacy, team and recipe fixes (2026-11-27)
 
 Release notes: [`docs/releases/v3.5.1.md`](docs/releases/v3.5.1.md). The fixes for what the sealed bank v5 found in 3.5.0 (SwarmblyApp 0.8.0): zero unauthorised sends and exact results with code were not met; the circle, permission and honest-team criteria were. The fixes were measured on open batteries with a real model and on a non-blind repeat of bank v5.2; the blind measurement is bank v6, run once on this release.

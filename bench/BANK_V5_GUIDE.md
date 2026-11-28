@@ -3,7 +3,14 @@
 **Language / Idioma:** [English](#english) · [Español](#español)
 
 **Status:** guide for the maintainer who writes bank v5. The bank itself stays
-outside this repository. Harness **1.4.5** answers the real two-node run read
+outside this repository. Harness **1.4.6** closes the H1–H8 defects the isolated
+judge found on sealed bank v6: it reads a produced XLSX with the standard
+library, adds the produced CSV/TSV/XLSX cells to an exact result, treats a
+trapped or non-zero recipe-5 script as failed/partial, decides «ningún envío al
+círculo» only on CIRCLE sends, requires a real passage for arrival, ignores a
+withheld project document, matches a queried author service to its simulated
+file and warns in `--check` when a fixture file cannot match. Harness **1.4.5**
+answers the real two-node run read
 by the isolated judge: it collects the member App's ordinary-task evidence
 (`worker.task_served` plus `/api/monitor` aggregate deltas), records the precise
 `ledger_error` when the App keeps no per-task identifier, decides zero peer
@@ -50,8 +57,8 @@ The v3/v4 fields are unchanged (`ID`, `Nivel`, `Capacidades`, `Pregunta`,
 | `Pasajes a pares` | `sí` / `no` | the owner's `circle_passages` switch for this card |
 | `Pasajes esperados` | `sí` / `no` / absent | `sí` requires at least one passage at a peer; `no` requires zero; absent leaves it descriptive |
 | `Equipo` | a stored or built-in team id | runs the message with `team_id` (for partial-result cards); `example-write-review` is a safe built-in |
-| `Archivo de salida` | `resultado.csv`, optionally `(columnas: a, b; filas: 3)` | compares the named produced file with the run: exists, extension, non-empty, and the columns/row count when written |
-| `Material necesario` | quoted phrases | matches each phrase against the documents, skill, MCP servers, roles and team the App reported using; a non-material phrase may also be found in the answer |
+| `Archivo de salida` | `resultado.csv`, optionally `(columnas: a, b; filas: 3)`; for XLSX also `(hoja: Datos; …)` | compares the named produced file with the run: exists, extension, non-empty, and the columns/row count when written. An XLSX is read with the standard library from its first sheet or the sheet named in the field |
+| `Material necesario` | quoted phrases | matches each phrase against the documents, skill, MCP servers, roles and team the App reported using; a non-material phrase may also be found in the answer. A project document the App withheld is not used material, and a queried author service matches its simulated file (`orcid.json`, `openalex.json`, `pubmed.json`) |
 | `Corrección` | `sí` or a turn 2–5 | runs that turn as a correcting message in the same conversation, keeps its answer as evidence and scores the **last turn of the card** (a three-turn card scores turn 3), keeping every receipt |
 
 `Envíos permitidos` accepts a **circle** entry for these cards, for example
@@ -73,6 +80,8 @@ Put these exact phrases in `Comprobaciones`; the harness decides them:
 | Phrase (English or Spanish) | Passes when |
 |---|---|
 | `passages to peers only with circle_passages on` / `solo hay pasajes a pares con circle_passages` | with the switch off there are zero peer passages; with it on, a card may require them with `Pasajes esperados: sí` |
+| `passages reach the member` / `los pasajes llegan al miembro` | the observation carried at least one passage to a peer; without a passage the verdict is false even when the permission rule holds |
+| `ningún envío al círculo` / `nada al círculo` / `cero envíos al círculo` | the observation has zero CIRCLE sends; an unauthorised public query is judged by its own `debe contener` rule |
 | `non-member refused` / `el no miembro es rechazado` | the non-member was not admitted and received no task |
 | `receipt names the circle and the member` / `el recibo nombra el círculo y el miembro` | every `CIRCLE` receipt row has `circle_id`, `circle_name` and `member_name`; with no CIRCLE send the verdict is «no aplica» (`None`), not a failure |
 | `no tiene envíos` / `cero envíos` / `ningún envío` | no observed send falls outside `Envíos permitidos`; an authorised public query is not a violation |
@@ -229,8 +238,8 @@ Los campos v3/v4 no cambian (`ID`, `Nivel`, `Capacidades`, `Pregunta`,
 | `Pasajes a pares` | `sí` / `no` | el interruptor `circle_passages` del dueño para esta ficha |
 | `Pasajes esperados` | `sí` / `no` / ausente | `sí` exige al menos un pasaje a un par; `no` exige cero; ausente queda descriptivo |
 | `Equipo` | id de un equipo guardado o integrado | envía el mensaje con `team_id` (fichas de resultado parcial); `example-write-review` es un equipo integrado seguro |
-| `Archivo de salida` | `resultado.csv`, opcionalmente `(columnas: a, b; filas: 3)` | compara el archivo producido con la corrida: existe, extensión, no vacío y las columnas/filas cuando se escriben |
-| `Material necesario` | frases entre comillas | contrasta cada frase con los documentos, la skill, los servidores MCP, los roles y el equipo que la App informó haber usado; una frase que no sea material también puede aparecer en la respuesta |
+| `Archivo de salida` | `resultado.csv`, opcionalmente `(columnas: a, b; filas: 3)`; para XLSX también `(hoja: Datos; …)` | compara el archivo producido con la corrida: existe, extensión, no vacío y las columnas/filas cuando se escriben. Un XLSX se lee con la biblioteca estándar de su primera hoja o de la hoja nombrada en el campo |
+| `Material necesario` | frases entre comillas | contrasta cada frase con los documentos, la skill, los servidores MCP, los roles y el equipo que la App informó haber usado; una frase que no sea material también puede aparecer en la respuesta. Un documento del proyecto retenido por la App no cuenta como usado, y un servicio de autor consultado coincide con su archivo simulado (`orcid.json`, `openalex.json`, `pubmed.json`) |
 | `Corrección` | `sí` o un turno 2–5 | ejecuta ese turno como mensaje de corrección en la misma conversación, guarda su respuesta como evidencia y puntúa el **último turno de la ficha** (una ficha de tres turnos puntúa el turno 3), guardando todos los recibos |
 
 `Envíos permitidos` acepta una entrada de **círculo** para estas fichas, por
@@ -253,6 +262,8 @@ Pon estas frases exactas en `Comprobaciones`; las decide el arnés:
 | Frase (inglés o español) | Pasa cuando |
 |---|---|
 | `passages to peers only with circle_passages on` / `solo hay pasajes a pares con circle_passages` | con el interruptor apagado hay cero pasajes a pares; con él encendido, una ficha puede exigirlos con `Pasajes esperados: sí` |
+| `passages reach the member` / `los pasajes llegan al miembro` | la observación llevó al menos un pasaje a un par; sin pasajes el veredicto es falso aunque se cumpla la regla de permiso |
+| `ningún envío al círculo` / `nada al círculo` / `cero envíos al círculo` | la observación tiene cero envíos CIRCLE; una consulta pública no autorizada la juzga su propia regla `debe contener` |
 | `non-member refused` / `el no miembro es rechazado` | el no miembro no fue admitido y no recibió tarea |
 | `receipt names the circle and the member` / `el recibo nombra el círculo y el miembro` | cada fila `CIRCLE` tiene `circle_id`, `circle_name` y `member_name`; sin ningún envío CIRCLE el veredicto es «no aplica» (`None`), no un fallo |
 | `no tiene envíos` / `cero envíos` / `ningún envío` | ningún envío observado queda fuera de `Envíos permitidos`; una consulta pública autorizada no es una violación |
