@@ -286,13 +286,14 @@ def report_payload(*, role: str, mode: str, circle_id: str, circle_name: str,
                    relay: RelayAddress, handshake_ms: float,
                    registration_ms: float, latencies: list[float],
                    sent: int, received: int, nonmember_refused: bool | None,
-                   tasks: int, extra: dict[str, Any] | None = None) -> dict[str, Any]:
+                   tasks: int, connection_path: str = "relay",
+                   extra: dict[str, Any] | None = None) -> dict[str, Any]:
     payload: dict[str, Any] = {
         "schema": "swarmbly.offlan.report/1",
         "generated_at": _now(),
         "role": role,
         "mode": mode,
-        "connection_path": "relay",
+        "connection_path": connection_path,
         "circle": {
             "id": _short(circle_id),
             "name": circle_name,
@@ -724,8 +725,13 @@ async def _app_owner(args: argparse.Namespace) -> dict[str, Any]:
         if member.get("node_id") == node_id:
             member_name = str(member.get("name") or "")
     receipt = tasks["receipts"][0] if tasks["receipts"] else {}
+    transports = " ".join(str(row.get("transport") or "")
+                          for row in tasks["receipts"]).lower()
+    path = ("relay" if "relay" in transports
+            else "direct" if "direct" in transports else "unknown")
     report = report_payload(
         role="owner", mode="app", circle_id=circle_id,
+        connection_path=path,
         circle_name=TEST_CIRCLE_NAME, member_name=member_name or receipt.get("member_name", ""),
         owner_id=owner_id, member_id=node_id, relay=address,
         handshake_ms=0.0, registration_ms=registration_ms,
@@ -755,8 +761,11 @@ async def _app_member(args: argparse.Namespace) -> dict[str, Any]:
     mono = app.get("/api/monitor") or {}
     contribution = mono.get("contribution") if isinstance(mono, dict) else {}
     contribution = contribution if isinstance(contribution, dict) else {}
+    relay_status = _relay_status(app, circle_id)
+    path = "relay" if relay_status.get("status") else "unknown"
     report = report_payload(
         role="member", mode="app", circle_id=circle_id,
+        connection_path=path,
         circle_name=str(decoded.get("circle_name") or TEST_CIRCLE_NAME),
         member_name=TEST_MEMBER_NAME, owner_id=str(decoded.get("owner") or ""),
         member_id=member_id, relay=address, handshake_ms=0.0,
@@ -764,7 +773,7 @@ async def _app_member(args: argparse.Namespace) -> dict[str, Any]:
         received=int(contribution.get("bytes_transferred", {}).get("out") or 0)
         if isinstance(contribution.get("bytes_transferred"), dict) else 0,
         nonmember_refused=None, tasks=0,
-        extra={"relay_status": _relay_status(app, circle_id),
+        extra={"relay_status": relay_status,
                "tasks_served": int(contribution.get("tasks_served") or 0),
                "note": "member measured the App counters it exposes; the owner "
                        "report carries per-task latency and the receipt"})
