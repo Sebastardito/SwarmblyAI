@@ -51,8 +51,8 @@ signing accounts are not configured. Do not disable the system security; see
 
 ### 3. What the relay sees
 
-The relay is a small service run by your circle owner (or by someone the owner
-trusts). It forwards encrypted bytes and can see **metadata**: circle and node
+The relay may be run by your circle owner or, during the hosted beta, by the
+project. It forwards encrypted bytes and can see **metadata**: circle and node
 identifiers, who pairs with whom, when, how many bytes, and IP addresses. It
 does **not** see your documents, prompts, answers, model files or keys. The
 operator is asked to keep metadata logs for 7 days. Your circle owner also sees
@@ -127,8 +127,8 @@ el estado actual.
 
 ### 3. Qué ve el relay
 
-El relay es un servicio pequeño que ejecuta quien administra tu círculo (o
-alguien de su confianza). Reenvía bytes cifrados y puede ver **metadatos**:
+El relay puede ejecutarlo quien administra tu círculo o, durante la beta
+alojada, el proyecto. Reenvía bytes cifrados y puede ver **metadatos**:
 identificadores de círculo y nodo, quién se empareja con quién, cuándo, cuántos
 bytes y direcciones IP. **No** ve tus documentos, prompts, respuestas, modelos
 ni claves. Se pide al operador que guarde los registros de metadatos 7 días.

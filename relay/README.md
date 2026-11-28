@@ -1,4 +1,4 @@
-# Swarmbly relay (prototype)
+# Swarmbly relay (beta)
 
 A small rendezvous and byte-splicing service for a Swarmbly trusted circle.
 One member (usually the circle owner) runs it on a host with a public address;
@@ -14,19 +14,25 @@ The nodes' own TLS 1.3 session and channel-bound handshake run **through** the
 splice.  The relay sees who talks to whom, when, and how many bytes; it never
 sees plaintext and it never stores payload.
 
-Status: **prototype** (T10.5), with the D-023 owner push; SwarmblyApp 0.8.0
-(Swarmbly AI 3.5.0) registers, pairs and pushes manifests through it.  See
+Status: **beta-ready** (T13.2): operator enrolment codes replace the manual
+first-manifest copy for a project-hosted relay, the deploy kit adds compose,
+systemd, `init.sh` and a loopback health/status endpoint, and
+`bench/run_offlan.py` runs the off-LAN test.  SwarmblyApp 0.8.x registers,
+pairs and pushes manifests through it.  See
 [`docs/orchestration/spikes/T10.5_relay_design.md`](../docs/orchestration/spikes/T10.5_relay_design.md)
 for the protocol, threat model, deployment checklist and open questions.
 
 ## Roles and what the relay stores
 
-- **Operator:** decides which circles the relay serves.  They place the first
-  signed manifest of each circle in the `--manifest` directory.  The relay
-  never creates a circle from a network message.
-- **Owner:** holds the circle's Ed25519 key.  After the operator bootstraps the
-  circle, the owner pushes every newer signed manifest over a normal
-  registered connection.
+- **Operator:** decides which circles the relay serves.  They issue a
+  one-time enrolment code per circle with `python -m relay.admin`; the owner's
+  App presents it with the circle's first signed manifest over the normal
+  authenticated registration.  The relay never creates a circle from an
+  unsigned network message.  Placing the first signed file in the `--manifest`
+  directory by hand still works as a fallback.
+- **Owner:** holds the circle's Ed25519 key.  After the code (or the operator's
+  file) bootstraps the circle, the owner pushes every newer signed manifest
+  over a normal registered connection.
 - **Member:** registers and pairs; a member cannot push a manifest.
 
 The relay keeps the current manifest in memory and its signed JSON file in
@@ -46,23 +52,28 @@ openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 \
 
 python -m relay.server \
   --manifest /etc/swarmbly-relay/circles \
+  --state /etc/swarmbly-relay/state/operator-state.json \
   --cert fullchain.pem --key key.pem \
-  --host 0.0.0.0 --port 8765
+  --host 0.0.0.0 --port 8765 \
+  --status-host 127.0.0.1 --status-port 8766
 ```
 
 `--manifest` may be repeated and may name a JSON file or a directory of
 `*.json` manifests.  The relay reloads changed files before each registration
 and pair request; a malformed edit is logged and ignored.  The directory that
 holds a circle file must be writable by the relay user: an owner push
-atomically replaces that file.  The first manifest of each circle is still
-placed there by the operator.
+atomically replaces that file.  `--state` defaults to `operator-state.json`
+next to the first manifest path.  If the state file does not exist, the old
+`unknown_circle` refusal is kept and no code can be used until the operator
+issues one.
 
 Default limits: 4 concurrent splices per member, 2 GiB forwarded per member
 per UTC day, 300 s idle timeout, 30 s pair timeout, 10 s registration timeout,
-30 manifest pushes per owner per UTC hour, and a 48 KiB maximum manifest.
-Change them with `--max-splices`, `--bytes-per-day`, `--idle-timeout`,
-`--pair-timeout`, `--register-timeout`, `--manifest-pushes-per-hour` and
-`--max-manifest-bytes`.
+30 manifest pushes per owner per UTC hour, a 48 KiB maximum manifest, and 8
+failed enrolment-code attempts per source per 15 minutes.  Change them with
+`--max-splices`, `--bytes-per-day`, `--idle-timeout`, `--pair-timeout`,
+`--register-timeout`, `--manifest-pushes-per-hour`, `--max-manifest-bytes`,
+`--max-code-failures` and `--code-failure-window`.
 
 ## Manifest view
 
@@ -94,6 +105,66 @@ The parser accepts `owner_node_id`/`owner_key`, string or object members,
 `expiry`/`expires`, and `rendezvous`/`relay`; unknown fields are ignored.
 Expired manifests are refused.
 
+## Operator enrolment code (protocol v2)
+
+The project-hosted relay serves several circles, so the operator does not copy
+files for each new one.  Issue a one-time code:
+
+```bash
+python -m relay.admin --state /etc/swarmbly-relay/state/operator-state.json \
+  issue-code --label "Familia" --ttl 72h --max-members 20
+python -m relay.admin --state /etc/swarmbly-relay/state/operator-state.json list
+python -m relay.admin --state /etc/swarmbly-relay/state/operator-state.json \
+  revoke <code-id>
+```
+
+`--state` may be omitted when `--manifest` names the manifest directory; the
+default is `operator-state.json` next to it.  `issue-code` prints the
+plaintext code **once**; only `sha256:<hex>` is stored, together with the
+label, expiry, optional member cap and use/revocation timestamps.  The file is
+mode 0600 and is written with an atomic replace under a sibling lock file.
+
+The code is a bearer token: give it to the owner over a private channel.  The
+owner's App connects normally and sends:
+
+```json
+{"type": "register", "v": 2, "circle_id": "...", "node_id": "<owner>",
+ "enrolment_code": "swe1_<id>_<secret>"}
+```
+
+For a circle the relay does not hold, a valid code gets the normal challenge;
+the signature proves the owner key.  The relay then answers
+`registered` with `"bootstrap_required": true`, and the client sends:
+
+```json
+{"type": "bootstrap_manifest", "v": 2, "manifest": {"manifest": {}, "sig": "..."}}
+```
+
+The relay verifies the signature, requires the document's owner to be the
+registered node, checks the member cap, writes the signed file atomically,
+marks the code used and replies:
+
+```json
+{"type": "bootstrap_ack", "v": 2, "circle_id": "...", "version": 1,
+ "member_count": 2, "code_id": "..."}
+```
+
+Refusals use `bootstrap_refused` with a stable code (`bad_signature`,
+`expired`, `owner_mismatch`, `circle_mismatch`, `too_many_members`,
+`too_large`, `code_unusable`, `circle_exists`, `persist_failed`,
+`code_rate_limited`, `not_bootstrap`).  A failed validation leaves the code
+unused so the owner can retry on the same registered connection; a failed file
+write releases it.  A code can create exactly one circle: once used, revoked
+or expired it is refused, and a circle that already exists can only be changed
+by the owner's push below.
+
+Protocol v2 is additive: a version 1 client never sends `enrolment_code` or
+`bootstrap_manifest` and keeps registering and pairing; a version 1 relay
+would answer the new message with `unknown_message`, not break framing.
+Failed code attempts are rate-limited per source IP in memory (8 in 15
+minutes by default), and the same limiter counts failed bootstrap manifests.
+The code never appears in a log; only its short id does.
+
 ## Owner push (D-023)
 
 Once the operator has bootstrapped a circle, its owner keeps the relay current
@@ -108,7 +179,7 @@ does not change that format.  The relay accepts a push only when all of these
 hold:
 
 - the connection is registered for the document's `circle_id`;
-- the circle is already served (bootstrap is operator-only);
+- the circle is already served (a code or the operator's file bootstrapped it);
 - the **held** manifest's owner is the registered node (the new document's
   `owner` is never used for authority, and an owner change is refused);
 - the document's Ed25519 signature verifies with `relay/manifest.py`;
@@ -145,6 +216,23 @@ A frame above the relay's control-frame read bound (128 KiB by default) is not
 buffered; the connection is closed with `bad_frame`.  The manifest bound is the
 useful one.
 
+## Health and status
+
+The public port speaks the binary relay protocol, so health is a separate
+loopback HTTP endpoint (`--status-host 127.0.0.1 --status-port 8766`, 0
+disables it).  It never returns node ids, member lists, signatures or payload:
+
+```bash
+curl -fsS http://127.0.0.1:8766/healthz
+python -m relay.status --port 8766          # human summary
+python -m relay.status --port 8766 --json   # same metadata as JSON
+```
+
+`/status` carries uptime, `circles_served`, `members_connected`,
+`splices_active`, the protocol version and one entry per circle with a
+12-character circle prefix, version and member count.  The compose healthcheck
+uses `/healthz`; the port is not published.
+
 ## Client
 
 ```python
@@ -152,6 +240,11 @@ from relay.client import RelayAddress, RelayClient
 
 client = RelayClient(address, circle_id, node_id, identity.sign)
 await client.connect()                 # TLS to the relay, registered
+
+# Owner, first circle only: present the operator code and the signed manifest.
+owner = RelayClient(address, circle_id, node_id, identity.sign,
+                    enrolment_code=code)
+await owner.connect(manifest=signed_manifest)   # bootstrap_ack on .bootstrap_ack
 
 # Owner only: push the complete signed manifest document.
 ack = await client.push_manifest(signed_manifest)   # manifest_ack dict
@@ -177,20 +270,34 @@ do not contain the inner plaintext.  For owner push it covers acceptance and
 persistence across a restart, stale/equal versions, a non-owner and a forged
 signature, an owner change, an unknown circle, an expired and an oversized
 manifest, revocation closing a registration and an open splice immediately,
-the hourly rate limit, and the metadata-only log.  See
-`relay/tests/test_manifest_push.py`.
+the hourly rate limit, and the metadata-only log.  For enrolment it covers
+code hashing and expiry, the CLI, a valid bootstrap and persistence, no
+code/invalid/revoked/expired codes, a forged manifest, owner and member-cap
+checks, a second bootstrap, per-source rate limiting and the health/status
+snapshot.  See `relay/tests/test_bootstrap.py`, `test_enrolment.py` and
+`test_health.py`.
+
+`bench/run_offlan.py --loopback` runs the off-LAN flow on one machine and is
+covered by `tests/test_offlan.py` in CI with canned answers.
 
 ## Deployment
 
-- `deploy/swarmbly-relay.service` — systemd unit (hardened).  The
-  `circles/` directory is writable because owner pushes replace their file;
-  `tls/` stays read-only.
+- `deploy/compose.yaml` — relay + `circles/`, `state/` and read-only `tls/`
+  bind mounts, a loopback healthcheck, logging rotation and a read-only
+  container.  `deploy/init.sh` creates the certificate, prints the pin and the
+  address line for the App, and shows the `issue-code` command.
+- `deploy/swarmbly-relay.service` — hardened systemd unit.  `circles/` and
+  `state/` are writable; `tls/` stays read-only; the status port is loopback.
 - `Dockerfile` — image; build from the repository root:
   `docker build -f relay/Dockerfile -t swarmbly-relay .`
 - Port 8765/TCP by default.  Members connect outbound, so the relay host needs
   no inbound ports other than this one.
-- Keep the metadata logs for 7 days by default (D-023), and make sure the
-  relay user owns or can write `circles/` so a push can be persisted.
+- Keep the metadata logs for 7 days by default (D-023), make sure the relay
+  user owns or can write `circles/` and `state/`, and back up both.  Keep
+  `tls/key.pem` out of off-host backups unless they are encrypted.
+- [`deploy/HOSTING.md`](deploy/HOSTING.md) is the EN/ES operator guide: small
+  VPS, firewall, updates, retention, backups and what the operator can and
+  cannot see.
 
 ## License
 

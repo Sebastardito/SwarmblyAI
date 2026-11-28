@@ -62,7 +62,8 @@ and tell the maintainer.
 
 - **The circle owner** sees the signed membership manifest (node ids and display
   names) and decides who is admitted or revoked.
-- **The relay operator** (usually the circle owner) sees connection metadata:
+- **The relay operator** (the project for the hosted beta, or the circle
+  owner for a self-hosted relay) sees connection metadata:
   circle and node identifiers, who pairs with whom, time, bytes and IP
   addresses. The design asks the operator to keep metadata logs for 7 days and
   to keep them out of payload content.
@@ -142,8 +143,8 @@ de eso, no envíes el archivo y avisa al mantenedor.
 
 - **Quien administra el círculo** ve el manifiesto firmado de membresía
   (identificadores y nombres visibles) y decide a quién admite o revoca.
-- **Quien opera el relay** (normalmente quien administra el círculo) ve
-  metadatos de conexión: identificadores de círculo y nodo, quién se empareja
+- **Quien opera el relay** (el proyecto en la beta alojada, o quien administra
+  el círculo en un relay propio) ve metadatos de conexión: identificadores de círculo y nodo, quién se empareja
   con quién, hora, bytes y direcciones IP. El diseño pide al operador guardar
   los registros de metadatos 7 días y mantenerlos fuera del contenido de los
   payloads.
