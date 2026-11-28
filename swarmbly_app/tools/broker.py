@@ -31,8 +31,8 @@ import httpx
 
 from .. import egress, test_hosts
 from .approvals import ApprovalError, ApprovalStore
-from .schema import (SchemaError, canonical_json, sha256_canonical,
-                     validate_arguments, validate_schema)
+from .schema import (SchemaError, canonical_json, date_format_warnings,
+                     sha256_canonical, validate_arguments, validate_schema)
 
 PROVIDER_KINDS = frozenset({"builtin", "mcp_local", "mcp_remote", "author", "sandbox"})
 DEFAULT_TOKEN_TTL = 60.0
@@ -72,11 +72,15 @@ class ToolSpec:
     input_schema: dict[str, Any]
     description: str
     approval_hash: str = ""
+    # What the model sees. For a remote MCP tool it keeps the property
+    # descriptions/pattern/format that the broker's strict schema cannot.
+    model_schema: dict[str, Any] = field(default_factory=dict)
 
     def __init__(self, id: str, provider: str | None = None,
                  destination: str = "local", input_schema: dict[str, Any] | None = None,
                  description: str = "", approval_hash: str = "", *,
-                 kind: str | None = None) -> None:
+                 kind: str | None = None,
+                 model_schema: dict[str, Any] | None = None) -> None:
         # ``kind`` is accepted as a synonym for ``provider`` so a caller can
         # name the provider kind directly.
         if provider is None:
@@ -91,6 +95,9 @@ class ToolSpec:
         object.__setattr__(self, "input_schema", {} if input_schema is None else input_schema)
         object.__setattr__(self, "description", description)
         object.__setattr__(self, "approval_hash", approval_hash)
+        object.__setattr__(self, "model_schema",
+                           dict(input_schema or {}) if model_schema is None
+                           else model_schema)
         self.__post_init__()
 
     def __post_init__(self) -> None:
@@ -110,6 +117,8 @@ class ToolSpec:
                 raise ValueError("id must be '<provider>/<name>' and match the provider")
         if not isinstance(self.description, str):
             raise ValueError("description must be a string")
+        if not isinstance(self.model_schema, dict):
+            raise ValueError("model_schema must be an object")
         destination = self.destination
         if not isinstance(destination, str):
             raise ValueError("destination must be an http(s) URL or 'local'")
@@ -520,6 +529,14 @@ class ToolBroker:
             validate_arguments(spec.input_schema, arguments)
         except SchemaError as exc:
             raise self._denied(spec, f"invalid arguments for {spec.id}: {exc}") from exc
+        warnings = date_format_warnings(
+            spec.model_schema or spec.input_schema, arguments)
+        if warnings:
+            first = warnings[0]
+            raise self._denied(
+                spec,
+                f"{first['message']} para «{first['property']}» "
+                f"(valor «{first['value']}»); la llamada no se envió")
 
     def _coerce(self, spec: ToolSpec, raw: Any, started: float,
                 approved_by: str) -> ToolResult:

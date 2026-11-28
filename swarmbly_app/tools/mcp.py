@@ -48,7 +48,8 @@ from .broker import ToolBroker, ToolCall, ToolDenied, ToolResult, ToolSpec
 from .mcp_registry import (MCPApprovalError, MCPError, MCPNotRunning,
                            MCPProtocolError, MCPTimeout, MCPUnavailable,
                            ServerConfig, ServerRegistry)
-from .schema import SchemaError, canonical_json, sha256_canonical, validate_schema
+from .schema import (SchemaError, canonical_json, date_format_for,
+                     sha256_canonical, validate_schema)
 
 DEFAULT_INIT_TIMEOUT = 15.0
 DEFAULT_LIST_TIMEOUT = 15.0
@@ -168,11 +169,19 @@ class _Runtime:
     stale: bool = False
 
 
+# What the model may see per property: the type plus the words and shape the
+# tool author wrote. ``description`` is stripped for the broker's strict
+# validation, but it is the only place a date format like AAAA-MM used to
+# reach the model, so the descriptor keeps it (and pattern/format).
+_PRESENTATION_KEYWORDS = frozenset({"description", "pattern", "format"})
+
+
 def _approval_schema(schema: Any) -> dict[str, Any]:
-    """Remove presentation-only annotations before the broker's strict check."""
+    """The model-facing schema: presentation fields kept, other annotations gone."""
     if not isinstance(schema, dict):
         raise MCPApprovalError("input schema must be a JSON object")
-    out = {key: value for key, value in schema.items() if key not in _ANNOTATION_KEYWORDS}
+    out = {key: value for key, value in schema.items()
+           if key not in (_ANNOTATION_KEYWORDS - _PRESENTATION_KEYWORDS)}
     properties = out.get("properties")
     if isinstance(properties, dict):
         out["properties"] = {
@@ -181,6 +190,34 @@ def _approval_schema(schema: Any) -> dict[str, Any]:
     items = out.get("items")
     if isinstance(items, dict):
         out["items"] = _approval_schema(items)
+    return out
+
+
+def _strict_schema(schema: Any, *, date_declared: bool = False) -> dict[str, Any]:
+    """The broker's schema: every keyword ``validate_schema`` cannot enforce.
+
+    A ``pattern``/``format`` that declares a date shape is kept for the model
+    and checked by the broker; any other pattern stays in the schema so the
+    strict validator refuses the tool (the existing invariant).
+    """
+    if not isinstance(schema, dict):
+        raise MCPApprovalError("input schema must be a JSON object")
+    out = {key: value for key, value in schema.items()
+           if key not in _ANNOTATION_KEYWORDS}
+    if date_declared:
+        out.pop("pattern", None)
+        out.pop("format", None)
+    properties = out.get("properties")
+    if isinstance(properties, dict):
+        out["properties"] = {
+            name: _strict_schema(
+                item, date_declared=date_format_for(item) is not None)
+            for name, item in properties.items()
+        }
+    items = out.get("items")
+    if isinstance(items, dict):
+        out["items"] = _strict_schema(
+            items, date_declared=date_format_for(items) is not None)
     return out
 
 
@@ -582,7 +619,8 @@ class MCPClient:
                 raise MCPApprovalError(
                     f"tool {name!r} is not in the live manifest; list the server again")
             try:
-                schema = _approval_schema(item.input_schema)
+                model_schema = _approval_schema(item.input_schema)
+                schema = _strict_schema(model_schema)
                 validate_schema(schema, root=True)
                 spec = ToolSpec(
                     _tool_spec_id(server_id, name),
@@ -590,6 +628,7 @@ class MCPClient:
                     "local" if config.kind == "local_stdio" else config.url,
                     schema,
                     item.description,
+                    model_schema=model_schema,
                 )
             except (SchemaError, MCPError, ValueError) as exc:
                 raise MCPApprovalError(
@@ -638,13 +677,15 @@ class MCPClient:
                 self._suspend(config, f"approved tool {name!r} disappeared", project_id, runtime)
                 return
             try:
-                schema = _approval_schema(item.input_schema)
+                model_schema = _approval_schema(item.input_schema)
+                schema = _strict_schema(model_schema)
                 validate_schema(schema, root=True)
                 spec = ToolSpec(
                     _tool_spec_id(config.id, name),
                     "mcp_local" if config.kind == "local_stdio" else "mcp_remote",
                     "local" if config.kind == "local_stdio" else config.url,
                     schema, item.description,
+                    model_schema=model_schema,
                 )
             except (SchemaError, MCPError, ValueError) as exc:
                 self._suspend(

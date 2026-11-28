@@ -470,3 +470,24 @@ def test_a_generic_worker_that_runs_a_reasoner_step_is_recorded(nodes):
     assert step["fallback"]["kind"] == "generic"
     assert step["ran_on"] == writer.identity.node_id[:12]
     assert outcome["metadata"]["role_fallbacks"][0]["kind"] == "generic"
+
+
+def test_a6_a_long_request_reaches_a_circle_member(nodes):
+    """A team step that embeds {request} is not blocked at 80 characters."""
+    owner, _ = nodes("a6-owner", worker=False, models=["owner:1b"])
+    writer, _ = nodes("a6-writer", worker=True, models=["llama3.1:8b"])
+    add_to_circle(owner, writer)
+    template = team([
+        {"id": "s1", "name": "Write", "role": "large_model",
+         "instruction": "Write the answer to this request: {request}"},
+    ])
+    answer = ("Describe con detalle cómo regulan las abejas obreras la temperatura "
+              "del panal durante una ola de calor.")
+    assert len(answer) > 80
+    outcome = owner.get_orchestrator().run(answer, mode="lan", team=template)
+    assert outcome["routed"] == "distributed", outcome
+    assert outcome["status"] == "complete", outcome["metadata"]
+    sends = outcome["metadata"].get("request_sent_to_circle") or []
+    assert sends, outcome["metadata"]
+    assert sends[0]["circle_name"]
+    assert sends[0]["member_name"]

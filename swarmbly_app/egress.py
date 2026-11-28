@@ -463,6 +463,9 @@ def build_receipt(ledger: Ledger | None, *, lane: str, route: str, answer: str,
         for key in ("circle_id", "circle_name", "member_name", "role", "executor"):
             if ev.get(key):
                 entry[key] = str(ev[key])
+        if ev.get("request_sent_to_circle"):
+            # A6: the team step carried the complete request on purpose.
+            entry["request_sent_to_circle"] = True
         # 3.5, WP3 / D-016: the transport hop is part of the receipt. The
         # relay saw who, when and how many bytes; never content.
         if ev.get("transport"):

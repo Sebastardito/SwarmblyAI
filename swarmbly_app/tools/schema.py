@@ -27,6 +27,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import re
 from typing import Any
 
 TYPES = frozenset({"object", "string", "number", "integer", "boolean", "array", "null"})
@@ -254,6 +255,68 @@ def _validate(value: Any, schema: dict[str, Any], path: str) -> None:
             raise SchemaError(f"{path}: more than maxItems {schema['maxItems']}")
         for i, item in enumerate(value):
             _validate(item, schema["items"], f"{path}[{i}]")
+
+
+# The date shapes a tool may declare in a property's description or pattern.
+# A model that receives the description knows what to propose; the broker
+# still has no general ``pattern`` support, so these are checked here.
+_DATE_FORMATS = (
+    ("AAAA-MM-DD", re.compile(r"^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$")),
+    ("YYYY-MM-DD", re.compile(r"^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$")),
+    ("AAAA-MM", re.compile(r"^\d{4}-(?:0[1-9]|1[0-2])$")),
+    ("YYYY-MM", re.compile(r"^\d{4}-(?:0[1-9]|1[0-2])$")),
+)
+_DATE_HINT = re.compile(r"AAAA-MM(?:-DD)?|YYYY-MM(?:-DD)?", re.I)
+
+
+def date_format_for(property_schema: dict[str, Any]) -> tuple[str, re.Pattern[str]] | None:
+    """The date format a property declares, from its description or pattern."""
+    if not isinstance(property_schema, dict):
+        return None
+    description = str(property_schema.get("description") or "")
+    pattern = str(property_schema.get("pattern") or "")
+    hint = _DATE_HINT.search(description) or _DATE_HINT.search(pattern)
+    if hint:
+        label = hint.group(0).upper()
+        for name, regex in _DATE_FORMATS:
+            if name.upper() == label:
+                return name, regex
+    # A plain regex that spells the same shape without the letters.
+    if pattern:
+        if re.search(r"\\d\{4\}[^\\d]*-[^\\d]*\\d\{2\}[^\\d]*-[^\\d]*\\d\{2\}", pattern):
+            return "AAAA-MM-DD", _DATE_FORMATS[0][1]
+        if re.search(r"\\d\{4\}[^\\d]*-[^\\d]*\\d\{2\}", pattern):
+            return "AAAA-MM", _DATE_FORMATS[2][1]
+    return None
+
+
+def date_format_warnings(schema: dict[str, Any], arguments: Any,
+                         path: str = "") -> list[dict[str, str]]:
+    """Values whose property declares a date shape and do not match it."""
+    if not isinstance(schema, dict):
+        return []
+    kind = schema.get("type")
+    if kind == "object" and isinstance(arguments, dict):
+        out: list[dict[str, str]] = []
+        properties = schema.get("properties") or {}
+        for name, sub in properties.items():
+            if name not in arguments:
+                continue
+            value = arguments[name]
+            declared = date_format_for(sub) if isinstance(sub, dict) else None
+            if declared and isinstance(value, str):
+                label, regex = declared
+                if not regex.fullmatch(value.strip()):
+                    out.append({
+                        "property": f"{path}{name}",
+                        "value": value,
+                        "format": label,
+                        "message": f"formato esperado {label}",
+                    })
+            out.extend(date_format_warnings(sub, value,
+                                            path=f"{path}{name}."))
+        return out
+    return []
 
 
 def validate_arguments(schema: dict[str, Any], arguments: Any) -> None:

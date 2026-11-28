@@ -40,7 +40,7 @@ from typing import Any, Callable
 from . import egress
 from .inference.registry import BackendRegistry, endpoint
 from .tools import ToolBroker, ToolCall, ToolDenied, ToolSpec
-from .tools.schema import sha256_canonical
+from .tools.schema import date_format_warnings, sha256_canonical
 from .tools.standing import StandingError, StandingStore
 
 AGENT_EXTRA_HINT = (
@@ -148,6 +148,8 @@ class AgentRun:
     model_destination: dict[str, str] = field(default_factory=dict)
     created_at: float = field(default_factory=time.time)
     last_model: dict[str, Any] = field(default_factory=dict)
+    # A10: tool observations that carried text addressed to the assistant.
+    tool_injections: list[dict[str, Any]] = field(default_factory=list)
     lock: threading.RLock = field(default_factory=threading.RLock, repr=False)
 
     @property
@@ -232,7 +234,8 @@ class AgentAdapter:
             module.ToolDescriptor(
                 name=spec.id,
                 description=spec.description,
-                input_schema=copy.deepcopy(spec.input_schema),
+                input_schema=copy.deepcopy(
+                    spec.model_schema or spec.input_schema),
             )
             for spec in self.tool_specs(project_id)
         ]
@@ -366,10 +369,22 @@ class AgentAdapter:
                 self._remember_approval(run, request, "denied", token)
                 return observation
             self._remember_approval(run, request, "approved", token)
+            content = str(result.content if result.ok else (result.error or result.content))
+            from .compose import neutralise_tool_instructions
+            from .lang import detect_language
+            content, flagged = neutralise_tool_instructions(
+                content, detect_language(run.task or "") or "en")
+            if flagged:
+                # A10: the model saw these sentences quoted and labelled as
+                # tool data; the answer says an instruction was not followed.
+                run.tool_injections.append({
+                    "tool": request.tool,
+                    "sentences": flagged[:8],
+                })
             return module.Observation(
                 tool=request.tool,
                 ok=bool(result.ok),
-                content=str(result.content if result.ok else (result.error or result.content)),
+                content=content,
                 source=str(result.source or spec.destination),
                 sha256=str(result.sha256 or ""),
                 truncated=bool(result.truncated),
@@ -555,6 +570,8 @@ class AgentAdapter:
             current_hash = spec.current_hash()
         except Exception:
             current_hash = ""
+        warnings = date_format_warnings(
+            getattr(spec, "model_schema", None) or spec.input_schema, arguments)
         return {
             "run_id": run.run_id,
             "message_id": run.message_id,
@@ -569,6 +586,7 @@ class AgentAdapter:
             "arguments": arguments,
             "arguments_json": pretty,
             "args_sha256": sha256_canonical(arguments),
+            "format_warnings": warnings,
             "why": request.why,
             "reason": str(getattr(run.state, "pending_reason", "") or ""),
             "can_remember": spec.provider == "mcp_local" and local,

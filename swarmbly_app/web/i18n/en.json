@@ -376,6 +376,7 @@
   "agentRemote": "Third party",
   "agentLocalNote": "on this computer, with your rights",
   "agentArguments": "Exact arguments",
+  "agentFormatExpected": "Expected format {format} for «{property}»: the value «{value}» does not match and will not be sent.",
   "agentWhy": "The model says:",
   "agentRemember": "Don't ask again in this project (local MCP tool only)",
   "agentRun": "Run",

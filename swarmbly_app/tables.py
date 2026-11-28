@@ -611,6 +611,9 @@ def apply_corrections(header: list[str], rows: list[dict[str, Any]],
     found: list[dict[str, Any]] = []
     passages = [(" ".join(str(s.get("label", "")).split()), unflatten_tables(str(s.get("text", ""))))
                 for s in sources]
+    numeric_columns = [j for j in range(1, len(header))
+                       if not _DERIVED.search(header[j])]
+    single_value_column = len(numeric_columns) == 1
     for r in rows:
         key = r["cells"][0]
         fkey = _fold(re.sub(r"^(el|la|los|las|the)\s+", "", key.strip(), flags=re.I))
@@ -627,7 +630,13 @@ def apply_corrections(header: list[str], rows: list[dict[str, Any]],
                     continue
                 for sentence in re.split(r"(?<=[.!?])\s+", text):
                     fs = _fold(sentence)
-                    if not re.search(rf"\b{re.escape(fkey)}\b", fs) or not (_stems(sentence) & col_stems):
+                    if not re.search(rf"\b{re.escape(fkey)}\b", fs):
+                        continue
+                    # One value column per row: the correction can only be
+                    # for it. With several columns, the column's own words
+                    # must appear in the sentence, so a cuaja correction does
+                    # not land on the yield cell.
+                    if not single_value_column and not (_stems(sentence) & col_stems):
                         continue
                     new = ""
                     m = re.search(_NOT_OLD, sentence)
@@ -655,6 +664,39 @@ def apply_corrections(header: list[str], rows: list[dict[str, Any]],
                 if found and found[-1]["row"] == key and found[-1]["col"] == header[j]:
                     break
     return found
+
+
+def apply_answer_corrections(answer: str, sources: list[dict[str, Any]],
+                            lang: str = "es"
+                            ) -> tuple[str, list[dict[str, Any]]]:
+    """A model-written Markdown table gets the value a later passage corrects.
+
+    Same detection as :func:`apply_corrections` (the code-built table), with
+    the answer's marker ``(corregido; antes X)``. Only data lines change; the
+    header, separator and every other line stay as written.
+    """
+    text = str(answer or "")
+    found_tables = find_tables(text)
+    if not found_tables:
+        return text, []
+    lines = text.split("\n")
+    applied: list[dict[str, Any]] = []
+    for first, last, header, raw_rows in reversed(found_tables):
+        rows = [{"key": (cells[0] if cells else ""), "cells": list(cells),
+                 "labels": []} for cells in raw_rows]
+        found = apply_corrections(header, rows, sources, lang)
+        if not found:
+            continue
+        for row in rows:
+            for index, cell in enumerate(row["cells"]):
+                if "(antes " in cell and "corregido" not in cell:
+                    row["cells"][index] = cell.replace(
+                        "(antes ", "(corregido; antes ", 1)
+        lines[first + 2:last] = [
+            "| " + " | ".join(row["cells"]) + " |" for row in rows]
+        for item in found:
+            applied.append({**item, "marker": "corregido"})
+    return "\n".join(lines), applied
 
 
 def render(header: list[str], rows: list[dict[str, Any]], lang: str = "es",

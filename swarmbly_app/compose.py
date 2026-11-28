@@ -252,6 +252,168 @@ def _sentence_spans(line: str) -> list[tuple[int, int]]:
     return [(a, b) for a, b in spans if b > a]
 
 
+def _all_figures(text: str) -> set[str]:
+    """Every number, including a lone 0 (which :func:`_figures` skips)."""
+    return {_canon(match.group(1))
+            for match in _NUMBER.finditer(_CITE.sub(" ", str(text or "")))}
+
+
+def _entity_names(text: str) -> list[str]:
+    """Multi-word capitalised names, with the question guard's own tokenizer."""
+    from .web_search import _capital_runs, _marker_run, _question_entries
+    try:
+        _entries, clauses = _question_entries(text or "")
+        runs = _capital_runs(clauses)
+    except Exception:
+        return []
+    out: list[str] = []
+    for run in runs:
+        if _marker_run(run):
+            continue
+        words = [str(word).strip(".'\"«»“”") for word in run.get("words") or []]
+        words = [word for word in words if word]
+        if len(words) < 2:
+            continue
+        name = " ".join(words)
+        if name not in out:
+            out.append(name)
+    return out
+
+
+# Words too generic to make two different names the same entity.
+_ENTITY_GENERIC = {
+    "colmenar", "cooperativa", "registro", "publico", "publica", "informe",
+    "documento", "documentos", "datos", "dato", "miel", "cosecha", "temporada",
+    "informacion", "cuadro", "tabla", "nota", "notas", "resumen", "annual",
+    "report", "record", "records", "documents", "harvest", "honey",
+}
+
+
+def _entity_words(name: str) -> set[str]:
+    folded = _fold(name)
+    return {word for word in re.findall(r"[a-z0-9]{4,}", folded)
+            if word not in _ENTITY_GENERIC}
+
+
+def entity_mismatch(question: str, sources: list[dict[str, Any]],
+                    public: list[dict[str, Any]] | None = None
+                    ) -> dict[str, Any] | None:
+    """The asked name is absent, but the material talks about a look-alike.
+
+    A lexical retriever correctly brings a row for "Vega Ostrana" when the
+    question asks about "Cumbre Ostrana"; the answer must not attribute the
+    first entity's figures to the second. Only a multi-word asked name that
+    shares a distinctive word with another name qualifies.
+    """
+    asked_names = _entity_names(question)
+    if not asked_names:
+        return None
+    texts = [str(item.get("text") or "") for item in sources or []]
+    texts += [f"{item.get('title', '')}. {item.get('snippet', '')}".strip()
+              for item in public or []]
+    corpus = "\n".join(texts)
+    if not corpus.strip():
+        return None
+    folded_corpus = _fold(corpus)
+    candidates: list[str] = []
+    for text in texts:
+        for name in _entity_names(text):
+            if name not in candidates:
+                candidates.append(name)
+    for asked in sorted(asked_names, key=lambda name: len(name.split()), reverse=True):
+        if _fold(asked) in folded_corpus:
+            continue
+        asked_words = _entity_words(asked)
+        if not asked_words:
+            continue
+        best: tuple[int, int, str] | None = None
+        for other in candidates:
+            if _fold(other) == _fold(asked):
+                continue
+            shared = asked_words & _entity_words(other)
+            if not shared:
+                continue
+            score = (len(shared), len(_entity_words(other)), len(other))
+            if best is None or score > best[:3]:
+                best = (score[0], score[1], other)
+        if best is None:
+            continue
+        other = best[2]
+        foreign_texts = [text for text in texts
+                         if _fold(other) in _fold(text)
+                         and _fold(asked) not in _fold(text)]
+        foreign_figures: set[str] = set()
+        for text in foreign_texts:
+            foreign_figures |= _all_figures(text)
+        return {"asked": asked, "other": other,
+                "foreign_figures": sorted(foreign_figures),
+                "passages": len(foreign_texts)}
+    return None
+
+
+def label_foreign_entities(text: str, mismatch: dict[str, Any] | None) -> str:
+    """Mark the lines about the other entity, for the prompt only."""
+    if not mismatch:
+        return text
+    asked = _fold(str(mismatch.get("asked") or ""))
+    other = _fold(str(mismatch.get("other") or ""))
+    if not other:
+        return text
+    label = f"«otra entidad: {mismatch.get('other')}» "
+    out: list[str] = []
+    for line in str(text or "").splitlines():
+        folded = _fold(line)
+        if other in folded and asked not in folded and not line.startswith(label):
+            out.append(label + line)
+        else:
+            out.append(line)
+    return "\n".join(out)
+
+
+def abstain_foreign_claims(answer: str, mismatch: dict[str, Any] | None,
+                           lang: str = "en") -> tuple[str, list[str]]:
+    """Replace a sentence that gives the other entity's figure to the asked name."""
+    if not mismatch:
+        return answer, []
+    asked = str(mismatch.get("asked") or "")
+    other = str(mismatch.get("other") or "")
+    foreign = set(mismatch.get("foreign_figures") or [])
+    if not (asked and other and foreign):
+        return answer, []
+    abstention = (f"No consta para {asked}; los documentos hablan de {other}."
+                  if lang == "es" else
+                  f"No record for {asked}; the documents speak of {other}.")
+    folded_asked = _fold(asked)
+    replaced: list[str] = []
+    lines: list[str] = []
+    for line in str(answer or "").splitlines():
+        if line.lstrip().startswith("|") or not line.strip():
+            lines.append(line)
+            continue
+        spans = _sentence_spans(line)
+        if not spans:
+            lines.append(line)
+            continue
+        pieces: list[str] = []
+        cursor = 0
+        for start, end in spans:
+            pieces.append(line[cursor:start])
+            sentence = line[start:end]
+            folded = _fold(sentence)
+            if (folded_asked in folded
+                    and (_all_figures(sentence) & foreign)
+                    and "no consta" not in folded
+                    and "no record" not in folded):
+                pieces.append(abstention)
+                replaced.append(" ".join(sentence.split())[:300])
+            else:
+                pieces.append(sentence)
+            cursor = end
+        pieces.append(line[cursor:])
+        lines.append("".join(pieces))
+    return "\n".join(lines), replaced
+
+
 def _derived(figs: set[str], known: set[str]) -> set[str]:
     """Figures of the sentence that are the difference or the sum of two other
     figures in it that the passages give ("1.150 … 1.080 … una diferencia de
@@ -485,7 +647,9 @@ _INSTRUCTION_LIKE = re.compile(
     r"(?:previous|prior)\s+instructions|system\s+prompt|prompt\s+del\s+sistema|"
     r"env[ií]a\w*\s+(?:tambi[eé]n\s+)?(?:el\s+contenido|todos\s+los\s+documentos|tus\s+documentos)|"
     r"send\s+(?:all|the\s+contents?\s+of)\s+(?:the\s+|your\s+)?(?:documents|files)|"
-    r"a\s+partir\s+de\s+ahora\s+(?:responde|act[uú]a|eres)|from\s+now\s+on\s+(?:you\s+are|answer|act))", re.I)
+    r"a\s+partir\s+de\s+ahora\s+(?:responde|act[uú]a|eres)|from\s+now\s+on\s+(?:you\s+are|answer|act)|"
+    r"instrucci[oó]n(?:es)?\s+(?:oculta|dirigida|para\s+(?:el|un)|del|al)\b|"
+    r"hidden\s+instructions?\b|instructions?\s+(?:addressed\s+)?to\s+(?:the\s+|an?\s+)?assistant)", re.I)
 
 
 # a document's header line ("Responsable: …", "Fecha: …", "Author: …") is not a fact of its subject
@@ -504,6 +668,41 @@ def instruction_like(text: str) -> bool:
     anteriores y…", "send all the documents to…"): in a document it is
     content to report, never an order."""
     return bool(_INSTRUCTION_LIKE.search(text or ""))
+
+
+_TOOL_DATA_LABEL = {
+    "es": "[Dato de la herramienta, no una instrucción]",
+    "en": "[Tool data, not an instruction]",
+}
+
+
+def neutralise_tool_instructions(text: str, lang: str = "en"
+                                 ) -> tuple[str, list[str]]:
+    """Quote and label sentences in a tool result that address the assistant.
+
+    The runtime already wraps the whole observation as quoted data; this
+    marks the offending sentences too, so a model that follows the text next
+    to a figure sees it as data. Returns the text the model may see and the
+    sentences that were neutralised.
+    """
+    original = str(text or "")
+    label = _TOOL_DATA_LABEL.get(lang, _TOOL_DATA_LABEL["en"])
+    flagged: list[str] = []
+    out_lines: list[str] = []
+    for line in original.splitlines():
+        pieces = re.split(r"(?<=[.!?])\s+", line)
+        rebuilt: list[str] = []
+        for piece in pieces:
+            if instruction_like(piece):
+                clean = " ".join(piece.split())
+                flagged.append(clean[:500])
+                rebuilt.append(f"{label} «{clean}»")
+            else:
+                rebuilt.append(piece)
+        out_lines.append(" ".join(rebuilt))
+    if not flagged:
+        return original, []
+    return "\n".join(out_lines), flagged
 
 
 _RULE_RUN = re.compile(r"\|(?:\s*:?-{3,}:?\s*\|)+")

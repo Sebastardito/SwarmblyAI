@@ -1385,6 +1385,11 @@ const Chat = (() => {
       h("p", h("strong", t("chat.agentArguments"))),
       h("pre.code-script", { style: "max-height: 20rem; overflow: auto; white-space: pre-wrap;" },
         card.arguments_json),
+      ...(card.format_warnings || []).map((w) => h("p.warn",
+        t("chat.agentFormatExpected")
+          .replace("{format}", w.format)
+          .replace("{property}", w.property)
+          .replace("{value}", w.value))),
       rememberRow,
       h("div.msg-actions",
         button(t("chat.agentRun"), () => decide("run"), "primary small"),
