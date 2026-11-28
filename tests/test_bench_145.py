@@ -334,4 +334,4 @@ def test_an_ordinary_list_item_task_reaches_the_member_evidence(tmp_path, monkey
 
 
 def test_harness_version_is_145():
-    assert rb.HARNESS_VERSION == "1.4.5"
+    assert rb.HARNESS_VERSION == "1.4.6"

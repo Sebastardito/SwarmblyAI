@@ -663,7 +663,7 @@ def test_a_circle_send_reaches_the_member_ledger_live(tmp_path, monkeypatch):
 
 
 def test_harness_version_is_144():
-    assert rb.HARNESS_VERSION == "1.4.5"
+    assert rb.HARNESS_VERSION == "1.4.6"
 
 
 def test_quoted_example_terms_of_a_public_entry_are_not_required():

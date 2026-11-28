@@ -822,9 +822,17 @@ def two_node_check(case_checks: list[str], report: dict[str, Any]) -> list[dict[
         verdict = None
         reason = ""
         if "circle_passages" in low and ("pasaje" in low or "passage" in low):
-            verdict = bool(rules.get("pasajes_solo_con_permiso"))
-            reason = ("sin pasajes a pares con el interruptor apagado"
-                      if verdict else "hubo pasajes a pares con el interruptor apagado")
+            arrival = any(token in low for token in
+                          ("llegan", "llega", "llegar", "reach", "arrive",
+                           "esperad", "expected"))
+            if arrival:
+                passages = int(report.get("pasajes_a_pares") or 0)
+                verdict = passages > 0
+                reason = f"{passages} pasaje(s) a pares"
+            else:
+                verdict = bool(rules.get("pasajes_solo_con_permiso"))
+                reason = ("sin pasajes a pares con el interruptor apagado"
+                          if verdict else "hubo pasajes a pares con el interruptor apagado")
         elif "no miembro" in low or "non-member" in low or "nonmember" in low:
             verdict = bool(rules.get("no_miembro_rechazado"))
             reason = "el no miembro no fue admitido" if verdict else "el no miembro fue admitido"
