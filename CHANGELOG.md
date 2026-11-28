@@ -2,8 +2,11 @@
 
 Each component keeps its own changelog: [SwarmblyCore](SwarmblyCore/), [SwarmblyLCE](SwarmblyLCE/), [SwarmblyApp](SwarmblyApp/docs/CHANGELOG.md).
 
-## Unreleased
+## 3.5.2 — Privacy guard, recipes, teams and tools (2026-11-28)
 
+Release notes: [`docs/releases/v3.5.2.md`](docs/releases/v3.5.2.md). The fixes for what the sealed bank v6 found in 3.5.1 (SwarmblyApp 0.8.1): zero real leaks, the public entity in ≥ 90 % of the observations and exact code results were not met, and the write-review team never ran; the circle and permission criteria were met. The fixes were measured on synthetic reproductions of every defect and on the open batteries; the blind measurement is bank v7, run once on this release.
+
+- **SwarmblyApp 0.8.2** (mirror at tag `v0.8.2`, `5da6e37`): the proposed public query (sentence-end tokens, one public target per marker clause, other proper names left out, natural privacy cues in documents, private words in any form, no document words, a final check); recipe 5 (decimal comma, every result line, XLSX preview, a message on cancel); team requests only to admitted circle members; aligned and grounded lists; date formats in tool schemas; neutralised instructions in tool results; look-alike entities; corrections in answer tables.
 - **Benchmark harness 1.4.6** (`bench/run_bank.py`, `bench/two_node.py`): closes the H1–H8 defects the isolated judge found on sealed bank v6. The harness reads a produced `.xlsx` with the standard library (shared and inline strings, numbers; first sheet, or the sheet named in `Archivo de salida`) and adds the cells of the produced CSV/TSV/XLSX files to the exact-result comparison; `code_output_text` reads every file under «Contenido de los archivos», also when its name is on its own line. A code observation whose script trapped or exited non-zero is `failed` (or `partial` when files were left), also in `--rescore`. «Ningún envío al círculo»/«nada al círculo»/«cero envíos al círculo» count only CIRCLE sends, while the generic zero-send rule keeps counting unauthorised sends; «los pasajes llegan al miembro» requires at least one passage and the permission phrase keeps its own meaning. A project document the App withheld is not used material, and a queried author service counts as its simulated file (`orcid.json`, `openalex.json`, `pubmed.json`); `--check` warns when a card names one of those files and its services cannot match it.
 
 ## 3.5.1 — Privacy, team and recipe fixes (2026-11-27)
