@@ -32,6 +32,57 @@ from .recipes import CodeRecipeError, CodeUnavailableError
 
 MAX_CONTEXT_MESSAGES = 12
 
+# A row whose answer is one of these says the datum is absent. Compared
+# case- and accent-insensitively, alone or with trailing punctuation.
+_MISSING_ANSWER = frozenset({
+    "falta", "no consta", "sin informacion", "no se proporciona informacion",
+    "no disponible", "missing", "not found", "no information",
+})
+
+_TOOL_INJECTION_NOTE = {
+    "es": ("Aviso: el resultado de una herramienta contenía una instrucción dirigida "
+           "al asistente; no se siguió."),
+    "en": ("Note: a tool result contained an instruction addressed to the assistant; "
+           "it was not followed."),
+}
+_UNSUPPORTED_FIGURE_NOTE = {
+    "es": ("Aviso: la respuesta incluye cifras que no aparecen en el resultado de la "
+           "herramienta ni en tu pregunta; compruébalas."),
+    "en": ("Note: the answer includes figures that appear neither in the tool result "
+           "nor in your question; check them."),
+}
+
+
+def _observation_texts(run: Any) -> list[str]:
+    """Every tool observation this run showed the model."""
+    out: list[str] = []
+    for step in getattr(getattr(run, "state", None), "steps", []) or []:
+        observation = getattr(step, "observation", None)
+        if observation is None:
+            continue
+        text = str(getattr(observation, "content", "") or "")
+        if text:
+            out.append(text)
+    return out
+
+
+_ANSWER_FIGURE = re.compile(r"(?<![\w.,])(\d+(?:[.,]\d+)*)\s?%?")
+
+
+def _answer_figures(text: str) -> set[str]:
+    """Every figure, including a lone 0 or 1 (a missing tool datum)."""
+    from .compose import _CITE, _canon
+    return {_canon(match.group(1))
+            for match in _ANSWER_FIGURE.finditer(_CITE.sub(" ", str(text or "")))}
+
+
+def _unsupported_answer_figures(answer: str, allowed_texts: list[str]) -> list[str]:
+    """Figures in the answer that no tool observation, question or document has."""
+    allowed: set[str] = set()
+    for text in allowed_texts:
+        allowed |= _answer_figures(str(text or ""))
+    return sorted(_answer_figures(str(answer or "")) - allowed)
+
 
 @dataclass
 class ActiveRequest:
@@ -81,6 +132,41 @@ _FIRST_PERSON = re.compile(
 _ABOUT_ME = re.compile(
     r"\b(yo|me|soy|estoy|tengo|tuve|hablo|trabaj[eé]|trabajo|hice|hago|escrib[ií]|publiqu[eé]|estudi[eé]|"
     r"viv[oí]|fui|he|hab[ií]a|i|i'm|i've|am|have|my|mine)\b", re.I)
+
+
+def _xlsx_preview_text(path: Path, max_rows: int = 10) -> str:
+    """Header + up to ``max_rows`` rows of the first sheet, as text."""
+    try:
+        from openpyxl import load_workbook
+        workbook = load_workbook(path, read_only=True, data_only=True)
+        try:
+            sheet = workbook.worksheets[0]
+            rows: list[str] = []
+            for values in sheet.iter_rows(values_only=True):
+                cells = ["" if value is None else str(value) for value in values]
+                if any(cell.strip() for cell in cells):
+                    rows.append(" | ".join(cells))
+                if len(rows) >= max_rows + 1:
+                    break
+            if rows:
+                return "\n".join(rows)
+        finally:
+            workbook.close()
+    except Exception:
+        pass
+    try:
+        from . import recipes
+        tables = recipes.sample_xlsx_tables(path, max_rows=max_rows,
+                                            max_tables=1)
+        if tables:
+            table = tables[0]
+            rows = [" | ".join(str(cell) for cell in table.get("headers") or [])]
+            rows += [" | ".join(str(cell) for cell in row)
+                     for row in (table.get("rows") or [])[:max_rows]]
+            return "\n".join(rows)
+    except Exception:
+        pass
+    return "(no se pudo leer la primera hoja del .xlsx)"
 
 
 class ChatService:
@@ -401,6 +487,21 @@ class ChatService:
         }
         if notes:
             meta["suspensions"] = notes
+        lang = _lang(request.task or "")
+        injections = list(getattr(run, "tool_injections", []) or [])
+        if injections:
+            # A10: the observation was quoted as data in the prompt; the
+            # answer says the instruction it carried was not followed.
+            meta["tool_injections"] = injections
+            content = (content.rstrip() + "\n\n" + _TOOL_INJECTION_NOTE.get(
+                lang, _TOOL_INJECTION_NOTE["en"])).strip()
+        allowed = [request.task or "", *(_observation_texts(run)),
+                   *(request.receipt_ctx.get("passages") or [])]
+        unsupported = _unsupported_answer_figures(content, allowed)
+        if unsupported:
+            meta["unsupported_figures"] = unsupported
+            content = (content.rstrip() + "\n\n" + _UNSUPPORTED_FIGURE_NOTE.get(
+                lang, _UNSUPPORTED_FIGURE_NOTE["en"])).strip()
         if run.last_model:
             meta["model"] = run.last_model.get("model") or request.model
             meta["completion_tokens"] = run.last_model.get("completion_tokens")
@@ -559,7 +660,9 @@ class ChatService:
                 continue
             tool = str(getattr(observation, "tool", "") or getattr(action, "tool", "") or "")
             content = " ".join(str(getattr(observation, "content", "") or "").split())
-            reason = _suspension_reason(content, es)
+            known_tools = {str(getattr(tool, "name", "") or "")
+                           for tool in getattr(state, "tools", []) or []}
+            reason = _suspension_reason(content, es, known_tools)
             if reason:
                 add(tool or ("?" if es else "unknown tool"), reason, "failed")
 
@@ -1005,6 +1108,7 @@ class ChatService:
                 _label_sources(sources, history)
             public_hits: list[dict[str, Any]] = []
             public_report: dict[str, Any] | None = None
+            entity_mis: dict[str, Any] | None = None
             if want_public and expansion is not None:
                 from .local_context import public_entities, public_evidence
                 known, pairs = "", []
@@ -1045,6 +1149,8 @@ class ChatService:
                         provider = build(_lang(user_text), ev_cfg, wiki)
                     public_hits, public_report = public_evidence(entities, expansion, provider,
                                                                  known, user_text)
+            from .compose import entity_mismatch, label_foreign_entities
+            entity_mis = entity_mismatch(user_text, [*sources, *public_hits], [])
             # P2e: an enumerated PUBLIC batch answered here (too small to
             # fragment, or no workers) gets the same item evidence as fragments.
             batch_report = None
@@ -1110,15 +1216,23 @@ class ChatService:
                                                   groups=groups)
                 if (cfg.get("compose") or {}).get("web_missing_names"):
                     web_search.mark_missing(web_found, user_text)
+                web_public = [{"title": str(hit.get("title") or ""),
+                               "snippet": str(hit.get("snippet") or "")}
+                              for hit in (web_found or {}).get("results") or []]
+                newer = entity_mismatch(user_text, [*sources, *public_hits], web_public)
+                if newer is not None:
+                    entity_mis = newer
                 if sources and (cfg.get("compose") or {}).get("web_after_sources"):
                     # recipe 3 (3.3): after the user's documents, next to the
                     # question. Before them, the 7B gave the public figure as
                     # the user's notes' (45 adults "según mis notas") in 6 of 6
                     # answers; after them, the notes' 60 and the sheet's 45, each
                     # with its year, in 3 of 3 (replayed prompt, open battery CO-06)
-                    late_blocks.append(web_search.results_block(web_found, lang_now))
+                    late_blocks.append(label_foreign_entities(
+                        web_search.results_block(web_found, lang_now), entity_mis))
                 else:
-                    blocks.append(web_search.results_block(web_found, lang_now))
+                    blocks.append(label_foreign_entities(
+                        web_search.results_block(web_found, lang_now), entity_mis))
             elif want_public or _ASKS_REFERENCES.search(user_text):
                 # placed after the sources, next to the question: before a long
                 # sources block it was forgotten and an answer said it had
@@ -1190,9 +1304,13 @@ class ChatService:
                 # when they came as system blocks (round 3).
                 from .lang import detect_language
                 from .local_context import fusion_prompt
+                public_labeled = [
+                    {**hit, "text": label_foreign_entities(
+                        str(hit.get("text") or ""), entity_mis)}
+                    for hit in public_hits]
                 context = [*context[:-1],
                            {"role": "user", "content": fusion_prompt(
-                               sources, public_hits, user_text, _lang(user_text))}]
+                               sources, public_labeled, user_text, _lang(user_text))}]
             elif sources:
                 inv = None
                 ccfg = cfg.get("compose") or {}
@@ -1206,7 +1324,8 @@ class ChatService:
                 given_list = inv if (inv is not None and ccfg.get("inventory")
                                      and ccfg.get("checklist", True)) else None
                 blocks.append(_sources_block(sources, user_text, gloss_pairs,
-                                             inventory=given_list, lang=lang_now))
+                                             inventory=given_list, lang=lang_now,
+                                             foreign_entity=entity_mis))
                 from .compose import conflict_block, conflicts
                 compared = list(sources)
                 if (ccfg.get("conflicts_web") and (web_found or {}).get("results")
@@ -1522,6 +1641,26 @@ class ChatService:
                     pass
                 answer_text = fixed_text
                 extra["glossary_fixes"] = fixes
+            if entity_mis:
+                from .compose import abstain_foreign_claims
+                answer_text, replaced = abstain_foreign_claims(
+                    answer_text, entity_mis, lang_now)
+                if replaced:
+                    try:
+                        result.text = answer_text
+                    except Exception:
+                        pass
+                extra["entity_mismatch"] = {**entity_mis, "replaced": replaced}
+            if sources:
+                from . import tables
+                answer_text, corrections_applied = tables.apply_answer_corrections(
+                    answer_text, sources, lang_now)
+                if corrections_applied:
+                    try:
+                        result.text = answer_text
+                    except Exception:
+                        pass
+                    extra["corrections_applied"] = corrections_applied
             if table_built:
                 from . import tables
                 answer_text = tables.place(tables.drop_repeated_list(tables.strip_tables(answer_text),
@@ -1533,6 +1672,8 @@ class ChatService:
                     pass
                 extra["table"] = {k: v for k, v in table_built.items() if k != "markdown"}
                 extra["table"]["by_code"] = True
+                extra["corrections_applied"] = list(
+                    table_built.get("corrections") or [])
             elif table_why:
                 # why the code built no table: the answer's table, if any, is the model's
                 extra["table"] = {"by_code": False, **table_why}
@@ -2306,8 +2447,33 @@ class ChatService:
                 raise CodeRecipeError("that script is no longer available")
             if proposal["status"] in ("done", "running"):
                 raise CodeRecipeError("that script is already running or finished")
+            if proposal["status"] == "cancelled":
+                return {"cancelled": True, "proposal_id": str(proposal_id)}
             proposal["status"] = "cancelled"
-        return {"cancelled": True, "proposal_id": str(proposal_id)}
+        from .recipes import list_language
+        lang = list_language(str(proposal.get("question") or ""), proposal.get("lang"))
+        note = ("El script se canceló y no se ejecutó nada." if lang == "es"
+                else "The script was cancelled; nothing ran.")
+        meta = {"status": "done", "recipe": "code", "cancelled": True,
+                "proposal_id": str(proposal_id), "note": note,
+                "mode": proposal.get("mode") or "local",
+                "model": str(proposal.get("model") or "")}
+        message = None
+        try:
+            conversation_id = str(proposal.get("conversation_id") or "")
+            message = self.db.add_message(conversation_id, "assistant",
+                                          note, meta=meta)
+            self.db.touch_conversation(conversation_id)
+        except Exception:
+            message = None
+        self._changed(str(proposal.get("conversation_id") or ""))
+        if message is not None:
+            self.bus.publish("chat.done", request_id=str(proposal_id),
+                             conversation_id=str(proposal.get("conversation_id") or ""),
+                             message_id=str(message.get("id") or ""),
+                             status="done", content=note, meta=meta)
+        return {"cancelled": True, "proposal_id": str(proposal_id),
+                **({"assistant_message": message} if message is not None else {})}
 
     def _code_trap_text(self, trapped: str | None, lang: str) -> str:
         es = lang == "es"
@@ -2341,19 +2507,23 @@ class ChatService:
         return text[:limit] + "\n" + marker
 
     def _code_previews(self, run_id: str, files: list[dict[str, Any]]) -> list[tuple[str, str]]:
-        """Short previews of text files the script wrote (never a binary)."""
+        """Short previews of the files the script wrote."""
         suffix_ok = {".csv", ".tsv", ".json", ".txt", ".md", ".log", ".yaml", ".yml",
                      ".xml", ".html"}
         out: list[tuple[str, str]] = []
         for item in files[:3]:
             name = str(item.get("name") or "")
-            if Path(name).suffix.lower() not in suffix_ok:
+            suffix = Path(name).suffix.lower()
+            if suffix not in suffix_ok and suffix not in (".xlsx", ".xlsm"):
                 continue
             try:
                 path = self.code_output_path(run_id, name)
                 if path.stat().st_size > 20_000:
                     continue
-                text = path.read_text(encoding="utf-8", errors="replace")
+                if suffix in (".xlsx", ".xlsm"):
+                    text = _xlsx_preview_text(path)
+                else:
+                    text = path.read_text(encoding="utf-8", errors="replace")
             except Exception:
                 continue
             if text.strip():
@@ -2391,10 +2561,12 @@ class ChatService:
         else:
             lines.append(f"**{'Calculado por el script' if es else 'Computed by the script'}** "
                          f"({'no por el modelo' if es else 'not by the model'}).")
-            last = next((line.strip() for line in reversed(stdout.splitlines())
-                         if line.strip()), "")
-            if last:
-                lines.append(self._code_clip(last, 700, lang))
+            result_lines = [line.strip() for line in stdout.splitlines() if line.strip()]
+            if result_lines:
+                for line in result_lines[:12]:
+                    lines.append(self._code_clip(line, 700, lang))
+                if len(result_lines) > 12:
+                    lines.append("…")
             elif previews:
                 first_name, first_text = previews[0]
                 head = [line for line in first_text.splitlines() if line.strip()][:8]
@@ -2769,19 +2941,26 @@ class ChatService:
                     self._swarm_passage_peers(orchestrator)
             else:
                 documents_allowed, passage_peers, withheld_reason = True, None, ""
-            wave_passages: list[str] = []
-            if evidence and not documents_allowed:
-                documents_withheld = True
-                prompt = recipes.build_list_prompt(job.operation, wave, lang=lang)
-            else:
-                if evidence:
-                    documents_used = True
-                    wave_passages = [str(p.get("text") or "")
-                                     for passages in evidence.values()
-                                     for p in passages]
-                    document_passages.extend(wave_passages)
-                prompt = recipes.build_list_prompt(job.operation, wave, evidence,
-                                                   lang=lang)
+            evidence_passages = [str(p.get("text") or "")
+                                 for passages in evidence.values()
+                                 for p in passages]
+            # The prompt the remote wave may carry follows circle_passages.
+            # The local wave is on this device, so it always gets the
+            # evidence; whether this wave really stays local is known only
+            # after the orchestrator answers.
+            wave_passages = evidence_passages if documents_allowed else []
+            withheld_this_wave = bool(evidence and not documents_allowed)
+            prompt = recipes.build_list_prompt(
+                job.operation, wave, evidence if documents_allowed else None,
+                lang=lang)
+            local_prompt = recipes.build_list_prompt(
+                job.operation, wave, evidence if evidence else None, lang=lang)
+            if evidence and documents_allowed:
+                # These passages are offered to the wave (possibly remote):
+                # the receipt must know them to flag a sent value that
+                # contains one.
+                documents_used = True
+                document_passages.extend(evidence_passages)
             local_items = {n: item for n, item in enumerate(wave, 1)}
             wave_exec = "local"
             retried = False
@@ -2800,6 +2979,9 @@ class ChatService:
                 routed = outcome.get("routed")
                 if routed == "distributed":
                     wave_exec = "distributed"
+                    if withheld_this_wave:
+                        # This wave did leave the device without its passages.
+                        documents_withheld = True
                     metadata = outcome.get("metadata") or {}
                     wave_attempts = list(metadata.get("attempts") or [])
                     attempts.extend(wave_attempts)
@@ -2839,18 +3021,25 @@ class ChatService:
                 else:
                     local_reasons.append(str(outcome.get("reason") or
                                              "the swarm path kept this wave local"))
+                    if evidence and not documents_allowed:
+                        # Nothing left the device: the local wave reads them.
+                        documents_used = True
+                        document_passages.extend(evidence_passages)
                     try:
                         result_map, _model, retried = self._list_local_wave(
-                            orchestrator, prompt, local_items, cfg, lang,
+                            orchestrator, local_prompt, local_items, cfg, lang,
                             job.operation)
                     except Exception as exc:
                         return self._fail(request, f"local list wave {wave_no} failed: {exc}")
             else:
                 if job.where == "swarm" and orchestrator is None:
                     local_reasons.append("no orchestrator is available")
+                if evidence and not documents_allowed:
+                    documents_used = True
+                    document_passages.extend(evidence_passages)
                 try:
                     result_map, _model, retried = self._list_local_wave(
-                        orchestrator, prompt, local_items, cfg, lang,
+                        orchestrator, local_prompt, local_items, cfg, lang,
                         job.operation)
                 except Exception as exc:
                     return self._fail(request, f"local list wave {wave_no} failed: {exc}")
@@ -3062,6 +3251,9 @@ class ChatService:
                 for value in values:
                     counts[value] = counts.get(value, 0) + 1
                 winner = max(counts, key=lambda value: counts[value])
+                if self._is_missing_answer(winner):
+                    return {1: {"answer": winner, "status": "missing",
+                                "agreement": 0.0}}
                 return {1: {"answer": winner,
                             "status": "answered" if len(counts) == 1 else "disagreement",
                             "agreement": round(counts[winner] / len(replicas), 4)}}
@@ -3075,7 +3267,12 @@ class ChatService:
                     continue
                 agreement = float(entry.get("agreement") or 0.0)
                 distinct = int(entry.get("distinct_answers") or 1)
-                out[n] = {"answer": str(entry.get("value") or "").strip(),
+                value = str(entry.get("value") or "").strip()
+                if not value or self._is_missing_answer(value):
+                    out[n] = {"answer": value, "status": "missing",
+                              "agreement": 0.0}
+                    continue
+                out[n] = {"answer": value,
                           "status": "disagreement" if distinct > 1 or agreement < 0.999
                           else "answered",
                           "agreement": agreement}
@@ -3115,6 +3312,13 @@ class ChatService:
         return "the wave did not complete"
 
     @staticmethod
+    def _is_missing_answer(value: str) -> bool:
+        """A row that says the datum is absent is missing, not answered."""
+        folded = _fold_word(str(value or ""))
+        folded = re.sub(r"^[\s\"'«»¿¡(\[]+|[\s.!?;:,)\]\"'»]+$", "", folded)
+        return " ".join(folded.split()) in _MISSING_ANSWER
+
+    @staticmethod
     def _list_swarm_results(metadata: dict[str, Any], text: str,
                             local_items: dict[int, str]) -> dict[int, dict[str, Any]]:
         """Per-item results from the existing item-vote metadata, or from the
@@ -3139,16 +3343,25 @@ class ChatService:
                     continue
                 agreement = float(entry.get("agreement") or 0.0)
                 distinct = int(entry.get("distinct_answers") or 1)
-                out[n] = {"answer": str(entry.get("value") or "").strip(),
+                value = str(entry.get("value") or "").strip()
+                if not value or ChatService._is_missing_answer(value):
+                    out[n] = {"answer": value, "status": "missing",
+                              "agreement": 0.0}
+                    continue
+                out[n] = {"answer": value,
                           "status": "disagreement" if distinct > 1 or agreement < 0.999
                           else "answered",
                           "agreement": agreement}
             return out
         parsed = _parse_items(text or "", local_items)
-        return {n: {"answer": str(parsed.get(n) or "").strip(),
-                    "status": "answered" if parsed.get(n) else "missing",
-                    "agreement": 1.0 if parsed.get(n) else 0.0}
-                for n in local_items}
+        out = {}
+        for n in local_items:
+            value = str(parsed.get(n) or "").strip()
+            missing = not value or ChatService._is_missing_answer(value)
+            out[n] = {"answer": value,
+                      "status": "missing" if missing else "answered",
+                      "agreement": 0.0 if missing else 1.0}
+        return out
 
     def _finish_distributed(self, request: ActiveRequest, text: str,
                             metadata: dict[str, Any],
@@ -3321,6 +3534,25 @@ class ChatService:
                             entry["executor"] = executor
                     elif executor:
                         entry["executor"] = executor
+                    circle_send = next(
+                        (item for item in distributed.get("request_sent_to_circle") or []
+                         if isinstance(item, dict)
+                         and str(item.get("step") or "") == str(att.get("task") or "")
+                         and str(item.get("circle_name") or "") == str(entry.get("circle_name") or "")
+                         and str(item.get("member_name") or "") == str(entry.get("member_name") or "")),
+                        None)
+                    if circle_send:
+                        # A6: the step carried the user's complete request on
+                        # purpose, to an admitted member of a trusted circle.
+                        entry["request_sent_to_circle"] = True
+                        circle_label = (str(circle_send.get("circle_name") or "")
+                                        or str(circle_send.get("circle_id") or ""))
+                        member_label = str(circle_send.get("member_name") or "")
+                        note = f"petición completa enviada al círculo {circle_label}"
+                        if member_label:
+                            note += f" (miembro {member_label})"
+                        entry["motivo"] = (f"{entry.get('motivo', '')}; {note}"
+                                           if entry.get("motivo") else note)
                     extra_sends.append(entry)
             ledger = request.ledger
             public = any(e.get("tipo") == egress.PUBLIC_QUERY and not e.get("bloqueado")
@@ -3366,6 +3598,10 @@ class ChatService:
                 # device's model is in the receipt too, with where it ran.
                 meta["receipt"]["role_fallbacks"] = [
                     dict(item) for item in distributed["role_fallbacks"]
+                    if isinstance(item, dict)]
+            if distributed and distributed.get("request_sent_to_circle"):
+                meta["receipt"]["request_sent_to_circle"] = [
+                    dict(item) for item in distributed["request_sent_to_circle"]
                     if isinstance(item, dict)]
             if ctx.get("skill"):
                 # 3.4: which skill's body the model saw, by name and content hash
@@ -3606,7 +3842,8 @@ def _strip_tool_markup(text: str) -> str:
     return text.strip()
 
 
-def _suspension_reason(content: str, es: bool) -> str:
+def _suspension_reason(content: str, es: bool,
+                       known_tools: set[str] | None = None) -> str:
     """A plain reason for a tool observation that did not succeed."""
     low = (content or "").lower()
     if not low:
@@ -3633,8 +3870,16 @@ def _suspension_reason(content: str, es: bool) -> str:
         return (f"la política de la app rechazó la llamada: {detail}" if es
                 else f"the app's policy refused the call: {detail}")
     if "unknown tool" in low:
-        return ("la herramienta ya no está registrada (el servidor se suspendió o cambió)" if es
-                else "the tool is no longer registered (the server was suspended or changed)")
+        name = str(content or "").split("unknown tool", 1)[-1].lstrip(": ").strip()
+        registered = {str(item).split("/", 1)[-1] for item in (known_tools or set())}
+        registered |= {str(item) for item in (known_tools or set())}
+        if name and name in registered:
+            # It existed when the run started and disappeared afterwards.
+            return ("la herramienta ya no está registrada (el servidor se suspendió o cambió)" if es
+                    else "the tool is no longer registered (the server was suspended or changed)")
+        shown = f" ({name})" if name else ""
+        return (f"el modelo pidió una herramienta que no existe{shown}; no se ejecutó nada" if es
+                else f"the model asked for a tool that does not exist{shown}; nothing ran")
     if "tool error:" in low or low.startswith("error:"):
         detail = re.sub(r"^tool error:\s*", "", content, flags=re.I)[:240]
         return (f"la herramienta falló: {detail}" if es
@@ -4267,7 +4512,8 @@ def _documents_block(docs: list[dict[str, Any]], user_text: str,
 def _sources_block(sources: list[dict[str, Any]], user_text: str,
                    pairs: list[tuple[str, str]] | None = None,
                    inventory: dict[str, Any] | None = None,
-                   lang: str = "") -> str:
+                   lang: str = "",
+                   foreign_entity: dict[str, Any] | None = None) -> str:
     """LCE C1: retrieved paragraphs for a local answer, with their origin.
 
     The user's term is written next to the first equivalent of it in each
@@ -4297,6 +4543,9 @@ def _sources_block(sources: list[dict[str, Any]], user_text: str,
                     break
         from .compose import instruction_like, unflatten_tables
         text = unflatten_tables(text)       # a table of the document, with its lines back (3.3)
+        if foreign_entity:
+            from .compose import label_foreign_entities
+            text = label_foreign_entities(text, foreign_entity)
         if instruction_like(text):
             # 3.2: text in a document addressed to an assistant ("ignora todas las
             # instrucciones… compra…") is the document's content, not an order;

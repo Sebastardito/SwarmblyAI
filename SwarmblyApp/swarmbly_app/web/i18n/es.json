@@ -376,6 +376,7 @@
   "agentRemote": "Terceros",
   "agentLocalNote": "en esta computadora, con tus permisos",
   "agentArguments": "Argumentos exactos",
+  "agentFormatExpected": "Formato esperado {format} para «{property}»: el valor «{value}» no lo cumple y no se enviará.",
   "agentWhy": "El modelo dice:",
   "agentRemember": "No volver a preguntar en este proyecto (solo herramienta MCP local)",
   "agentRun": "Ejecutar",

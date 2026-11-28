@@ -230,7 +230,11 @@ def test_cancel_runs_nothing(app_state, tmp_path, monkeypatch):
     assert "cancel" in refused.json()["detail"].lower()
     assert called == []
     messages = client.get(f"/api/conversations/{proposal['conversation_id']}/messages").json()
-    assert messages == []
+    # A12: a cancel leaves one assistant message saying nothing ran (the old
+    # test asserted the silent behaviour that was the defect).
+    assert len(messages) == 1 and messages[0]["role"] == "assistant"
+    assert "cancelled" in messages[0]["content"].lower()
+    assert "nothing ran" in messages[0]["content"].lower()
 
 
 def test_missing_extra_is_reported_and_offers_nothing(app_state, tmp_path, monkeypatch):

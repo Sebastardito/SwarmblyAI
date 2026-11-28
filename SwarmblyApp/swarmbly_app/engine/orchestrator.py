@@ -416,8 +416,10 @@ class Orchestrator:
         outline = None
         team_labels: dict[str, str] = {}
         team_meta = None
+        team_request_steps: set[str] = set()
         if team is not None:
             plan, task_roles, team_labels = self._team_plan(team, text)
+            team_request_steps = set(getattr(plan, "request_steps", set()) or set())
             path = "team"
             consumed = {t.task_id: tuple(t.depends_on) for t in plan.tasks}
             levels = _topological_levels(plan)
@@ -538,16 +540,33 @@ class Orchestrator:
                     temperature=temperature, model_family=family, model=model)
             return build
 
-        preview = [make_builder(t.task_id, {})(0, None) for t in plan.tasks
-                   if t.task_id not in pre_failed]
+        preview_by_task: dict[str, dict[str, Any]] = {}
+        for task in plan.tasks:
+            if task.task_id not in pre_failed:
+                preview_by_task[task.task_id] = make_builder(task.task_id, {})(0, None)
+        preview = list(preview_by_task.values())
         rho = measure_rho(preview, text)
         session_hex = contract.session_id
-        for message in preview:
-            leaks = contains_identifier(message, session_hex,
-                                        text if directory.remote_allowed else "")
+        # A team step whose template carried ``{request}`` is a deliberate
+        # send. The ordinary decontextualisation self-check still applies to
+        # every other packet; the complete-request rule is waived only when
+        # every remote destination is an admitted member of a trusted circle.
+        # The session-identifier rule is never waived.
+        circle_ok, circle_destinations = (False, [])
+        if team_request_steps:
+            circle_ok, circle_destinations = self._team_circle_destinations(directory)
+        request_sent_steps: set[str] = set()
+        for task_id, message in preview_by_task.items():
+            deliberate = task_id in team_request_steps and circle_ok
+            leaks = contains_identifier(
+                message, session_hex,
+                "" if deliberate else (text if directory.remote_allowed else ""),
+                strict_complete=not deliberate)
             if leaks:  # a refusal, not a warning
                 raise RuntimeError("privacy self-check blocked dispatch: packet "
                                    f"would carry {', '.join(leaks)}")
+            if deliberate and circle_destinations:
+                request_sent_steps.add(task_id)
         tracker.complete("PACKET GENERATION", n_packets=len(preview),
                          rho_achieved=rho["rho_achieved"], rho_floor=rho["rho_floor"],
                          gamma_chars_max=rho["gamma_chars_max"],
@@ -555,7 +574,9 @@ class Orchestrator:
                          max_tokens_per_task=self._clamp(max_tokens, workers),
                          privacy_check=("passed: no session id, no complete request"
                                         if directory.remote_allowed else
-                                        "local pool only: nothing leaves the device"))
+                                        "local pool only: nothing leaves the device"),
+                         **({"request_sent_to_circle": sorted(request_sent_steps)}
+                            if request_sent_steps else {}))
 
         tracker.start("NODE SELECTION")
         k_min = max(1, int(swarm_cfg.get("k_min", 1)))
@@ -818,6 +839,29 @@ class Orchestrator:
             answer_status = "complete"
 
         attempts = [a.to_dict() for a in scheduler.attempts]
+        # A team request that actually reached a CIRCLE member is reported by
+        # step and destination, in the run metadata and (see chat) the receipt.
+        circle_request_sends: list[dict[str, Any]] = []
+        seen_circle_sends: set[tuple[str, str, str]] = set()
+        for attempt in attempts:
+            if attempt.get("task") not in request_sent_steps:
+                continue
+            circle_name = str(attempt.get("circle_name") or "")
+            member_name = str(attempt.get("member_name") or "")
+            if not (circle_name or member_name):
+                continue
+            key = (str(attempt.get("task") or ""), circle_name, member_name)
+            if key in seen_circle_sends:
+                continue
+            seen_circle_sends.add(key)
+            circle_request_sends.append({
+                "step": str(attempt.get("task") or ""),
+                "node": str(attempt.get("node") or ""),
+                "circle_id": str(attempt.get("circle_id") or ""),
+                "circle_name": circle_name,
+                "member_name": member_name,
+                "request_sent_to_circle": True,
+            })
         accepted = [a for a in scheduler.attempts if a.status in ("accepted", "degraded")]
         failed = [a for a in scheduler.attempts if a.status == "failed"]
         role_fallbacks = [
@@ -946,6 +990,8 @@ class Orchestrator:
             "missing_steps": missing_steps,
             "partial_note": partial_note,
             "team": team_meta,
+            **({"request_sent_to_circle": circle_request_sends}
+               if circle_request_sends else {}),
             "n_tasks": len(plan.tasks), "n_levels": len(levels),
             "language": lang,
             "length": {"target_words": request.target_words,
@@ -1015,6 +1061,43 @@ class Orchestrator:
 
     # -- pieces ---------------------------------------------------------------------
     @staticmethod
+    def _team_circle_destinations(directory: Any) -> tuple[bool, list[dict[str, str]]]:
+        """Whether every remote destination is an admitted CIRCLE member.
+
+        A team step that embeds ``{request}`` sends the request on purpose.
+        That is admissible only while every worker the packet could reach is
+        a member of a trusted circle; one peer outside every circle keeps the
+        ordinary privacy self-check in force.
+        """
+        local_id = ""
+        local = getattr(directory, "local", None)
+        if local is not None:
+            local_id = str(getattr(getattr(local, "peer", None), "node_id", "") or "")
+        try:
+            workers = list(directory.available_workers())
+        except Exception:
+            return False, []
+        remote = [worker for worker in workers
+                  if str(getattr(worker, "node_id", "") or "") != local_id
+                  and str(getattr(worker, "source", "") or "") != "local"]
+        destinations: list[dict[str, str]] = []
+        for worker in remote:
+            node_id = str(getattr(worker, "node_id", "") or "")
+            try:
+                destination = directory.classify_peer(node_id)
+            except Exception:
+                return False, []
+            if str(destination.get("clase") or "") != egress.CIRCLE:
+                return False, []
+            destinations.append({
+                "node": node_id[:12],
+                "circle_id": str(destination.get("circle_id") or ""),
+                "circle_name": str(destination.get("circle_name") or ""),
+                "member_name": str(destination.get("member_name") or ""),
+            })
+        return True, destinations
+
+    @staticmethod
     def _team_plan(team: Any, text: str):
         """A stored team as an ordinary plan: substitution, deps and roles.
 
@@ -1029,6 +1112,7 @@ class Orchestrator:
         tasks: list[Task] = []
         roles: dict[str, str] = {}
         labels: dict[str, str] = {}
+        request_steps: set[str] = set()
         for number, step in enumerate(steps):
             step_id = str(step.get("id") or f"s{number + 1}")
             depends = []
@@ -1040,8 +1124,13 @@ class Orchestrator:
                         "not an earlier step")
                 depends.append(f"t{index[dep]}")
             task_id = f"t{number}"
-            instruction = str(step.get("instruction") or "").replace(
-                "{request}", text)
+            template = str(step.get("instruction") or "")
+            instruction = template.replace("{request}", text)
+            if "{request}" in template:
+                # A deliberate send of the request, not a decontextualised
+                # fragment. Only a team step carries this mark; the ordinary
+                # swarm self-check does not look at it.
+                request_steps.add(task_id)
             tasks.append(Task(task_id=task_id, instruction=instruction,
                               depends_on=tuple(depends)))
             roles[task_id] = str(step.get("role") or "")
@@ -1049,7 +1138,11 @@ class Orchestrator:
             index[step_id] = number
         if not tasks:
             raise ValueError("a team needs at least one step")
-        return Plan(prompt=text, tasks=tasks), roles, labels
+        plan = Plan(prompt=text, tasks=tasks)
+        # Kept on the plan so the 3-tuple contract of this helper (and its
+        # callers) does not change; the packet stage reads it.
+        plan.request_steps = request_steps
+        return plan, roles, labels
 
     def _resolve(self, task_id, replicas, contract, embedder, *, policy: str = "units",
                  lang: str | None = None, budget: int | None = None,
@@ -1697,6 +1790,28 @@ def _item_echo_span(text: str, start: int, item_text: str) -> tuple[int, int] | 
     return None
 
 
+def _starts_other_item(line: str, n: int, items: dict[int, str]) -> bool:
+    """Whether a line opens with another requested item's code or text.
+
+    The "answer on the next line" fallback used to take the next row's code
+    and value as the previous item's answer (1. K-12 / K-15. Colmenar…). A
+    line that names a different item is the next row, not this one's answer.
+    """
+    folded = str(line or "").strip().casefold()
+    if not folded:
+        return False
+    for other, text in items.items():
+        if int(other) == int(n):
+            continue
+        needle = str(text or "").strip(_STRIP).rstrip(".;,").casefold()
+        if not needle or not folded.startswith(needle):
+            continue
+        rest = folded[len(needle):]
+        if not rest or rest[0] in " \t.:;,)]}-–—":
+            return True
+    return False
+
+
 def _parse_items(text: str, items: dict[int, str]) -> dict[int, str]:
     """A replica's answer per item: first occurrence of each wanted label.
 
@@ -1730,6 +1845,8 @@ def _parse_items(text: str, items: dict[int, str]) -> dict[int, str]:
             nxt = next((ln for ln in lines[1:] if ln.strip(_STRIP + "-•")), "")
             bare = re.sub(r"^\s*[-*•]\s*", "", nxt).strip()
             short = len(bare.split()) <= MAX_ITEM_ANSWER_WORDS and not bare.endswith(":")
+            if nxt and short and _starts_other_item(bare, n, items):
+                short = False
             value = _item_value(bare, items[n]) if nxt and short else ""
         if value:
             found[n] = value

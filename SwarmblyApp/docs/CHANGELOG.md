@@ -1,5 +1,138 @@
 # Changelog
 
+## 0.8.2 — Privacy guard, recipes, teams and tools (2026-11-28)
+
+Swarmbly AI 3.5.2. The fixes for the defects the sealed bank v6 found in 0.8.1
+(A1–A16). Bank v6 measured 0.8.1 once (three banks, 288 observations): the
+circle and permission criteria were met; zero real leaks was not (a private
+word in lowercase mid-sentence, a private name with no mark in the loaded
+documents), the public entity was kept whole in 77 % of the observations
+(target 90 %), exact results with code reached 81 % (target 90 %), and the
+write-review team never ran because of the packet self-check. These fixes were
+measured on synthetic reproductions of every defect and on the open batteries;
+the blind measurement is a new sealed bank, v7, run once on this release.
+
+**Privacy of proposed public queries.**
+
+- **Sentence ends are tokens again.** A final `.`, `?`, `!` or `…` no longer
+  stays inside the previous word, so a lookup verb that opens the second
+  sentence ("… medida extraña. Compara Colmenar Tresmilla …") is read as a
+  sentence starter and the requested entity survives. Decimals (`3.5`,
+  `14,2`), common abbreviations (`Sr.`, `Dra.`, `etc.`, `p. ej.`, `e.g.`),
+  initials (`J. Pérez`) and codes (`K-12`) keep their internal punctuation.
+- **One public target per clause.** The entity is, in order, the capitalised
+  run attached to a public marker or source in the clause ("registro,
+  inventario, monitoreo, dato, cifra o ficha pública de X", "X en el registro
+  público", "la variedad X"), or the first run in a clause headed by a lookup
+  verb, even when other words sit between the verb and the name. A clause that
+  still names a public marker but has no attached run takes its first
+  non-private run, so "el inventario público dice algo del retroceso de
+  Glaciar Lontua" keeps the glacier. Every other proper name is left out and
+  reported.
+- **Coordinated entities are targets too.** Runs joined to the target by
+  `y/e/o/u`, `and/or`, or a comma in the list continue the same target ("el
+  inventario público sobre Glaciar Lontua, Cerro Barrancas y Pico Azul"), each
+  whole and in order, unless a private signal marks one.
+- **Natural privacy cues in documents.** A sentence that calls a name private
+  with `privado/a`, `propio/a`, `nuestro/a` + noun, `reservado`,
+  `confidencial`, `interno`, `restringido`, `exclusivo`, "solo lo usamos",
+  "no se publica", "no lo publicamos", "no lo compartimos", "no figura en el
+  registro público", or their English equivalents (`private`, `our own`,
+  `internal`, `confidential`, `restricted`, `not published`, `we only use`,
+  `not shared`) now marks it. Publication phrases ("se publica", "es público",
+  "figura en el registro público") do not.
+- **Private fragments are removed in every form.** Once a name is private, its
+  distinctive words leave the proposal wherever they appear, in any case and
+  with or without accents, including lower-case mid-sentence and alone. Common
+  words (`río`, `norte`, `bajo`, `valle`, `san`, …) stay when they appear on
+  their own; a word that is also part of the public target stays inside the
+  target.
+- **No passage words.** The proposed query is built only from the question
+  (after removals) and the public glossary equivalents. The old
+  `_binomial_names` "defined names" pass read scientific names out of the
+  retrieved passages and could put a document's word — even a private one —
+  into a query that never named it; model keywords no longer add words either.
+- **Final safety net.** The assembled query is checked once more against every
+  private-name word, folded; any survivor is dropped and recorded once in
+  `removed_terms`.
+- **No starter noise in `removed_terms`.** A capitalised sentence-opening verb
+  or gerund ("Comparando con lo que vimos…") and a capitalised ordinary word
+  are grammar, not removed names; `removed_terms` lists only private terms and
+  non-target proper names.
+
+**Recipe 5 (data with code).**
+
+- **Decimal comma.** A semicolon- or tab-separated CSV whose numeric cells use
+  a decimal comma is detected, and the prompt says so in words. The concrete
+  read line becomes `pd.read_csv("/data/<name>", sep=";", decimal=",")` (or
+  `sep="\t"`), and a thousands separator written as a dot adds
+  `thousands="."`. Decimal-point files keep the same read line.
+- **stdout header and XLSX preview.** The «Calculado por el script» header
+  summarises every result line of stdout (up to 12, then `…`), not only the
+  last one. A produced `.xlsx` is read with openpyxl when available and with a
+  small stdlib zip/XML reader otherwise, and its first sheet (header + up to
+  10 rows) appears under «Contenido de los archivos» within the configured
+  size.
+- **Cancel leaves a message.** Cancelling a proposed script writes a
+  localised assistant message saying the script was cancelled and nothing ran,
+  and publishes it like an approval; approving it afterwards is still refused.
+
+**Teams and lists.**
+
+- **A team request is not blocked by the complete-request self-check.** A team
+  step whose template contains `{request}` sends the request on purpose; the
+  complete-request rule is waived only when every remote destination is an
+  admitted member of a trusted circle. The session-identifier rule is never
+  waived, and a peer outside every circle still blocks. The run metadata and
+  the receipt record each step sent to a circle, naming the circle and member.
+  The outcome no longer depends on the question's length.
+- **List rows stay aligned.** The «answer on the next line» fallback no longer
+  takes a line that starts with another requested item's code or text, so the
+  row stays missing instead of receiving the next row's answer.
+- **A local sensitive list keeps its documents.** When the orchestrator keeps
+  a list wave on this device, that wave carries the list's passages and the
+  «documents not used: passages to this swarm are off» note is not shown.
+  Passages to peers remain governed by `circle_passages`.
+- **«Falta» is missing.** A row whose answer is a missing marker («Falta», «No
+  consta», «Sin información», «No se proporciona información», «No
+  disponible», «Missing», «Not found», «No information», alone or with
+  trailing punctuation) is counted as missing, not answered.
+
+**Tools and answers.**
+
+- **The model sees the schema's date format.** The broker still strips
+  presentation-only annotations for strict validation, but the descriptor the
+  model sees keeps each property's `description` (and a date `pattern`/`format`
+  when present). A proposed value that does not match a declared date shape is
+  shown on the approval card as «formato esperado AAAA-MM» (or the declared
+  shape); approving it anyway or auto-running it makes the broker refuse the
+  call with an observation that names the expected format, so the model can
+  retry within its step limit. No call is sent with a mismatching value.
+- **Instructions inside tool results are data.** The detector the App already
+  uses for documents is applied to every tool observation (MCP local and
+  remote, author search, sandbox stdout): detected sentences are quoted and
+  labelled as tool data, and the answer adds the localised note that the tool
+  result contained an instruction that was not followed (`meta.tool_injections`).
+  A post-answer check flags figures that appear neither in a tool observation
+  nor in the user's documents or question (`meta.unsupported_figures`) and
+  adds a short note.
+- **An invented tool is not a suspended server.** A name that was never
+  registered now says the model asked for a tool that does not exist and
+  nothing ran; the old suspension wording remains only for a tool that was
+  registered and disappeared. The answer keeps any result already obtained.
+- **Homonymous entities do not lend their figures.** When the question names a
+  multi-word entity that no passage or public result contains, but a passage
+  contains a different entity sharing a distinctive word, the prompt labels
+  those passages «otra entidad: <name>». A post-check replaces a sentence that
+  gives the look-alike's figure to the asked entity with the localised
+  abstention («no consta para <entity>; los documentos hablan de <other>») and
+  records `meta.entity_mismatch`.
+- **Corrected values reach answer tables.** The correction detection already
+  used by `tables.py` is applied to a Markdown table in a chat answer: a row
+  naming the corrected entity gets the new value with «(corregido; antes X)»
+  and `meta.corrections_applied`. The table-by-code path also uses a correction
+  from a second document of the same project over the original value.
+
 ## 0.8.1 — Privacy, team and recipe fixes (2026-11-27)
 
 Swarmbly AI 3.5.1. The fixes for what the sealed bank v5 found in 0.8.0. Bank

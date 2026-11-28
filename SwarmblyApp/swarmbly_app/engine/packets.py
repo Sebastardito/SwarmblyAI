@@ -228,12 +228,22 @@ def measure_rho(messages: list[dict[str, Any]], prompt: str) -> dict[str, Any]:
 
 
 def contains_identifier(message: dict[str, Any], session_hex: str,
-                        prompt: str) -> list[str]:
-    """Privacy self-check run before dispatch: returns what leaked, if anything."""
+                        prompt: str, *, strict_complete: bool = False) -> list[str]:
+    """Privacy self-check run before dispatch: returns what leaked, if anything.
+
+    The complete-request rule looks for the request as the packet's own task
+    (or at its start). A request quoted inside a larger step template — how a
+    team sends it on purpose — is not a decontextualised fragment; the
+    orchestrator still asks for ``strict_complete=True`` whenever the
+    destination is not a trusted circle member.
+    """
     text = render_packet_prompt(message) + str(message.get("contract", ""))
     leaks = []
     if session_hex and session_hex in text:
         leaks.append("session identifier")
-    if len(prompt) > 80 and prompt.strip() in text:
+    task = str((message.get("task") or {}).get("instruction") or "").strip()
+    request = str(prompt or "").strip()
+    if len(request) > 80 and request in text and (
+            strict_complete or task.startswith(request)):
         leaks.append("the complete request")
     return leaks

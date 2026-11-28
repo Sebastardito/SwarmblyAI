@@ -738,7 +738,8 @@ def propose_query_details(text: str, glossary: list[tuple[str, str]] | None = No
     # is not in the glossary: it is kept by the merge below, not removed as an
     # unknown capitalised run.  It is not added to ``public`` (the glossary
     # equivalents), so a place cue in the same sentence still wins.
-    targets = [" ".join(target) for target in _public_targets(text or "", public)]
+    targets = [" ".join(target) for target in
+               _public_targets(text or "", public, known_private=merge_private)]
     m = _TOPIC.search(text or "")
     if m:
         # only the topic the user wrote for the public sources: the rest of
@@ -872,6 +873,16 @@ def _clean_rows(rows: list[list[Any]], max_rows: int) -> tuple[list[str], list[l
     return headers, padded[1:max_rows + 1]
 
 
+_DECIMAL_COMMA = re.compile(r"^\s*[-+]?(?:\d{1,3}(?:\.\d{3})+|\d+),\d+\s*$")
+_THOUSANDS_DOT = re.compile(r"^\s*[-+]?\d{1,3}(?:\.\d{3})+,\d+\s*$")
+
+
+def _decimal_comma_in(rows: list[list[str]]) -> bool:
+    """A numeric cell written with a decimal comma ("14,2"), not a date."""
+    return any(_DECIMAL_COMMA.match(str(cell or ""))
+               for row in rows for cell in row)
+
+
 def sample_csv(path: Path | str, max_rows: int = 5) -> dict[str, Any] | None:
     """Header + first ``max_rows`` data rows of a CSV/TSV file (never more).
 
@@ -906,12 +917,17 @@ def sample_csv(path: Path | str, max_rows: int = 5) -> dict[str, Any] | None:
         has_header = bool(csv.Sniffer().has_header(sample))
     except csv.Error:
         has_header = True
+    decimal_comma = False
+    thousands_dot = False
     try:
         rows: list[list[str]] = []
         for row in csv.reader(io.StringIO(text), delimiter=delimiter):
-            rows.append(row)
-            if len(rows) >= max_rows + 1:
-                break
+            if _decimal_comma_in([row]):
+                decimal_comma = True
+                if any(_THOUSANDS_DOT.match(str(cell or "")) for cell in row):
+                    thousands_dot = True
+            if len(rows) < max_rows + 1:
+                rows.append(row)
     except csv.Error as exc:
         raise CodeRecipeError(f"invalid CSV: {exc}") from exc
     cleaned = _clean_rows(rows, max_rows)
@@ -920,11 +936,20 @@ def sample_csv(path: Path | str, max_rows: int = 5) -> dict[str, Any] | None:
     headers, data = cleaned
     raw_lines = [line[:1000] for line in text.splitlines()[:max_rows + 1]]
     names = {",": "comma", ";": "semicolon", "\t": "tab"}
-    return {"name": path.name, "sheet": "", "headers": headers, "rows": data,
-            "kind": "csv", "format": "TSV" if suffix == ".tsv" else "CSV",
-            "delimiter": delimiter, "delimiter_name": names.get(delimiter, "other"),
-            "encoding": encoding, "has_header": has_header,
-            "raw_lines": raw_lines}
+    sample_info = {"name": path.name, "sheet": "", "headers": headers, "rows": data,
+                   "kind": "csv", "format": "TSV" if suffix == ".tsv" else "CSV",
+                   "delimiter": delimiter, "delimiter_name": names.get(delimiter, "other"),
+                   "encoding": encoding, "has_header": has_header,
+                   "raw_lines": raw_lines}
+    # A semicolon/tab file with numeric cells like "14,2" is a decimal-comma
+    # file: pandas reads those cells as text unless ``decimal=","`` is given.
+    # A comma-separated file cannot carry a decimal comma unquoted, so it is
+    # left untouched (and its behaviour does not change).
+    if delimiter in (";", "\t") and decimal_comma:
+        sample_info["decimal"] = ","
+        if thousands_dot:
+            sample_info["thousands"] = "."
+    return sample_info
 
 
 def sample_text(path: Path | str, max_lines: int = CODE_SAMPLE_LINES,
@@ -1118,10 +1143,16 @@ def _code_read_example(name: str, table: dict[str, Any] | None) -> str:
         return f"open({path}, encoding=\"utf-8\").read()"
     if table.get("kind") == "csv":
         delimiter = str(table.get("delimiter") or ",")
-        if delimiter == ",":
-            return f"pd.read_csv({path})"
-        shown = "\t" if delimiter == "\t" else delimiter
-        return f"pd.read_csv({path}, sep={json.dumps(shown)})"
+        args: list[str] = []
+        if delimiter != ",":
+            shown = "\t" if delimiter == "\t" else delimiter
+            args.append(f"sep={json.dumps(shown)}")
+        if table.get("decimal") == ",":
+            args.append('decimal=","')
+        if table.get("thousands") == ".":
+            args.append('thousands="."')
+        suffix = (", " + ", ".join(args)) if args else ""
+        return f"pd.read_csv({path}{suffix})"
     sheet = str(table.get("sheet") or "")
     if sheet:
         return f"pd.read_excel({path}, sheet_name={json.dumps(sheet, ensure_ascii=False)})"
@@ -1188,10 +1219,16 @@ def build_code_prompt(question: str, files: list[dict[str, Any]],
                 dname = str(table.get("delimiter_name") or
                             {"\t": "tab", ",": "comma", ";": "semicolon"}.get(
                                 delimiter, "other"))
+                decimal = ""
+                if table.get("decimal") == ",":
+                    decimal = ("; decimal mark: comma (\",\"), not a decimal point")
+                    if table.get("thousands") == ".":
+                        decimal += "; thousands separator: \".\""
                 parts.append(f"  {fmt}: {dname}-separated values "
                              f"(delimiter: {dname} \"{shown}\"); "
                              f"encoding: {table.get('encoding') or 'utf-8'}; "
-                             f"header row: {'yes (line 1 has the column names)' if table.get('has_header', True) else 'no (line 1 is data)'}")
+                             f"header row: {'yes (line 1 has the column names)' if table.get('has_header', True) else 'no (line 1 is data)'}"
+                             f"{decimal}")
                 parts.append("  First lines exactly as in the file:")
                 for line in table.get("raw_lines") or []:
                     parts.append(f"    {line}")
