@@ -21,19 +21,24 @@ import secrets
 import signal
 import ssl
 import sys
+import time
 import uuid
 from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from .limits import LimitTracker, PushRateLimiter
+from .enrolment import EnrolmentCode, EnrolmentStore, default_state_path
+from .health import HealthServer
+from .limits import CodeAttemptLimiter, LimitTracker, PushRateLimiter
 from .manifest import (CircleManifest, ManifestError, ManifestStore,
                        document_circle_id, parse_manifest)
-from .protocol import (MAX_FRAME_BYTES, RelayError, challenge_frame, error_frame,
-                       frame_size, manifest_ack_frame, manifest_refused_frame,
-                       read_frame, registered_frame, verify_register_proof,
-                       write_frame)
+from .protocol import (MAX_ENROLMENT_CODE_BYTES, MAX_FRAME_BYTES,
+                       PROTOCOL_VERSION, RelayError,
+                       bootstrap_ack_frame, bootstrap_refused_frame,
+                       challenge_frame, error_frame, frame_size,
+                       manifest_ack_frame, manifest_refused_frame, read_frame,
+                       registered_frame, verify_register_proof, write_frame)
 
 log = logging.getLogger("swarmbly.relay")
 
@@ -61,6 +66,11 @@ class RelayConfig:
     max_manifest_bytes: int = DEFAULT_MAX_MANIFEST_BYTES
     max_manifest_frame_bytes: int = DEFAULT_MAX_MANIFEST_FRAME_BYTES
     manifest_pushes_per_hour: int = DEFAULT_MANIFEST_PUSHES_PER_HOUR
+    statefile: Path | None = None
+    max_code_failures: int = 8
+    code_failure_window: float = 900.0
+    status_host: str = "127.0.0.1"
+    status_port: int = 0  # 0 disables; the CLI defaults to 8766
     logger: logging.Logger | None = None
 
 
@@ -69,6 +79,7 @@ class Session:
     reader: asyncio.StreamReader
     writer: asyncio.StreamWriter
     peer: str
+    peer_host: str = "?"
     circle_id: str = ""
     node_id: str = ""
     authenticated: bool = False
@@ -76,6 +87,7 @@ class Session:
     pair: "PairState | None" = None
     in_splice: bool = False
     closed: bool = False
+    bootstrap_code_id: str = ""
 
 
 @dataclass
@@ -102,8 +114,14 @@ class RelayServer:
             max_splices_per_member=config.max_splices_per_member,
             bytes_per_day=config.bytes_per_day)
         self.push_limits = PushRateLimiter(config.manifest_pushes_per_hour)
+        self.code_limits = CodeAttemptLimiter(
+            config.max_code_failures, config.code_failure_window)
+        state_path = config.statefile or default_state_path(config.manifests)
+        self.enrolments = EnrolmentStore(state_path) if state_path else None
         self.port = config.port
         self._server: asyncio.Server | None = None
+        self._health: HealthServer | None = None
+        self._started_at: float | None = None
         self._sessions: set[Session] = set()
         self._by_node: dict[tuple[str, str], set[Session]] = defaultdict(set)
         self._pairs: dict[str, PairState] = {}
@@ -119,6 +137,7 @@ class RelayServer:
         context.load_cert_chain(str(self.config.certfile), str(self.config.keyfile))
         if not self.store.all():
             self.store.reload(force=True)
+        self._started_at = time.monotonic()
         self._server = await asyncio.start_server(
             self._handle, self.config.host, self.config.port, ssl=context,
             ssl_handshake_timeout=max(1.0, self.config.register_timeout),
@@ -128,8 +147,16 @@ class RelayServer:
             self.port = sockets[0].getsockname()[1]
         self.log.info("relay listening host=%s port=%d circles=%d",
                       self.config.host, self.port, len(self.store.all()))
+        if self.config.status_port:
+            self._health = HealthServer(self.config.status_host,
+                                        self.config.status_port,
+                                        self.status_payload)
+            self._health.start()
 
     async def stop(self) -> None:
+        health, self._health = self._health, None
+        if health is not None:
+            health.stop()
         if self._server is not None:
             self._server.close()
             with contextlib.suppress(Exception):
@@ -159,7 +186,8 @@ class RelayServer:
             self.log.warning("connection refused: relay busy peer=%s", peer)
             writer.close()
             return
-        session = Session(reader=reader, writer=writer, peer=peer)
+        session = Session(reader=reader, writer=writer, peer=peer,
+                          peer_host=self._peer_host(writer))
         self._sessions.add(session)
         try:
             await self._register(session)
@@ -178,6 +206,44 @@ class RelayServer:
             if not session.in_splice:
                 await self._close_session(session)
 
+    @staticmethod
+    def _enrolment_enabled(store: EnrolmentStore | None) -> bool:
+        """An absent state file means the operator has not issued codes yet.
+
+        Returning ``unknown_circle`` in that case is the old, compatible
+        refusal; the first ``issue-code`` creates the file and the running
+        relay sees it on the next attempt.
+        """
+        return store is not None and store.path.exists()
+
+    def _check_enrolment(self, session: Session,
+                         frame: dict[str, Any]) -> EnrolmentCode:
+        """Validate a one-time code before spending a challenge on it."""
+        assert self.enrolments is not None
+        source = session.peer_host
+        if self.code_limits.blocked(source):
+            self.log.info("enrolment refused source=%s code=code_rate_limited",
+                          source)
+            raise RelayError("code_rate_limited",
+                             "too many failed enrolment attempts from this source")
+        code = frame.get("enrolment_code")
+        if (not isinstance(code, str) or not code.strip()
+                or len(code.encode("utf-8")) > MAX_ENROLMENT_CODE_BYTES):
+            self.code_limits.failure(source)
+            self.log.info("enrolment refused source=%s code=missing", source)
+            raise RelayError("enrolment_required",
+                             "this circle is not served; an operator enrolment "
+                             "code is required")
+        record = self.enrolments.find(code)
+        if record is None or not record.active():
+            self.code_limits.failure(source)
+            self.log.info("enrolment refused source=%s code=bad_code", source)
+            raise RelayError("bad_enrolment_code",
+                             "the enrolment code is invalid, used, revoked or expired")
+        self.log.info("enrolment code accepted source=%s code_id=%s",
+                      source, record.id[:8])
+        return record
+
     async def _register(self, session: Session) -> None:
         frame = await read_frame(session.reader, max_bytes=self.config.max_frame_bytes,
                                  timeout=self.config.register_timeout)
@@ -187,12 +253,16 @@ class RelayServer:
         node_id = str(frame.get("node_id") or "")
         self.store.reload()
         manifest = self.store.get(circle_id)
+        bootstrap_record: EnrolmentCode | None = None
         if manifest is None:
-            raise RelayError("unknown_circle")
-        if not manifest.contains(node_id):
-            raise RelayError("not_a_member")
-        if manifest.expired():
-            raise RelayError("manifest_expired")
+            if not self._enrolment_enabled(self.enrolments):
+                raise RelayError("unknown_circle")
+            bootstrap_record = self._check_enrolment(session, frame)
+        else:
+            if not manifest.contains(node_id):
+                raise RelayError("not_a_member")
+            if manifest.expired():
+                raise RelayError("manifest_expired")
         if not self.limits.can_register(node_id):
             raise RelayError("limit_bytes")
 
@@ -214,10 +284,15 @@ class RelayServer:
             raise RelayError("bad_register_proof")
         session.challenge = None
         session.authenticated = True
+        if bootstrap_record is not None:
+            session.bootstrap_code_id = bootstrap_record.id
         self._by_node[(circle_id, node_id)].add(session)
-        await write_frame(session.writer, registered_frame(circle_id, node_id))
-        self.log.info("register circle=%s node=%s peer=%s",
-                      self._short(circle_id), self._short(node_id), session.peer)
+        await write_frame(session.writer, registered_frame(
+            circle_id, node_id,
+            bootstrap_required=bootstrap_record is not None))
+        self.log.info("register circle=%s node=%s peer=%s bootstrap=%s",
+                      self._short(circle_id), self._short(node_id), session.peer,
+                      "yes" if bootstrap_record is not None else "no")
 
     async def _control_loop(self, session: Session) -> None:
         # A manifest push may legitimately exceed the 64 KiB control-frame cap;
@@ -238,6 +313,9 @@ class RelayServer:
             if kind == "manifest_update":
                 await self._manifest_update(session, frame)
                 continue
+            if kind == "bootstrap_manifest":
+                await self._bootstrap_manifest(session, frame)
+                continue
             if frame_size(frame) > self.config.max_frame_bytes:
                 raise RelayError("bad_frame",
                                  f"frame too large: {frame_size(frame)} bytes")
@@ -251,6 +329,118 @@ class RelayServer:
                 return
             else:
                 raise RelayError("unknown_message", str(kind))
+
+    # -- operator enrolment bootstrap -------------------------------------
+    def _install_bootstrap(
+            self, session: Session, document: dict[str, Any], circle_id: str
+    ) -> tuple[str, str, CircleManifest | None]:
+        """Validate and install the first manifest of a circle.
+
+        Called under ``_manifest_lock``.  Authority comes from the one-time
+        code plus the Ed25519 registration key: the document's signature must
+        verify and its owner must be the registered node.  A code is consumed
+        only after the manifest has been written; a failed write releases it.
+        """
+        self.store.reload()
+        if self.store.get(circle_id) is not None:
+            return ("circle_exists",
+                    "the relay already serves this circle; push a new version",
+                    None)
+        if self.enrolments is None:
+            return ("not_bootstrap", "enrolment is not configured", None)
+        entry = self.enrolments.get(session.bootstrap_code_id)
+        if entry is None or not entry.active():
+            return ("code_unusable",
+                    "the enrolment code is used, revoked or expired", None)
+        try:
+            parsed = parse_manifest(document, source="bootstrap")
+        except ManifestError as exc:
+            code = "expired" if exc.code == "manifest_expired" else "bad_signature"
+            return (code, exc.message, None)
+        if parsed.owner_node_id != session.node_id:
+            return ("owner_mismatch",
+                    "the manifest owner must be the node that registered", None)
+        if parsed.circle_id != circle_id:
+            return ("circle_mismatch", "the manifest names another circle", None)
+        if (entry.max_members is not None
+                and len(parsed.members) > entry.max_members):
+            return ("too_many_members",
+                    f"this code allows at most {entry.max_members} members", None)
+        used = self.enrolments.mark_used(
+            entry.id, circle_id=circle_id, node_id=session.node_id)
+        if used is None:
+            return ("code_unusable",
+                    "the enrolment code is used, revoked or expired", None)
+        try:
+            self.store.commit(parsed, document)
+        except (OSError, ManifestError) as exc:
+            self.enrolments.release(entry.id)
+            self.log.exception("bootstrap could not be persisted circle=%s",
+                               self._short(circle_id))
+            return ("persist_failed", str(exc), None)
+        return ("", "", parsed)
+
+    async def _bootstrap_manifest(self, session: Session,
+                                  frame: dict[str, Any]) -> None:
+        document = frame.get("manifest")
+        code_id = session.bootstrap_code_id
+        if not code_id:
+            await self._refuse_bootstrap(session, "not_bootstrap",
+                                         "this connection did not present an "
+                                         "enrolment code")
+            return
+        if not isinstance(document, dict):
+            await self._fail_bootstrap(session, "bad_signature",
+                                       "bootstrap_manifest needs a signed "
+                                       "manifest object")
+            return
+        circle_id = document_circle_id(document) or ""
+        if not circle_id or circle_id != session.circle_id:
+            await self._fail_bootstrap(session, "circle_mismatch",
+                                       "the manifest names another circle")
+            return
+        if frame_size(document) > self.config.max_manifest_bytes:
+            await self._fail_bootstrap(
+                session, "too_large",
+                f"manifest exceeds {self.config.max_manifest_bytes} bytes")
+            return
+        if self.code_limits.blocked(session.peer_host):
+            await self._refuse_bootstrap(
+                session, "code_rate_limited",
+                "too many failed enrolment attempts from this source")
+            return
+
+        async with self._manifest_lock:
+            code, message, parsed = self._install_bootstrap(
+                session, document, circle_id)
+        if code:
+            await self._fail_bootstrap(session, code, message)
+            return
+        assert parsed is not None
+        session.bootstrap_code_id = ""
+        self.code_limits.success(session.peer_host)
+        await write_frame(session.writer,
+                          bootstrap_ack_frame(circle_id, parsed.version,
+                                              len(parsed.members), code_id))
+        self.log.info(
+            "circle bootstrapped circle=%s version=%d node=%s members=%d code_id=%s",
+            self._short(circle_id), parsed.version, self._short(session.node_id),
+            len(parsed.members), code_id[:8])
+
+    async def _refuse_bootstrap(self, session: Session, code: str,
+                                message: str = "") -> None:
+        self.log.info("bootstrap refused circle=%s node=%s code=%s",
+                      self._short(session.circle_id),
+                      self._short(session.node_id), code)
+        with contextlib.suppress(Exception):
+            await write_frame(session.writer, bootstrap_refused_frame(
+                code, message, session.bootstrap_code_id))
+
+    async def _fail_bootstrap(self, session: Session, code: str,
+                              message: str = "") -> None:
+        """A bootstrap validation failure counts against the source."""
+        self.code_limits.failure(session.peer_host)
+        await self._refuse_bootstrap(session, code, message)
 
     # -- owner manifest push (D-023) --------------------------------------
     def _install_manifest(
@@ -553,6 +743,42 @@ class RelayServer:
         with contextlib.suppress(Exception):
             await write_frame(session.writer, error_frame(code, message))
 
+    # -- metadata-only status ---------------------------------------------
+    def status_payload(self) -> dict[str, Any]:
+        """Health/status JSON without node ids, member lists or payloads."""
+        now = time.monotonic()
+        uptime = 0.0 if self._started_at is None else max(0.0, now - self._started_at)
+        connected = {session.node_id for session in self._sessions
+                     if (session.authenticated and not session.closed
+                         and session.node_id)}
+        splices = sum(1 for pair in self._pairs.values()
+                      if pair.started.is_set() and not pair.failed)
+        circles = sorted(self.store.all(), key=lambda item: item.circle_id)
+        return {
+            "status": "ok",
+            "protocol_version": PROTOCOL_VERSION,
+            "uptime_s": round(uptime, 1),
+            "circles_served": len(circles),
+            "members_connected": len(connected),
+            "splices_active": splices,
+            "circles": [
+                {"circle": circle.circle_id[:12],
+                 "version": circle.version,
+                 "members": len(circle.members)}
+                for circle in circles
+            ],
+        }
+
+    @staticmethod
+    def _peer_host(writer: asyncio.StreamWriter) -> str:
+        try:
+            sock = writer.get_extra_info("peername")
+            if sock:
+                return str(sock[0])
+        except Exception:
+            pass
+        return "?"
+
     @staticmethod
     def _peer_name(writer: asyncio.StreamWriter) -> str:
         try:
@@ -595,6 +821,17 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--max-manifest-bytes", type=int,
                         default=DEFAULT_MAX_MANIFEST_BYTES,
                         help="maximum size of one signed manifest document")
+    parser.add_argument("--state", type=Path, default=None, metavar="JSON",
+                        help="operator enrolment state file (default: next to "
+                             "the first --manifest)")
+    parser.add_argument("--max-code-failures", type=int, default=8,
+                        help="failed enrolment attempts per source before refusal")
+    parser.add_argument("--code-failure-window", type=float, default=900.0,
+                        help="window in seconds for failed enrolment attempts")
+    parser.add_argument("--status-host", default="127.0.0.1",
+                        help="loopback address for the health/status endpoint")
+    parser.add_argument("--status-port", type=int, default=8766,
+                        help="health/status HTTP port on --status-host (0 disables)")
     parser.add_argument("--log-level", default="INFO",
                         choices=["DEBUG", "INFO", "WARNING", "ERROR"])
     return parser
@@ -628,6 +865,11 @@ def main(argv: list[str] | None = None) -> int:
         register_timeout=args.register_timeout,
         manifest_pushes_per_hour=args.manifest_pushes_per_hour,
         max_manifest_bytes=args.max_manifest_bytes,
+        statefile=Path(args.state) if args.state else None,
+        max_code_failures=args.max_code_failures,
+        code_failure_window=args.code_failure_window,
+        status_host=args.status_host,
+        status_port=args.status_port,
         logger=logging.getLogger("swarmbly.relay"))
     try:
         asyncio.run(_serve(config, asyncio.Event()))

@@ -15,9 +15,15 @@ import json
 import struct
 from typing import Any, Callable
 
-PROTOCOL_VERSION = 1
+# Version 2 adds the operator enrolment code (``register.enrolment_code``) and
+# the ``bootstrap_manifest`` / ``bootstrap_ack`` pair.  Version 1 peers never
+# send those fields and keep working unchanged; a version 1 relay refuses the
+# new message type with ``unknown_message`` instead of breaking framing.
+PROTOCOL_VERSION = 2
 MAX_FRAME_BYTES = 64 * 1024
 REGISTER_DOMAIN = b"swarmbly-relay-register-v1\n"
+ENROLMENT_CODE_PREFIX = "swe1_"
+MAX_ENROLMENT_CODE_BYTES = 256
 
 
 def b64url(data: bytes) -> str:
@@ -147,9 +153,41 @@ def challenge_frame(nonce: bytes) -> dict[str, Any]:
     return {"type": "challenge", "v": PROTOCOL_VERSION, "nonce": b64url(nonce)}
 
 
-def registered_frame(circle_id: str, node_id: str) -> dict[str, Any]:
-    return {"type": "registered", "v": PROTOCOL_VERSION,
-            "circle_id": circle_id, "node_id": node_id}
+def registered_frame(circle_id: str, node_id: str, *,
+                     bootstrap_required: bool = False) -> dict[str, Any]:
+    """Registration succeeded.
+
+    ``bootstrap_required`` asks a version 2 owner client to follow up with a
+    ``bootstrap_manifest`` frame: the relay accepted its enrolment code but it
+    does not hold a manifest for this circle yet.  Version 1 clients ignore
+    the extra field (they cannot bootstrap, and never receive it for a circle
+    the relay already serves).
+    """
+    frame: dict[str, Any] = {"type": "registered", "v": PROTOCOL_VERSION,
+                             "circle_id": circle_id, "node_id": node_id}
+    if bootstrap_required:
+        frame["bootstrap_required"] = True
+    return frame
+
+
+def bootstrap_ack_frame(circle_id: str, version: int, member_count: int,
+                        code_id: str) -> dict[str, Any]:
+    """The first signed manifest of a circle was installed from a code."""
+    return {"type": "bootstrap_ack", "v": PROTOCOL_VERSION,
+            "circle_id": circle_id, "version": version,
+            "member_count": member_count, "code_id": code_id}
+
+
+def bootstrap_refused_frame(code: str, message: str = "",
+                            code_id: str = "") -> dict[str, Any]:
+    """A bootstrap the relay chose not to apply; the connection stays open."""
+    frame: dict[str, Any] = {"type": "bootstrap_refused",
+                             "v": PROTOCOL_VERSION, "code": code}
+    if message:
+        frame["message"] = message
+    if code_id:
+        frame["code_id"] = code_id
+    return frame
 
 
 def manifest_ack_frame(circle_id: str, version: int,

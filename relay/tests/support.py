@@ -18,6 +18,7 @@ from cryptography.hazmat.primitives.asymmetric import ec, ed25519
 from cryptography.x509.oid import NameOID
 
 from relay.client import RelayAddress
+from relay.enrolment import EnrolmentStore
 from relay.protocol import b64url, b64url_decode, canonical_bytes
 from relay.server import RelayConfig, RelayServer
 
@@ -172,3 +173,24 @@ async def close_writer(writer: asyncio.StreamWriter) -> None:
 
 def decode_nonce(message: dict[str, Any]) -> bytes:
     return b64url_decode(str(message.get("nonce") or ""))
+
+
+async def start_empty_relay(
+        tmp_path: Path, *, state_name: str = "operator-state.json",
+        **config: Any) -> tuple[CapturingRelay, RelayAddress, EnrolmentStore]:
+    """A relay with no manifests and a fresh operator state file.
+
+    The caller issues a code and bootstraps a circle over the wire.
+    """
+    cert, key, pin = make_cert(tmp_path, "relay-empty")
+    circles = tmp_path / "circles-empty"
+    circles.mkdir(parents=True, exist_ok=True)
+    state = tmp_path / "state" / state_name
+    config.setdefault("host", "127.0.0.1")
+    config.setdefault("port", 0)
+    server = CapturingRelay(RelayConfig(
+        manifests=(circles,), certfile=cert, keyfile=key,
+        statefile=state, **config))
+    await server.start()
+    address = RelayAddress("127.0.0.1", server.port, pin)
+    return server, address, EnrolmentStore(state)

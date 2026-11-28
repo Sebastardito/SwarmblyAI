@@ -9,8 +9,10 @@ operators get budgets, not an accounting system.
 from __future__ import annotations
 
 import datetime as dt
+import time
+from collections import defaultdict, deque
 from dataclasses import dataclass
-from typing import Callable
+from typing import Callable, Deque
 
 
 @dataclass
@@ -104,3 +106,47 @@ class PushRateLimiter:
         self._windows[node_id] = (window, count + 1)
         return True
 
+
+class CodeAttemptLimiter:
+    """A sliding-window cap on failed enrolment-code attempts per source.
+
+    A source is a client IP (the relay never trusts a client-supplied one).
+    Only failures are stored, so a legitimate owner is not throttled by its
+    successful registration.  The limit is in memory: a relay restart clears
+    it, which is acceptable for the beta and leaves no long-term history.
+    """
+
+    def __init__(self, max_failures: int = 8, window_seconds: float = 900.0, *,
+                 clock: Callable[[], float] | None = None) -> None:
+        self.max_failures = max(1, int(max_failures))
+        self.window_seconds = max(1.0, float(window_seconds))
+        self._clock = clock or time.monotonic
+        self._failures: dict[str, Deque[float]] = defaultdict(deque)
+
+    def _prune(self, source: str, now: float) -> Deque[float]:
+        failures = self._failures[source]
+        cutoff = now - self.window_seconds
+        while failures and failures[0] <= cutoff:
+            failures.popleft()
+        if not failures:
+            self._failures.pop(source, None)
+            return deque()
+        return failures
+
+    def blocked(self, source: str) -> bool:
+        now = self._clock()
+        failures = self._prune(source, now)
+        return len(failures) >= self.max_failures
+
+    def failure(self, source: str) -> int:
+        now = self._clock()
+        failures = self._prune(source, now)
+        failures.append(now)
+        self._failures[source] = failures
+        return len(failures)
+
+    def success(self, source: str) -> None:
+        self._failures.pop(source, None)
+
+    def failures(self, source: str) -> int:
+        return len(self._prune(source, self._clock()))

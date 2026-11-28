@@ -23,3 +23,23 @@ def test_push_rate_limit_never_drops_below_one():
     limiter = PushRateLimiter(0)
     assert limiter.allow("owner")
     assert not limiter.allow("owner")
+
+
+def test_code_attempts_are_limited_per_source_and_expire():
+    from relay.limits import CodeAttemptLimiter
+
+    now = [0.0]
+    limiter = CodeAttemptLimiter(2, 10.0, clock=lambda: now[0])
+    assert not limiter.blocked("a")
+    limiter.failure("a")
+    limiter.failure("b")
+    assert limiter.failures("a") == 1 and limiter.failures("b") == 1
+    limiter.failure("a")
+    assert limiter.blocked("a")
+    assert not limiter.blocked("b")
+    now[0] = 11.0
+    assert not limiter.blocked("a")
+    assert limiter.failures("a") == 0
+    limiter.failure("a")
+    limiter.success("a")
+    assert limiter.failures("a") == 0

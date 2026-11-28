@@ -100,7 +100,9 @@ class RelayClient:
     def __init__(self, address: RelayAddress, circle_id: str, node_id: str,
                  sign: Callable[[bytes], bytes], *,
                  timeout: float = 10.0, pair_timeout: float = 60.0,
-                 logger: logging.Logger | None = None) -> None:
+                 logger: logging.Logger | None = None,
+                 enrolment_code: str = "",
+                 bootstrap_manifest: dict[str, Any] | None = None) -> None:
         self.address = address
         self.circle_id = circle_id
         self.node_id = node_id
@@ -112,8 +114,16 @@ class RelayClient:
         self.writer: asyncio.StreamWriter | None = None
         self.registered = False
         self._in_splice = False
+        # Operator bootstrap: the code is sent with ``register`` and the first
+        # signed manifest follows once the relay asks for it.  Neither is
+        # needed for an already-served circle.
+        self.enrolment_code = str(enrolment_code or "")
+        self.bootstrap_document = bootstrap_manifest
+        self.bootstrap_ack: dict[str, Any] | None = None
+        self.bootstrap_required = False
 
-    async def connect(self) -> "RelayClient":
+    async def connect(self, *, enrolment_code: str | None = None,
+                      manifest: dict[str, Any] | None = None) -> "RelayClient":
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
         context.minimum_version = ssl.TLSVersion.TLSv1_3
         context.check_hostname = False
@@ -128,6 +138,10 @@ class RelayClient:
             await self.close()
             raise RelayError("relay_certificate_mismatch",
                              "the relay certificate does not match the pinned SHA-256")
+        if enrolment_code is not None:
+            self.enrolment_code = str(enrolment_code)
+        if manifest is not None:
+            self.bootstrap_document = manifest
         return await self.register()
 
     async def register(self) -> "RelayClient":
@@ -136,8 +150,12 @@ class RelayClient:
             return self
         if self.reader is None or self.writer is None:
             raise RelayError("not_connected", "connect() first")
-        await self._send({"type": "register", "v": PROTOCOL_VERSION,
-                          "circle_id": self.circle_id, "node_id": self.node_id})
+        register: dict[str, Any] = {"type": "register", "v": PROTOCOL_VERSION,
+                                    "circle_id": self.circle_id,
+                                    "node_id": self.node_id}
+        if self.enrolment_code:
+            register["enrolment_code"] = self.enrolment_code
+        await self._send(register)
         challenge = await self._receive(self.timeout)
         self._raise_on_error(challenge)
         if challenge.get("type") != "challenge":
@@ -158,7 +176,31 @@ class RelayClient:
         self.registered = True
         self.log.info("registered circle=%s node=%s",
                       self._short(self.circle_id), self._short(self.node_id))
+        self.bootstrap_required = bool(reply.get("bootstrap_required"))
+        if self.bootstrap_required and self.bootstrap_document is not None:
+            self.bootstrap_ack = await self.bootstrap(self.bootstrap_document)
         return self
+
+    async def bootstrap(self, manifest: dict[str, Any]) -> dict[str, Any]:
+        """Install the first signed manifest of a circle (code holders only).
+
+        The registration must have presented ``enrolment_code``; the relay
+        consumes the code only when this document verifies and is written.
+        """
+        if not self.registered or self._in_splice:
+            raise RelayError("not_registered", "connect() first, once per stream")
+        await self._send({"type": "bootstrap_manifest", "v": PROTOCOL_VERSION,
+                          "manifest": manifest})
+        reply = await self._receive(self.timeout)
+        if reply.get("type") == "bootstrap_refused":
+            raise RelayRefused(str(reply.get("code") or "refused"),
+                               str(reply.get("message") or ""))
+        self._raise_on_error(reply)
+        if reply.get("type") != "bootstrap_ack":
+            raise RelayError("protocol_error", "expected bootstrap_ack")
+        self.log.info("bootstrapped circle=%s version=%s",
+                      self._short(self.circle_id), reply.get("version"))
+        return reply
 
     async def push_manifest(self, manifest: dict[str, Any]) -> dict[str, Any]:
         """Push a complete signed manifest version to the relay (owner only).
