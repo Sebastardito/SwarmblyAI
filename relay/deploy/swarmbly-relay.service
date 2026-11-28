@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 #
 # Install to /etc/systemd/system/swarmbly-relay.service, then:
+#   sudo ./init.sh                       # creates the certificate and dirs
 #   systemctl daemon-reload
 #   systemctl enable --now swarmbly-relay
 #
@@ -8,12 +9,18 @@
 #   /opt/swarmbly-relay/.venv        Python environment with `relay` installed
 #   /etc/swarmbly-relay/circles/     signed *.json manifests; writable because
 #                                    an owner push atomically replaces its file
+#   /etc/swarmbly-relay/state/       operator-state.json (code hashes, 0600)
 #   /etc/swarmbly-relay/tls/         relay certificate and key (read-only)
 #
-# The operator bootstraps the first manifest of each circle in circles/.
-# After that the owner pushes newer signed versions over a registered
-# connection.  The service stores the current manifests and in-memory
-# counters, never payloads; logs are metadata only (D-023).
+# The operator issues a one-time code with:
+#   /opt/swarmbly-relay/.venv/bin/python -m relay.admin \
+#     --state /etc/swarmbly-relay/state/operator-state.json \
+#     issue-code --label "Circle label" --ttl 72h --max-members 20
+#
+# The health/status endpoint listens on 127.0.0.1:8766 only; inspect it with
+# `python -m relay.status` on the host.  The service stores the current
+# manifests and in-memory counters, never payloads; logs are metadata only
+# (D-023).
 
 [Unit]
 Description=Swarmbly circle relay
@@ -26,18 +33,21 @@ Type=simple
 User=swarmbly-relay
 Group=swarmbly-relay
 WorkingDirectory=/opt/swarmbly-relay
+UMask=0077
 ExecStart=/opt/swarmbly-relay/.venv/bin/python -m relay.server \
     --manifest /etc/swarmbly-relay/circles \
+    --state /etc/swarmbly-relay/state/operator-state.json \
     --cert /etc/swarmbly-relay/tls/fullchain.pem \
     --key /etc/swarmbly-relay/tls/key.pem \
     --host 0.0.0.0 --port 8765 \
+    --status-host 127.0.0.1 --status-port 8766 \
     --max-splices 4 --bytes-per-day 2147483648 --idle-timeout 300 \
     --manifest-pushes-per-hour 30
 Restart=on-failure
 RestartSec=3s
 
-# Hardening: the relay needs the network, a writable circles/ for owner
-# pushes, the TLS key and nothing else.
+# Hardening: the relay needs the network, a writable circles/ and state/ for
+# owner pushes and one-time codes, the TLS key and nothing else.
 NoNewPrivileges=true
 PrivateTmp=true
 PrivateDevices=true
@@ -45,14 +55,17 @@ ProtectSystem=strict
 ProtectHome=true
 ProtectKernelTunables=true
 ProtectKernelModules=true
+ProtectKernelLogs=true
 ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
 RestrictAddressFamilies=AF_INET AF_INET6
 RestrictNamespaces=true
 LockPersonality=true
 MemoryDenyWriteExecute=true
 CapabilityBoundingSet=
 AmbientCapabilities=
-ReadWritePaths=/etc/swarmbly-relay/circles
+ReadWritePaths=/etc/swarmbly-relay/circles /etc/swarmbly-relay/state
 ReadOnlyPaths=/etc/swarmbly-relay/tls
 
 [Install]

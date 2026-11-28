@@ -1,0 +1,78 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Beta relay deployment: one small VPS, one published TCP port.
+#
+#   ./init.sh                 # creates data/, the certificate and the pin
+#   docker compose up -d --build
+#   docker compose exec relay python -m relay.admin --state \
+#       /etc/swarmbly-relay/state/operator-state.json issue-code \
+#       --label "Beta circle" --ttl 72h --max-members 20
+#
+# The health endpoint (8766) is bound to loopback inside the container and is
+# deliberately not published.  The only public surface is 8765/TCP, the relay
+# protocol.  RELAY_DATA_DIR and RELAY_UID/RELAY_GID can be set in .env.
+name: swarmbly-relay
+
+services:
+  relay:
+    build:
+      context: ../..
+      dockerfile: relay/Dockerfile
+    image: swarmbly-relay:local
+    restart: unless-stopped
+    init: true
+    user: "${RELAY_UID:-10001}:${RELAY_GID:-10001}"
+    ports:
+      - "${RELAY_PORT:-8765}:8765/tcp"
+    volumes:
+      - "${RELAY_DATA_DIR:-./data}/circles:/etc/swarmbly-relay/circles"
+      - "${RELAY_DATA_DIR:-./data}/state:/etc/swarmbly-relay/state"
+      - "${RELAY_DATA_DIR:-./data}/tls:/etc/swarmbly-relay/tls:ro"
+    command:
+      - --manifest
+      - /etc/swarmbly-relay/circles
+      - --state
+      - /etc/swarmbly-relay/state/operator-state.json
+      - --cert
+      - /etc/swarmbly-relay/tls/fullchain.pem
+      - --key
+      - /etc/swarmbly-relay/tls/key.pem
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8765"
+      - --status-host
+      - 127.0.0.1
+      - --status-port
+      - "8766"
+      - --max-splices
+      - "4"
+      - --bytes-per-day
+      - "2147483648"
+      - --idle-timeout
+      - "300"
+      - --manifest-pushes-per-hour
+      - "30"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8766/healthz', timeout=3).read()"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "7"
+    stop_grace_period: 10s
