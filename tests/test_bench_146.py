@@ -178,6 +178,11 @@ def test_xlsx_reads_the_sheet_named_in_the_card(tmp_path):
           "local": "datos.xlsx"}], tmp_path)
     assert not missing["ok"]
     assert "filas legibles" in missing["motivo"]
+    named_only = rb.evaluate_output(
+        rb.parse_output_spec("datos.xlsx (hoja: Datos)"),
+        [{"name": "datos.xlsx", "size": path.stat().st_size,
+          "local": "datos.xlsx"}], tmp_path)
+    assert named_only["ok"], named_only
 
 
 # --------------------------------------------------------------------------- H2

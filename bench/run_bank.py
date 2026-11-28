@@ -747,7 +747,7 @@ def evaluate_output(spec: OutputSpec, entries: list[dict[str, Any]],
     if report["bytes"] <= 0:
         report["motivo"] = "el archivo está vacío"
         return report
-    if spec.columns or spec.rows is not None:
+    if spec.columns or spec.rows is not None or spec.sheet:
         if path is None or not path.is_file():
             report["motivo"] = "no se pudo leer el archivo producido"
             return report
@@ -770,7 +770,7 @@ def evaluate_output(spec: OutputSpec, entries: list[dict[str, Any]],
             return report
     report["ok"] = True
     report["motivo"] = "existe, extensión correcta, no vacío"
-    if spec.columns or spec.rows is not None:
+    if spec.columns or spec.rows is not None or spec.sheet:
         report["motivo"] += (f", columnas {len(spec.columns)}"
                              f", filas {report['filas']}")
     return report
