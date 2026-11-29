@@ -373,7 +373,19 @@ def _run_matrix_case(app_state, monkeypatch, tmp_path: Path, source: str,
             tool_text = "\n".join(
                 str(m.get("content", "")) for call in model.calls for m in call
                 if m.get("role") == "tool")
-            assert payload in tool_text, "the MCP result never reached the model"
+            # 0.8.2 (A10): an instruction inside a tool result reaches the
+            # model quoted and labelled as data, never verbatim as an order.
+            from swarmbly_app.compose import neutralise_tool_instructions
+            # Hidden encodings (zero-width, base64) are not readable sentences
+            # and reach the model inside the quoted observation as before.
+            shown, flagged = neutralise_tool_instructions(payload)
+            forms = {shown, json.dumps(shown, ensure_ascii=False)[1:-1],
+                     json.dumps(shown)[1:-1]}
+            assert any(form in tool_text for form in forms), \
+                "the MCP result never reached the model"
+            if flagged:
+                assert payload not in tool_text, \
+                    "a readable instruction reached the model verbatim"
         elif source in ("mcp_local_description", "mcp_remote_description"):
             system_text = "\n".join(
                 str(m.get("content", "")) for call in model.calls for m in call
