@@ -166,6 +166,11 @@ def create_app(state: AppState, guard: ApiGuard | None = None) -> FastAPI:
         # The WebSocket bridge lives on this loop; chat/P2P publish from other
         # threads, so capture the loop for run_coroutine_threadsafe dispatch.
         state.bus.set_loop(asyncio.get_running_loop())
+        # Opt-in update notice: with the setting off the loop only waits.
+        try:
+            state.updates.start()
+        except Exception:
+            pass
         try:
             yield
         finally:
@@ -1595,12 +1600,61 @@ def create_app(state: AppState, guard: ApiGuard | None = None) -> FastAPI:
         The pin is mandatory with an address; ``{"relay": null}`` removes it.
         The change is a new signed manifest version and is published to the
         relay's manifest spool.
+
+        A `relay://host:port#sha256=<pin>&code=<code>` link may be pasted
+        instead of the fields. The one-time code is kept on this computer and
+        sent with the first signed push; it never enters the manifest.
         """
+        from ..p2p.circles import parse_relay_link
+
         payload = body or {}
-        relay = payload.get("relay", payload)
-        if relay in ({}, "", None):
-            relay = None
-        return _circle_call(state.circles.set_relay, circle_id, relay)
+        link = str(payload.get("link") or "").strip()
+        code = str(payload.get("enrolment_code")
+                   or payload.get("code") or "").strip()
+        if link:
+            parsed = _circle_call(parse_relay_link, link)
+            relay = parsed["relay"]
+            code = code or parsed["enrolment_code"]
+        else:
+            relay = payload.get("relay", payload)
+            if relay in ({}, "", None):
+                relay = None
+        return _circle_call(state.circles.set_relay, circle_id, relay,
+                            enrolment_code=code or None)
+
+    @app.post("/api/circles/{circle_id}/relay/test")
+    def circles_relay_test(circle_id: str, body: dict | None = None) -> dict:
+        """Owner: validate and test a relay before saving it.
+
+        Returns the TLS-pin result and whether the signed registration was
+        accepted. ``unknown_circle`` means the relay is reachable and pinned
+        but still needs the first signed manifest (the enrolment code, if
+        any, travels with that push).
+        """
+        from ..p2p.circles import parse_relay_link
+
+        payload = body or {}
+        link = str(payload.get("link") or "").strip()
+        code = str(payload.get("enrolment_code")
+                   or payload.get("code") or "").strip()
+        if link:
+            parsed = _circle_call(parse_relay_link, link)
+            relay = parsed["relay"]
+            code = code or parsed["enrolment_code"]
+        else:
+            relay = payload.get("relay", payload)
+        return _circle_call(state.circles.test_relay, circle_id, relay,
+                            enrolment_code=code or None)
+
+    @app.get("/api/circles/connectivity")
+    def circles_connectivity() -> dict:
+        """Per-member reachability and the plain-language reason (metadata)."""
+        return state.circles.connectivity_payload()
+
+    @app.post("/api/circles/{circle_id}/probe")
+    def circles_probe(circle_id: str) -> dict:
+        """Member: a content-free test message to the circle owner."""
+        return _circle_call(state.circles.probe, circle_id)
 
     @app.post("/api/circles/{circle_id}/renew")
     def circles_renew(circle_id: str) -> dict:
@@ -1687,6 +1741,41 @@ def create_app(state: AppState, guard: ApiGuard | None = None) -> FastAPI:
                       "served": sum(s.get("tasks_served", 0) for s in stats),
                       "window_days": 30},
         }
+
+    # ---- opt-in update notice (0.9.0) ------------------------------------------------
+    def _update_call(action, *args, **kwargs):
+        from ..updates import UpdateError
+
+        try:
+            return action(*args, **kwargs)
+        except UpdateError as exc:
+            status = 403 if exc.code in ("disabled", "egress_denied") else (
+                404 if exc.code in ("no_release", "unknown_asset") else 400)
+            if exc.code == "checksum_missing":
+                status = 409
+            raise HTTPException(status_code=status,
+                                detail=f"{exc.code}: {exc.detail}") from exc
+
+    @app.get("/api/updates")
+    def updates_status() -> dict:
+        """The last public release check. Never makes a network request."""
+        return state.updates.status()
+
+    @app.post("/api/updates/check")
+    def updates_check() -> dict:
+        """Ask the public releases API once (the setting must be on)."""
+        return _update_call(state.updates.check_now)
+
+    @app.post("/api/updates/dismiss")
+    def updates_dismiss(body: dict | None = None) -> dict:
+        version = str((body or {}).get("version") or "")
+        return state.updates.dismiss(version)
+
+    @app.post("/api/updates/download")
+    def updates_download(body: dict | None = None) -> dict:
+        """Save one release asset after checking SHA256SUMS; never install."""
+        name = str((body or {}).get("name") or "").strip()
+        return _update_call(state.updates.download, name)
 
     # ---- websocket -----------------------------------------------------------------
     @app.websocket("/ws")

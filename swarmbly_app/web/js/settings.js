@@ -22,6 +22,11 @@ const Settings = (() => {
       { key: "theme", type: "select", options: [["dark", "theme.dark"], ["light", "theme.light"]] },
       { key: "reduce_motion", type: "bool" },
       { key: "output_dir", type: "text", placeholder: "<data>/output" },
+      // 0.9.0: opt-in update notice. Off by default; the help says exactly
+      // what leaves the computer and that nothing is installed automatically.
+      { key: "updates.enabled", type: "bool" },
+      { key: "updates.api_url", type: "text", advanced: true },
+      { key: "updates.check_interval_h", type: "number", min: 1, max: 168, advanced: true },
       { key: "log_retention_days", type: "number", min: 1, max: 3650, advanced: true },
     ],
     models: [

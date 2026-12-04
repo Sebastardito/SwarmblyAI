@@ -243,6 +243,10 @@ class AppState:
         # 3.5, R-014: preview and save share one snapshot (same bytes).
         from .doctor_export import DoctorExportService
         self.doctor_export = DoctorExportService(self)
+        # 0.9.0: opt-in update notice (off by default). The service is cheap;
+        # the scheduler only starts when the CLI or the API starts the app.
+        from .updates import UpdateService
+        self.updates = UpdateService(self)
 
     def _personal_c1(self) -> bool:
         cfg = self.config.all().get("lce") or {}
@@ -661,6 +665,10 @@ class AppState:
         re-advertise, rebuild the orchestrator with the current model."""
         self.orchestrator = None
         self.nodes.apply_config()
+        updates = getattr(self, "updates", None)
+        if updates is not None:
+            # Enabling the update setting wakes the 24 h loop immediately.
+            updates.wake()
         circles = getattr(self, "circles", None)
         if circles is not None:
             # Switching to circle-only must not leave 3.4 LAN peers connected.
@@ -680,6 +688,10 @@ class AppState:
         except Exception:
             pass
         self.console.stop()
+        try:
+            self.updates.stop()
+        except Exception:
+            pass
         self.nodes.stop()
         self.db.close()
 

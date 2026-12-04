@@ -117,7 +117,8 @@ SCHEMA: dict[str, Any] = {
         },
         "p2p": {"type": "object", "additionalProperties": False,
                 "required": ["listening", "peers", "circles", "relay_configured",
-                             "relay_status_codes", "push_state_codes"],
+                             "relay_status_codes", "push_state_codes",
+                             "connectivity"],
                 "properties": {
                     "listening": {"type": "boolean"},
                     "peers": {"type": "integer"},
@@ -126,7 +127,20 @@ SCHEMA: dict[str, Any] = {
                     "relay_status_codes": {"type": "array",
                                            "items": {"type": "string"}},
                     "push_state_codes": {"type": "array",
-                                         "items": {"type": "string"}}}},
+                                         "items": {"type": "string"}},
+                    "connectivity": {
+                        "type": "object", "additionalProperties": False,
+                        "required": ["members", "reachable", "unreachable",
+                                     "by_reachability", "reason_codes"],
+                        "properties": {
+                            "members": {"type": "integer"},
+                            "reachable": {"type": "integer"},
+                            "unreachable": {"type": "integer"},
+                            "by_reachability": {
+                                "type": "object",
+                                "additionalProperties": {"type": "integer"}},
+                            "reason_codes": {"type": "array",
+                                             "items": {"type": "string"}}}}}},
         "errors": {"type": "array", "items": {
             "type": "object", "additionalProperties": False,
             "required": ["at", "code"],
@@ -305,6 +319,27 @@ def _p2p(state: Any) -> dict[str, Any]:
         relay_configured = False
     relay_codes: set[str] = set()
     push_codes: set[str] = set()
+    connectivity: dict[str, Any] = {
+        "members": 0, "reachable": 0, "unreachable": 0,
+        "by_reachability": {}, "reason_codes": []}
+    if circles is not None and hasattr(circles, "connectivity_payload"):
+        try:
+            summary = circles.connectivity_payload().get("summary") or {}
+            connectivity = {
+                "members": int(summary.get("members") or 0),
+                "reachable": int(summary.get("reachable") or 0),
+                "unreachable": int(summary.get("unreachable") or 0),
+                "by_reachability": {
+                    _token(key): int(value)
+                    for key, value in (summary.get("by_reachability") or {}).items()
+                    if _SAFE_TOKEN.match(str(key))
+                    and isinstance(value, int) and not isinstance(value, bool)},
+                "reason_codes": sorted(
+                    {_token(code) for code in summary.get("reason_codes") or []
+                     if _SAFE_TOKEN.match(str(code))}),
+            }
+        except Exception:
+            pass
     try:
         relay_states = nodes.relay_status() if nodes is not None else []
     except Exception:
@@ -330,6 +365,7 @@ def _p2p(state: Any) -> dict[str, Any]:
         "relay_configured": bool(relay_configured),
         "relay_status_codes": sorted(relay_codes),
         "push_state_codes": sorted(push_codes),
+        "connectivity": connectivity,
     }
 
 
@@ -471,6 +507,12 @@ def render_text(data: dict[str, Any]) -> str:
         f"P2P: listening={'yes' if p2p.get('listening') else 'no'}, "
         f"peers={p2p.get('peers')}, circles={p2p.get('circles')}, "
         f"relay configured={'yes' if p2p.get('relay_configured') else 'no'}",
+        "Connectivity: "
+        + f"{p2p.get('connectivity', {}).get('reachable', 0)}/"
+          f"{p2p.get('connectivity', {}).get('members', 0)} members reachable"
+        + ("; reasons: " + ", ".join(
+            p2p.get("connectivity", {}).get("reason_codes") or [])
+           if p2p.get("connectivity", {}).get("reason_codes") else ""),
         "Relay states: " + (", ".join(p2p.get("relay_status_codes") or []) or "none"),
         "Push states: " + (", ".join(p2p.get("push_state_codes") or []) or "none"),
         "",

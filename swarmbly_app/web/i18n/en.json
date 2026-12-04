@@ -1026,6 +1026,18 @@
   "circle__node_name": {
    "label": "Circle display name",
    "help": "The name this node shows in manifests and invitations. Empty uses the computer name."
+  },
+  "updates__enabled": {
+   "label": "Check for Swarmbly updates",
+   "help": "Off by default. When on, the app asks GitHub's public releases API for the latest SwarmblyApp release at start and every 24 h. The request sends no identifier, node id, token, prompt or telemetry, and appears in the egress log. A download is verified against SHA256SUMS and never installed automatically."
+  },
+  "updates__api_url": {
+   "label": "Release API URL",
+   "help": "Advanced: the public GitHub releases endpoint. HTTPS is required; plain HTTP is accepted only on this computer."
+  },
+  "updates__check_interval_h": {
+   "label": "Check interval (hours)",
+   "help": "24 by default."
   }
  },
  "models": {
@@ -1106,7 +1118,6 @@
   "reverted": "Previous settings restored",
   "reversible": "Applying saves your current settings first. Sharing and the local network are never turned on by a recommendation."
  },
-
  "sandbox": {
   "noticeTitle": "Prepare the isolated environment once",
   "noticeBody": "The code recipe needs a WebAssembly Python that compiles once on this computer: about {time} s and {memory} GB of memory. Preparing it now runs in the background and the chat stays usable.",
@@ -1472,7 +1483,12 @@
    "name": "name",
    "node": "node",
    "endpoints": "endpoints",
-   "role": "role"
+   "role": "role",
+   "member": "member",
+   "reach": "reach",
+   "handshake": "last handshake",
+   "rtt": "round trip",
+   "reason": "reason"
   },
   "passages": "Document passages",
   "passagesHelp": "When on, recipe 4 may attach passages of your documents to items sent to members of this circle. Off by default; separate from privacy.third_party_passages.",
@@ -1514,7 +1530,56 @@
   "relayPushRateLimited": "the relay limits owner pushes to 30 per hour; the newest version stays queued",
   "relayPushStale": "the relay already holds a newer version",
   "relayPushNotOwner": "this node is not the relay's current owner",
-  "relayPushOther": "see the relay state and try again"
+  "relayPushOther": "see the relay state and try again",
+  "connectivityTitle": "Connectivity",
+  "connectivityLede": "How each member of each circle is reached right now. Metadata only: no prompts, documents or answers.",
+  "connectivityReachable": "Reachable members",
+  "connectivityUnreachable": "Unreachable members",
+  "departed": "Recently removed",
+  "testOwner": "Test connection to the owner",
+  "probeOk": "The owner answered in {ms} ms.",
+  "probeFailed": "No answer: {why}.",
+  "reach": {
+   "self": "this device",
+   "direct_lan": "direct LAN",
+   "direct_address": "direct address",
+   "relay": "through the relay",
+   "unreachable": "unreachable"
+  },
+  "reason": {
+   "relay_unreachable": "the relay is unreachable",
+   "pin_mismatch": "the relay certificate does not match the pin",
+   "not_in_current_manifest": "not in the current manifest",
+   "revoked": "removed from the circle",
+   "member_offline": "the member is offline",
+   "version_mismatch": "the member holds an older manifest version"
+  },
+  "relayLink": "Paste a relay link (optional)",
+  "relayLinkHelp": "One line: relay://host:port#sha256=<pin>&code=<code>. If you paste it, the fields below can stay empty.",
+  "relayCodeLabel": "Operator enrolment code (optional)",
+  "relayCodePlaceholder": "one-time code from the relay operator",
+  "relayCodeHelp": "Only an operator relay that supports enrolment needs it. It stays on this computer, is sent with the first signed manifest, and is never part of the circle or an invitation.",
+  "relayCodeStored": "enrolment code stored",
+  "relayCodeNotShown": "The code is never shown again after saving.",
+  "relayTest": "Test connection",
+  "relayTestSave": "Test and save…",
+  "relayTestTitle": "Relay test",
+  "relayTlsOk": "TLS reachable and the certificate pin matches.",
+  "relayTlsFail": "TLS failed or the certificate does not match the pinned SHA-256. Nothing was saved.",
+  "relayRegistered": "The relay accepted this node's signed registration.",
+  "relayNeedsBootstrap": "The relay is reachable and pinned, but this circle is not bootstrapped yet. The code (if any) is presented with the first signed manifest when you save; without a code, the operator must install that first file.",
+  "relayNotRegistered": "The relay refused registration. Check the code, the circle, or the relay's state.",
+  "relayTestCode": "Relay code",
+  "relayBack": "Back",
+  "relaySave": "Save relay",
+  "relaySaved": "Relay saved in a new signed manifest version.",
+  "inviteLink": "Invitation link",
+  "copyLink": "Copy link",
+  "copiedLink": "Invitation link copied",
+  "relayCodeAccepted": "The operator code was accepted; it will be spent when you save.",
+  "relayPushBadCode": "the operator enrolment code is invalid, already used or expired",
+  "relayPushCodeRequired": "the relay requires an operator enrolment code for this circle",
+  "relayPushCodeRateLimited": "too many failed enrolment attempts; the relay asks to wait"
  },
  "teams": {
   "title": "Teams",
@@ -1586,5 +1651,60 @@
    "reports": "reports",
    "reason": "reason"
   }
+ },
+ "updates": {
+  "badge": "Update",
+  "available": "Swarmbly {v} is available",
+  "notes": "Release notes",
+  "download": "Download and verify",
+  "saved": "Saved {name}. Nothing was installed.",
+  "dismiss": "Dismiss",
+  "neverInstall": "The file is only saved; you install it yourself."
+ },
+ "join": {
+  "title": "Join a circle",
+  "lede": "Three short steps: check your model, join the circle, and send one test message to its owner.",
+  "step": {
+   "model": "1 · Model",
+   "join": "2 · Circle",
+   "test": "3 · Test"
+  },
+  "close": "Close",
+  "finish": "Finish",
+  "modelTitle": "Step 1 · Check your model",
+  "modelBody": "The circle can ask this computer to run small tasks. This check only reads what is installed; it never downloads or starts a model.",
+  "modelConfigured": "Configured model",
+  "modelBackend": "Model server",
+  "modelBackendOk": "reachable",
+  "modelBackendDown": "not reachable",
+  "modelInstalled": "Installed models",
+  "modelNone": "no model chosen",
+  "modelMissing": "No model was found. You can still join and test the connection, and add a model later in Settings → Models.",
+  "modelReady": "A model is ready for small tasks.",
+  "modelLater": "Nothing is downloaded here. Model downloads stay in Settings and need your click.",
+  "modelUnknown": "Could not read the model state: {why}",
+  "openSettings": "Open model settings",
+  "joinTitle": "Step 2 · Join the circle",
+  "joinBody": "Paste the invitation code the owner sent you. Accepting only sends a signed join request; the owner still has to approve it.",
+  "joinNow": "Send join request",
+  "joinReady": "You are a member of {circle}.",
+  "joinWaiting": "Request sent. Waiting for the owner's approval; this screen checks again by itself.",
+  "joinQueued": "Request saved. It will be sent when the owner is reachable.",
+  "joinCheck": "Joining {circle}. If the owner already approved you, check again.",
+  "checkAgain": "Check again",
+  "stillWaiting": "Still waiting for the owner's approval.",
+  "openCircles": "Open the circle",
+  "testTitle": "Step 3 · Test the owner",
+  "testBody": "This sends one signed test message and waits for the owner's answer. It carries no prompt, no document and no answer.",
+  "testHelp": "The test uses the direct address first and the circle relay second.",
+  "runTest": "Send the test",
+  "testing": "Sending the test and waiting for the owner…",
+  "testOk": "The owner answered in {ms} ms.",
+  "testOkDetail": "Reached over: {how}.",
+  "testOkToast": "The owner answered.",
+  "testFailed": "No answer from the owner yet: {why}.",
+  "testPanelHint": "Open the connectivity panel to see how each member is reached and the reason.",
+  "openPanel": "Open the connectivity panel",
+  "noCircle": "Join the circle first, then run the test."
  }
 }

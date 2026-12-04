@@ -30,6 +30,7 @@ import re
 import socket
 import threading
 import time
+import urllib.parse
 import zlib
 from pathlib import Path
 from typing import Any, Iterable
@@ -58,10 +59,18 @@ E_INVITATION_USED = "E_INVITATION_USED"
 # is refused rather than trusted on first use.
 E_CIRCLE_RELAY = "E_CIRCLE_RELAY"
 E_CIRCLE_RELAY_PIN = "E_CIRCLE_RELAY_PIN"
+# 0.9.0: one operator-issued enrolment code may bootstrap a circle on a relay
+# that supports it. It is a one-time secret: it stays on the owner's computer,
+# never in the signed manifest or an invitation.
+E_CIRCLE_ENROLMENT = "E_CIRCLE_ENROLMENT"
+E_CIRCLE_PROBE = "E_CIRCLE_PROBE"
 
 CONTROL_TYPES = frozenset({
     "circle_manifest_get", "circle_manifest", "circle_manifest_ack",
     "circle_join_request", "circle_join_ack", "circle_leave",
+    # 0.9.0: a content-free reachability probe from a member to its owner.
+    # Older nodes ignore an unknown control type (SPEC §3).
+    "circle_probe",
     # 3.5, D-020/D-021: reciprocity credits. They are MINOR-safe additions to
     # the same control plane; older nodes ignore an unknown type (SPEC §3).
     "credit_receipt", "credit_spend", "credit_spent",
@@ -93,6 +102,7 @@ class CircleError(RuntimeError):
 _CIRCLE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
 _ENDPOINT_RE = re.compile(r"^\[?[A-Za-z0-9._:%-]+\]?:\d{1,5}$")
 _RELAY_PIN_RE = re.compile(r"^[0-9a-f]{64}$")
+_RELAY_CODE_RE = re.compile(r"^[A-Za-z0-9_.~+/=-]{4,256}$")
 _RELAY_HOST_RE = re.compile(r"^(?:[A-Za-z0-9](?:[A-Za-z0-9._-]{0,251}[A-Za-z0-9])?|"
                             r"[0-9A-Fa-f:.]{2,45})$")
 
@@ -206,6 +216,73 @@ def normalise_relay(value: Any, *, field: str = "relay") -> dict[str, Any] | Non
 def validate_relay(value: Any, *, field: str = "relay") -> dict[str, Any] | None:
     """Validate an optional relay block, raising ``CircleError``."""
     return normalise_relay(value, field=field)
+
+
+def normalise_enrolment_code(value: Any) -> str:
+    """A one-time relay enrolment code, or ``""`` when absent.
+
+    The App does not define the operator's code format; it only refuses
+    whitespace, control characters and an unreasonable length, so a relay
+    deployment can choose its own alphabet.
+    """
+    text = str(value or "").strip()
+    if not text:
+        return ""
+    if not _RELAY_CODE_RE.fullmatch(text):
+        raise CircleError(
+            E_CIRCLE_ENROLMENT,
+            "the enrolment code must be 4-256 letters, digits or . _ ~ + / = -")
+    return text
+
+
+def parse_relay_link(text: Any) -> dict[str, Any]:
+    """Parse ``relay://host:port#sha256=<pin>&code=<code>``.
+
+    Returns ``{"relay": {...}, "enrolment_code": "..."}``. The fragment is
+    used instead of the query string so the pin and the code never travel in
+    an HTTP request by accident. The code is optional and stays local.
+    """
+    raw = str(text or "").strip()
+    if not raw:
+        raise CircleError(E_CIRCLE_RELAY, "the relay link is empty")
+    if not raw.lower().startswith("relay://"):
+        raise CircleError(E_CIRCLE_RELAY,
+                          "the relay link must start with relay://")
+    try:
+        parsed = urllib.parse.urlsplit(raw)
+    except ValueError as exc:
+        raise CircleError(E_CIRCLE_RELAY, "invalid relay link") from exc
+    if parsed.scheme.lower() != "relay" or not parsed.hostname:
+        raise CircleError(E_CIRCLE_RELAY, "invalid relay link")
+    if parsed.username or parsed.password:
+        raise CircleError(E_CIRCLE_RELAY,
+                          "a relay link cannot carry a user name or password")
+    if parsed.path not in ("", "/") or parsed.query:
+        raise CircleError(
+            E_CIRCLE_RELAY,
+            "use relay://host:port#sha256=<pin>&code=<code>")
+    try:
+        port = parsed.port
+    except ValueError as exc:
+        raise CircleError(E_CIRCLE_RELAY, "invalid relay port") from exc
+    if port is None:
+        raise CircleError(E_CIRCLE_RELAY, "the relay link needs a port")
+    values: dict[str, str] = {}
+    for part in parsed.fragment.split("&"):
+        if not part:
+            continue
+        key, sep, value = part.partition("=")
+        if not sep:
+            raise CircleError(E_CIRCLE_RELAY,
+                              f"invalid relay link field {key!r}")
+        values[key.strip().lower()] = urllib.parse.unquote(value.strip())
+    pin = (values.get("sha256") or values.get("pin")
+           or values.get("tls_cert_sha256") or "")
+    code = (values.get("code") or values.get("enrolment")
+            or values.get("enrolment_code") or values.get("enroll") or "")
+    relay = normalise_relay({"host": parsed.hostname, "port": port,
+                             "tls_cert_sha256": pin})
+    return {"relay": relay, "enrolment_code": normalise_enrolment_code(code)}
 
 
 def endpoint_host_port(endpoint: str) -> tuple[str, int]:
@@ -470,6 +547,23 @@ class CircleStore:
     def save_settings(self, settings: dict[str, Any]) -> None:
         self._atomic_write(self._dir("settings") / "circle.json", settings)
 
+    def load_enrolment(self) -> dict[str, str]:
+        """One-time relay enrolment codes, owner-local and never signed.
+
+        The file is written mode 0600 by :meth:`_atomic_write`; it is not part
+        of the circle settings file because it must never be exposed to a
+        member, an invitation or the doctor export.
+        """
+        data = self._read(self._dir("settings") / "relay-enrolment.json", {})
+        if not isinstance(data, dict):
+            return {}
+        return {str(cid): str(code) for cid, code in data.items()
+                if isinstance(code, str) and code}
+
+    def save_enrolment(self, codes: dict[str, str]) -> None:
+        self._atomic_write(self._dir("settings") / "relay-enrolment.json",
+                           codes)
+
 
 # ---------------------------------------------------------------------------
 # The service
@@ -494,6 +588,13 @@ class CircleService:
         # change when a member turns passages on). They default to off, so an
         # existing privacy.third_party_passages=true never enables them.
         self._settings: dict[str, bool] = {}
+        # 0.9.0: the one-time operator enrolment code per circle, owner-local
+        # only. It is sent with the first signed manifest push and cleared on
+        # the relay's ack; it never enters the manifest or an invitation.
+        self._enrolment: dict[str, str] = {}
+        # Members removed from a manifest on this node, kept only in memory so
+        # the connectivity panel can say «revoked» instead of «offline».
+        self._departed: dict[str, dict[str, dict[str, Any]]] = {}
         # 3.5, D-020: set by AppState; None keeps circles usable alone.
         self.credits: Any = None
         self._load()
@@ -655,6 +756,14 @@ class CircleService:
         self.invitations = self.store.load_invitations()
         self.joins = self.store.load_joins()
         self.outgoing = self.store.load_outgoing()
+        # A code is only meaningful for a circle this node still owns.
+        loaded_codes = self.store.load_enrolment()
+        self._enrolment = {
+            cid: code for cid, code in loaded_codes.items()
+            if cid in self.manifests
+            and self.manifests[cid].get("owner") == self.node_id}
+        if len(self._enrolment) != len(loaded_codes):
+            self.store.save_enrolment(self._enrolment)
         settings = self.store.load_settings()
         passages = settings.get("passages") if isinstance(settings, dict) else {}
         if isinstance(passages, dict):
@@ -1079,6 +1188,27 @@ class CircleService:
                                       "same version with different content")
             self.manifests[circle_id] = manifest
             self.store.save_manifest(manifest)
+            if previous is not None:
+                old_members = set(_member_ids(previous))
+                new_members = set(_member_ids(manifest))
+                gone = old_members - new_members - {self.node_id}
+                if gone:
+                    names = {str(m.get("node_id")): str(m.get("name") or "")
+                             for m in previous.get("members") or []}
+                    bucket = self._departed.setdefault(circle_id, {})
+                    for node_id in sorted(gone):
+                        bucket[node_id] = {"node_id": node_id,
+                                           "name": names.get(node_id, ""),
+                                           "removed_at": now,
+                                           "reason": "revoked"}
+                    # Keep the panel bounded; the oldest entries fall away.
+                    while len(bucket) > 16:
+                        bucket.pop(next(iter(bucket)))
+                for node_id in sorted(new_members):
+                    self._departed.get(circle_id, {}).pop(node_id, None)
+                if normalise_relay(previous.get("relay")) != normalise_relay(
+                        manifest.get("relay")) and not manifest.get("relay"):
+                    self._clear_enrolment(circle_id)
             if self._is_member(manifest, self.node_id):
                 self.outgoing.pop(circle_id, None)
                 self.store.save_outgoing(self.outgoing)
@@ -1145,28 +1275,29 @@ class CircleService:
         The file spool above remains the operator's bootstrap copy and the
         fallback. On a relay change the same version goes to the *previous*
         relay first, so that relay stops admitting members the new version
-        removed, and then to the new endpoint.
+        removed, and then to the new endpoint. Only the new endpoint receives
+        the one-time enrolment code.
         """
         node = self.node
         if node is None or manifest.get("owner") != self.node_id:
             return 0
-        targets: list[dict[str, Any]] = []
         old = normalise_relay((previous or {}).get("relay"))
         new = normalise_relay(manifest.get("relay"))
-        if old is not None:
-            targets.append(old)
-        if new is not None and new not in targets:
-            targets.append(new)
-        if not targets:
-            return 0
+        circle_id = str(manifest["circle_id"])
+        queued = 0
         try:
-            return int(node.queue_relay_push(
-                str(manifest["circle_id"]), manifest, targets))
+            if old is not None and old != new:
+                queued += int(node.queue_relay_push(circle_id, manifest, [old]))
+            if new is not None:
+                queued += int(node.queue_relay_push(
+                    circle_id, manifest, [new],
+                    enrolment_code=self._relay_code_for(circle_id, new)))
         except Exception as exc:
             self.bus.publish("relay.push_queue_failed",
-                             circle_id=str(manifest.get("circle_id") or ""),
+                             circle_id=circle_id,
                              reason=str(exc)[:160])
             return 0
+        return queued
 
     def _notify_relays(self) -> None:
         node = self.node
@@ -1177,18 +1308,41 @@ class CircleService:
                 pass
 
     def set_relay(self, circle_id: str,
-                  relay: dict[str, Any] | None) -> dict[str, Any]:
+                  relay: dict[str, Any] | None,
+                  *, enrolment_code: str | None = None) -> dict[str, Any]:
         """Owner: set or remove the circle relay (address + certificate pin).
 
         A new manifest version is signed and published to the relay spool;
         members receive it on the control plane and start (or stop) their
         registration. Removing the relay is the same operation with ``None``.
+
+        ``enrolment_code`` is an operator's one-time code for a relay that
+        supports bootstrap. It is kept on this computer only and sent in the
+        relay's ``register`` frame; the first signed manifest follows in a
+        ``bootstrap_manifest`` frame. It is never written into the manifest or
+        an invitation. Relays that do not know the field ignore it and keep
+        the old manual bootstrap working.
         """
         manifest = self._manifest(circle_id)
         self._require_owner(manifest)
         validate_manifest(manifest, now=int(time.time()))
         clean = normalise_relay(relay)
-        if clean == normalise_relay(manifest.get("relay")):
+        code = normalise_enrolment_code(enrolment_code)
+        current = normalise_relay(manifest.get("relay"))
+        if clean is None:
+            self._clear_enrolment(circle_id)
+        elif code:
+            self._set_enrolment(circle_id, code)
+        if clean == current:
+            # Same endpoint: only a new code can need work. Signing a fresh
+            # version guarantees a push even if the relay already acked the
+            # current one; the code travels with that version and is cleared
+            # on the ack.
+            if clean is not None and code:
+                members = [dict(m) for m in manifest["members"]]
+                updated = self._next_manifest(manifest, members)
+                self._store_manifest(updated)
+                return updated
             return manifest
         members = [dict(m) for m in manifest["members"]]
         updated = self._next_manifest(manifest, members, relay=clean)
@@ -1200,6 +1354,135 @@ class CircleService:
                          version=int(updated["version"]),
                          relay=dict(clean) if clean else None)
         return updated
+
+    # -- enrolment code (owner-local, never signed) -------------------------
+    def _set_enrolment(self, circle_id: str, code: str) -> None:
+        with self._lock:
+            self._enrolment[circle_id] = code
+            self.store.save_enrolment(self._enrolment)
+
+    def _clear_enrolment(self, circle_id: str) -> None:
+        with self._lock:
+            if self._enrolment.pop(circle_id, None) is not None:
+                self.store.save_enrolment(self._enrolment)
+
+    def relay_enrolment_present(self, circle_id: str) -> bool:
+        with self._lock:
+            return bool(self._enrolment.get(circle_id))
+
+    def _relay_code_for(self, circle_id: str,
+                        relay: dict[str, Any] | None) -> str:
+        """The code only when ``relay`` is the circle's current signed relay."""
+        if not relay:
+            return ""
+        with self._lock:
+            manifest = self.manifests.get(circle_id) or {}
+        if normalise_relay(manifest.get("relay")) != normalise_relay(relay):
+            return ""
+        with self._lock:
+            return self._enrolment.get(circle_id, "")
+
+    def relay_push_acknowledged(self, circle_id: str,
+                                relay: dict[str, Any],
+                                version: int) -> None:
+        """The relay accepted a signed version: a one-time code is spent.
+
+        Only an ack from the circle's *current* relay counts. During a relay
+        change the old endpoint also receives the new version, and its ack
+        must not consume the code meant for the new endpoint.
+        """
+        with self._lock:
+            manifest = self.manifests.get(circle_id) or {}
+        try:
+            same = normalise_relay(relay) == normalise_relay(
+                manifest.get("relay"))
+        except CircleError:
+            same = False
+        if same and int(manifest.get("version") or 0) <= int(version):
+            self._clear_enrolment(circle_id)
+
+    def relay_push_refused(self, circle_id: str, relay: dict[str, Any],
+                           code: str) -> None:
+        """A refused code is not retried with the next version."""
+        if str(code) in ("bad_enrolment_code", "code_unusable",
+                         "not_bootstrap"):
+            with self._lock:
+                manifest = self.manifests.get(circle_id) or {}
+            try:
+                same = normalise_relay(relay) == normalise_relay(
+                    manifest.get("relay"))
+            except CircleError:
+                same = False
+            if same:
+                self._clear_enrolment(circle_id)
+
+    def test_relay(self, circle_id: str, relay: Any,
+                   *, enrolment_code: Any = None) -> dict[str, Any]:
+        """Owner: validate and test a relay without saving or changing it.
+
+        The probe checks the pinned outer TLS and the signed registration.
+        With an enrolment code the relay answers ``bootstrap_required``; that
+        is reported as *needs bootstrap* and the code is not consumed until
+        the owner saves and the first signed manifest is installed.
+        """
+        import asyncio
+        from .relay_client import probe_relay
+
+        manifest = self._manifest(circle_id)
+        self._require_owner(manifest)
+        validate_manifest(manifest, now=int(time.time()))
+        clean = normalise_relay(relay)
+        if clean is None:
+            raise CircleError(E_CIRCLE_RELAY, "a relay address is required")
+        code = normalise_enrolment_code(enrolment_code)
+        result = asyncio.run(probe_relay(
+            clean, circle_id, self.node_id, self.identity_manager.sign,
+            timeout=float(self.config.get("circle.relay_timeout_s") or 8.0),
+            enrolment_code=code))
+        result["relay"] = clean
+        result["enrolment_supplied"] = bool(code)
+        return result
+
+    def probe(self, circle_id: str) -> dict[str, Any]:
+        """Member: a content-free test message to the circle owner.
+
+        It uses the same signed control plane, admission and relay fallback as
+        a task, but carries no prompt or answer. The result tells the first-run
+        guide whether the owner is really reachable.
+        """
+        try:
+            manifest = self._manifest(circle_id)
+        except CircleError:
+            with self._lock:
+                pending = self.outgoing.get(circle_id)
+            if pending is None:
+                raise
+            return {"circle_id": circle_id,
+                    "owner": str(pending.get("owner") or ""),
+                    "owner_short": str(pending.get("owner") or "")[:12],
+                    "manifest_version": 0, "ok": False, "self": False,
+                    "transport": "unreachable", "rtt_ms": None,
+                    "reason": "not_in_current_manifest",
+                    "detail": "the owner has not approved this join yet"}
+        validate_manifest(manifest, now=int(time.time()))
+        if not self._is_member(manifest, self.node_id):
+            raise CircleError(E_CIRCLE_NOT_MEMBER,
+                              "only a member of the circle can test it")
+        owner = str(manifest["owner"])
+        base = {"circle_id": circle_id, "owner": owner,
+                "owner_short": owner[:12],
+                "manifest_version": int(manifest["version"])}
+        if owner == self.node_id:
+            return {**base, "ok": True, "self": True, "transport": "self",
+                    "rtt_ms": None, "reason": "", "detail": ""}
+        node = self.node
+        if node is None:
+            return {**base, "ok": False, "self": False,
+                    "transport": "unreachable", "rtt_ms": None,
+                    "reason": "member_offline",
+                    "detail": "the P2P service is not running"}
+        result = node.probe_peer(owner, circle_id, timeout=20.0)
+        return {**base, **result}
 
     def renew(self, circle_id: str) -> dict[str, Any]:
         """Owner: sign a fresh version with the same members and relay.
@@ -1362,6 +1645,8 @@ class CircleService:
         if mtype == "circle_leave":
             await self._on_leave(node_id, message)
             return None
+        if mtype == "circle_probe":
+            return self._on_probe(node_id, message)
         if mtype in ("credit_receipt", "credit_spend", "credit_spent"):
             if self.credits is not None:
                 return await self.credits.handle_control(node_id, message)
@@ -1486,6 +1771,27 @@ class CircleService:
                 "circle_name": manifest.get("name", ""),
                 "detail": "waiting for the owner's approval"}
 
+    def _on_probe(self, node_id: str,
+                  message: dict[str, Any]) -> dict[str, Any]:
+        """Owner answers a member's content-free reachability probe."""
+        circle_id = str(message.get("circle_id") or "")
+        manifest = self._manifest(circle_id)
+        validate_manifest(manifest, now=int(time.time()))
+        if manifest.get("owner") != self.node_id:
+            raise CircleError(E_CIRCLE_PROBE,
+                              "only the circle owner answers a probe")
+        if not self._is_member(manifest, node_id):
+            raise CircleError(E_CIRCLE_NOT_MEMBER,
+                              "the requester is not a member of this circle")
+        nonce = str(message.get("nonce") or "")
+        if not nonce or len(nonce) > 96 or any(
+                ord(ch) < 33 or ord(ch) > 126 for ch in nonce):
+            raise CircleError(E_CIRCLE_PROBE, "invalid probe nonce")
+        return {"v": WIRE_VERSION, "type": "circle_probe_ack",
+                "circle_id": circle_id, "nonce": nonce,
+                "version": int(manifest["version"]),
+                "at": int(time.time())}
+
     def _on_join_ack(self, node_id: str, message: dict[str, Any]) -> None:
         circle_id = str(message.get("circle_id") or "")
         status = str(message.get("status") or "pending")
@@ -1517,6 +1823,8 @@ class CircleService:
                 self.store.delete_manifest(circle_id)
                 self._settings.pop(circle_id, None)
                 self.store.save_settings({"passages": dict(self._settings)})
+                self._clear_enrolment(circle_id)
+                self._departed.pop(circle_id, None)
             self.bus.publish("circle.dissolved", circle_id=circle_id)
             return
         if manifest["owner"] != self.node_id:
@@ -1669,6 +1977,8 @@ class CircleService:
                 self.store.save_outgoing(self.outgoing)
                 self._settings.pop(circle_id, None)
                 self.store.save_settings({"passages": dict(self._settings)})
+                self._clear_enrolment(circle_id)
+                self._departed.pop(circle_id, None)
                 for nonce, record in list(self.invitations.items()):
                     if record.get("circle_id") == circle_id:
                         self.invitations.pop(nonce, None)
@@ -1692,6 +2002,8 @@ class CircleService:
             self.store.save_outgoing(self.outgoing)
             self._settings.pop(circle_id, None)
             self.store.save_settings({"passages": dict(self._settings)})
+            self._clear_enrolment(circle_id)
+            self._departed.pop(circle_id, None)
             self.joins.pop(circle_id, None)
         self.bus.publish("circle.left", circle_id=circle_id)
         return {"left": circle_id}
@@ -1730,6 +2042,8 @@ class CircleService:
                 "members": [dict(m) for m in manifest["members"]],
                 "circle_passages": self.circle_passages(manifest["circle_id"]),
                 "relay": normalise_relay(manifest.get("relay")),
+                "relay_enrolment": self.relay_enrolment_present(
+                    manifest["circle_id"]),
                 "relay_status": (
                     self.node.relay_status(manifest["circle_id"])
                     if self.node is not None
@@ -1760,3 +2074,28 @@ class CircleService:
         return {"admission_mode": self.mode(),
                 "circles": len(active),
                 "notice_pending": bool(self.config.get("circle.notice_pending"))}
+
+    def connectivity_payload(self) -> dict[str, Any]:
+        """How each circle member is reached now, metadata only (0.9.0)."""
+        from .connectivity import build_payload
+
+        listed = self.list_payload()["circles"]
+        node = self.node
+        peers: dict[str, Any] = dict(getattr(node, "peers", {}) or {})
+        relay_states: dict[str, dict[str, Any]] = {}
+        if node is not None and hasattr(node, "relay_status"):
+            for circle in listed:
+                circle_id = str(circle["circle_id"])
+                try:
+                    relay_states[circle_id] = dict(
+                        node.relay_status(circle_id) or {})
+                except Exception:
+                    relay_states[circle_id] = {}
+        with self._lock:
+            departed = {cid: {nid: dict(record) for nid, record in bucket.items()}
+                        for cid, bucket in self._departed.items()}
+        return build_payload(node_id=self.node_id,
+                             node_name=self.display_name(),
+                             circles=listed, peers=peers,
+                             relay_states=relay_states, departed=departed,
+                             now=time.time())

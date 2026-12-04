@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import asyncio
 import collections
+import secrets
 import threading
 import time
 from dataclasses import dataclass, field
@@ -68,6 +69,9 @@ class Peer:
     source: str = "manual"            # mdns | manual | inbound
     first_seen: float = field(default_factory=time.time)
     last_seen: float = field(default_factory=time.time)
+    # Last completed channel-bound handshake (not just the last packet). The
+    # connectivity panel shows it even after the session drops.
+    handshake_at: float | None = None
     rtt_ms: float | None = None       # measured by ping/pong
     session: PeerSession | None = None
     adv_seq: int = 0
@@ -110,6 +114,7 @@ class Peer:
             "rtt_ms": self.rtt_ms,
             "first_seen": self.first_seen,
             "last_seen": self.last_seen,
+            "last_handshake_at": self.handshake_at,
             "tasks_inflight": self.tasks_inflight,
             "transport": self.transport,
             "relay": dict(self.relay) if self.relay else None,
@@ -130,6 +135,9 @@ class NodeManager:
         self.peers: dict[str, Peer] = {}
         self._pending: dict[str, asyncio.Future] = {}
         self._pending_lock = threading.Lock()
+        # One-shot control replies (currently the circle probe ack), keyed by
+        # the caller's nonce. A missing ack never blocks the P2P loop.
+        self._control_waiters: dict[str, asyncio.Future] = {}
         self._loop: asyncio.AbstractEventLoop | None = None
         self._thread: threading.Thread | None = None
         self._tasks: set[asyncio.Task] = set()
@@ -514,6 +522,7 @@ class NodeManager:
         peer.authenticated = True
         peer.admitted = admitted
         peer.last_seen = time.time()
+        peer.handshake_at = session.connected_at or time.time()
         peer.session = session
         # D-016: a relayed session is admitted by exactly the same manifest
         # gate as a direct one; only its transport hop is recorded here.
@@ -611,6 +620,10 @@ class NodeManager:
             peer.advertisement = normalise_advertisement(adv)
             self.bus.publish("node.updated", node_id=node_id,
                              short_id=node_id[:12], worker=peer.is_worker)
+        elif mtype == "circle_probe_ack":
+            # 0.9.0: a content-free reachability ack for the caller's probe.
+            # The probe frame itself travels as a normal control message.
+            self._resolve_control_waiter(message)
         elif mtype in CONTROL_TYPES:
             # D-021: circle control rides on the same TLS session; older
             # nodes ignore an unknown type (SPEC §3).
@@ -1243,7 +1256,8 @@ class NodeManager:
             return state
 
     def queue_relay_push(self, circle_id: str, manifest: dict[str, Any],
-                         relays: list[dict[str, Any]] | None = None) -> int:
+                         relays: list[dict[str, Any]] | None = None,
+                         *, enrolment_code: str = "") -> int:
         """Queue the newest signed manifest for one or more relay targets.
 
         Owner-only by construction: a node that is not the manifest's owner
@@ -1251,6 +1265,10 @@ class NodeManager:
         ``relays`` lets a relay change push the same new version to the old
         relay first, then the new one. Only the newest version per target is
         kept; a newer version replaces an older pending one.
+
+        ``enrolment_code`` is an operator's one-time code for a relay that
+        bootstraps circles. It is kept in memory only and sent as an optional
+        field of the normal push; a relay that predates the field ignores it.
         """
         if self.circles is None:
             return 0
@@ -1286,6 +1304,9 @@ class NodeManager:
                     "relay": dict(relay),
                     "manifest": manifest,
                     "version": version,
+                    "enrolment_code": str(
+                        enrolment_code
+                        or (current or {}).get("enrolment_code") or ""),
                     "queued_at": time.time(),
                 }
                 state.update(status="queued", pending_version=version,
@@ -1384,13 +1405,21 @@ class NodeManager:
                              updated_at=time.time())
             address = RelayAddress(str(relay["host"]), int(relay["port"]),
                                    str(relay["tls_cert_sha256"]))
+            code = str(item.get("enrolment_code") or "")
             client = RelayClient(
                 address, circle_id, self.node_id, self.identity_manager.sign,
-                timeout=max(3.0, self._relay_timeout_s()))
+                timeout=max(3.0, self._relay_timeout_s()),
+                enrolment_code=code,
+                bootstrap_manifest=manifest if code else None)
             self._relay_clients.add(client)
             try:
                 await client.connect()
-                ack = await client.push_manifest(manifest)
+                if client.bootstrap_ack is not None:
+                    # The first signed manifest was installed by the one-time
+                    # code; there is nothing left to push on this stream.
+                    ack = dict(client.bootstrap_ack)
+                else:
+                    ack = await client.push_manifest(manifest)
             except RelayRefused as exc:
                 code = exc.code
                 with self._relay_push_lock:
@@ -1402,8 +1431,13 @@ class NodeManager:
                                  host=address.host, port=address.port,
                                  code=code, reason=exc.message,
                                  version=version)
+                if self.circles is not None:
+                    try:
+                        self.circles.relay_push_refused(circle_id, relay, code)
+                    except Exception:
+                        pass
                 if code in ("unknown_circle", "rate_limited", "persist_failed",
-                            "not_a_member"):
+                            "not_a_member", "code_rate_limited"):
                     await self._relay_push_pause(
                         self._relay_push_refusal_retry(), key, version)
                     continue
@@ -1443,6 +1477,14 @@ class NodeManager:
                 if current is not None and int(
                         current.get("version") or 0) <= ack_version:
                     self._relay_push_queue.pop(key, None)
+            # A one-time operator code is spent once the relay accepted the
+            # signed version; it must not be kept for another push.
+            if self.circles is not None:
+                try:
+                    self.circles.relay_push_acknowledged(
+                        circle_id, relay, ack_version)
+                except Exception:
+                    pass
             self.bus.publish("relay.push_ack", circle_id=circle_id,
                              host=address.host, port=address.port,
                              version=ack_version,
@@ -1628,6 +1670,89 @@ class NodeManager:
                                    timeout=10))
         except Exception:
             return False
+
+    # -- content-free reachability probe (0.9.0) ---------------------------
+    def _probe_failure(self, circle_id: str, node_id: str,
+                       detail: str = "") -> dict[str, Any]:
+        from .connectivity import reason_for
+
+        manifest = {}
+        peer = self.peers.get(node_id)
+        if self.circles is not None:
+            manifest = self.circles.manifests.get(circle_id) or {}
+        try:
+            state = self.relay_status(circle_id) if circle_id else {}
+        except Exception:
+            state = {}
+        reason = (reason_for(peer, manifest, state) if manifest
+                  else "not_in_current_manifest")
+        return {"ok": False, "transport": "unreachable", "rtt_ms": None,
+                "reason": reason, "detail": detail}
+
+    async def probe_peer_async(self, node_id: str, circle_id: str, *,
+                               timeout: float = 20.0) -> dict[str, Any]:
+        """Send one signed ``circle_probe`` and wait for the owner's ack.
+
+        It runs on the normal control plane and through the normal admission
+        and relay fallback, but carries only a random nonce: no prompt, no
+        answer, no circle content beyond the id both nodes already share.
+        """
+        peer = self.peers.get(node_id)
+        if peer is None or not peer.connected:
+            peer = await self.ensure_peer(node_id)
+        if peer is None or not peer.connected:
+            return self._probe_failure(circle_id, node_id,
+                                       "the owner is not reachable directly "
+                                       "or through the circle relay")
+        if not peer.admitted:
+            return self._probe_failure(circle_id, node_id,
+                                       "the owner is connected only for a "
+                                       "bootstrap, not as an admitted member")
+        nonce = secrets.token_urlsafe(16)
+        loop = asyncio.get_running_loop()
+        future: asyncio.Future = loop.create_future()
+        self._control_waiters[nonce] = future
+        started = loop.time()
+        try:
+            sent = await self.send_control_async(node_id, {
+                "v": WIRE_VERSION, "type": "circle_probe",
+                "circle_id": circle_id, "nonce": nonce})
+            if not sent:
+                return self._probe_failure(circle_id, node_id,
+                                           "the control message could not be sent")
+            reply = await asyncio.wait_for(future, timeout=max(1.0, timeout))
+        except asyncio.TimeoutError:
+            return self._probe_failure(circle_id, node_id,
+                                       "the owner did not answer the probe")
+        except Exception as exc:
+            return self._probe_failure(circle_id, node_id, str(exc)[:160])
+        finally:
+            self._control_waiters.pop(nonce, None)
+        rtt = round((loop.time() - started) * 1000, 1)
+        peer.rtt_ms = rtt
+        version = reply.get("version")
+        return {"ok": True, "transport": peer.transport,
+                "rtt_ms": rtt, "reason": "", "detail": "",
+                "owner_manifest_version": (int(version)
+                                           if isinstance(version, int) else None)}
+
+    def probe_peer(self, node_id: str, circle_id: str, *,
+                   timeout: float = 20.0) -> dict[str, Any]:
+        """Synchronous probe for the API/UI (runs on the P2P loop)."""
+        try:
+            return dict(self._call(
+                self.probe_peer_async(node_id, circle_id, timeout=timeout),
+                timeout=timeout + 10.0) or {})
+        except Exception as exc:
+            return self._probe_failure(circle_id, node_id, str(exc)[:160])
+
+    def _resolve_control_waiter(self, message: dict[str, Any]) -> None:
+        nonce = str(message.get("nonce") or "")
+        if not nonce:
+            return
+        future = self._control_waiters.get(nonce)
+        if future is not None and not future.done():
+            future.set_result(dict(message))
 
     async def drop_peer_async(self, node_id: str, reason: str = "") -> None:
         peer = self.peers.get(node_id)
