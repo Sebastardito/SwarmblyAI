@@ -157,6 +157,16 @@ abusive.
 
 ---
 
+### 8. A small host with two interfaces (Raspberry Pi, home router)
+
+`relay/deploy/setup-host.sh` installs the relay as a systemd service on Debian or Raspberry Pi OS without Docker. The relay port answers only on the public interface (`PUBLIC_IF`, ethernet by default): an nftables table drops it on every other interface, and policy routing sends the replies out of the public interface even when the host's preferred default route is another interface (for example Wi-Fi kept for administration; with NetworkManager the script gives the public interface a higher route metric). Forward one TCP port on the router to the public interface's address and reserve that address in DHCP.
+
+```bash
+git clone --depth 1 -b edge https://github.com/Sebastardito/SwarmblyAI
+cd SwarmblyAI
+sudo PUBLIC_IF=eth0 RELAY_HOST=<public address or DNS name> ./relay/deploy/setup-host.sh
+```
+
 ## Español
 
 Esta es la guía del operador para el relay que el proyecto aloja para varios
@@ -310,3 +320,7 @@ una fuente abusa, agréguela en el proveedor.
 4. Revoque un miembro de prueba en la App y confirme que su registro y un
    empalme abierto se cierran de inmediato.
 5. Anote el pin y los comandos `issue-code`/`revoke` en el runbook.
+
+### 8. Un equipo pequeño con dos interfaces (Raspberry Pi, router doméstico)
+
+`relay/deploy/setup-host.sh` instala el relé como servicio de systemd en Debian o Raspberry Pi OS, sin Docker. El puerto del relé responde solo por la interfaz pública (`PUBLIC_IF`, ethernet por defecto): una tabla de nftables lo bloquea en cualquier otra interfaz, y el enrutamiento por origen saca las respuestas por la interfaz pública aunque la ruta preferida del equipo sea otra (por ejemplo el Wi-Fi reservado para administración; con NetworkManager el script le da a la interfaz pública una métrica mayor). En el router se reenvía un puerto TCP a la dirección de la interfaz pública, y esa dirección se reserva en el DHCP.
