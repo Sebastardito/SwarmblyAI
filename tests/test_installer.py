@@ -183,3 +183,32 @@ def test_the_sandbox_step_can_be_skipped_by_flag(tmp_path, monkeypatch):
     monkeypatch.setattr(install, "available_memory_gb", lambda: 16.0)
     install.step_sandbox_prepare(ctx)
     assert ctx.ui.results == [("skipped", "sandbox_skip")]
+
+
+def test_a_failure_shows_pip_error_lines_not_build_warnings():
+    stderr = (
+        "  BuildBackendWarning: License classifiers are deprecated.\n"
+        "        License :: OSI Approved :: GNU Affero General Public License v3 or later (AGPLv3+)\n"
+        "        See https://packaging.python.org/en/latest/guides/writing-pyproject-toml/#license\n"
+        "error: uninstall-no-record-file\n\n"
+        "× Cannot uninstall example-pkg None\n"
+        "╰─> The package's contents are unknown: no RECORD file was found for example-pkg.\n\n"
+        "hint: You might be able to recover from this via: pip install --ignore-installed\n"
+    )
+    msg = install.failure_summary(stderr)
+    assert msg.startswith("error: uninstall-no-record-file")
+    assert "no RECORD file" in msg and "License" not in msg
+    assert install.failure_summary("plain failure\nlast line") == "plain failure\nlast line"
+
+
+def test_swarmbly_metadata_without_record_is_removed(tmp_path):
+    site = tmp_path / "lib" / "python3.11" / "site-packages"
+    broken = site / "swarmbly_lce-0.2.0.dev0.dist-info"
+    good = site / "swarmbly_lce-0.2.1.dist-info"
+    other = site / "otherpkg-1.0.dist-info"
+    for d in (broken, good, other):
+        d.mkdir(parents=True)
+    (broken / "RECORD 2").write_text("x")
+    (good / "RECORD").write_text("x")
+    assert install.remove_broken_swarmbly_metadata(tmp_path) == [broken.name]
+    assert not broken.exists() and good.exists() and other.exists()

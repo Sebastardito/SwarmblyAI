@@ -327,8 +327,24 @@ def run(ui: UI, cmd: list[str], timeout: int = 1800, check: bool = True,
         return None
     ui.log(proc.stdout[-4000:] + proc.stderr[-4000:])
     if check and proc.returncode != 0:
-        raise RuntimeError((proc.stderr or proc.stdout).strip()[-600:])
+        raise RuntimeError(failure_summary(proc.stderr or proc.stdout))
     return proc
+
+
+_ERROR_LINE = re.compile(r"^\s*(error\b|ERROR\b|fatal\b|×|╰─>|hint:)")
+
+
+def failure_summary(text: str, limit: int = 600) -> str:
+    """The lines that say why a command failed, not its last warnings.
+
+    Build back ends print long deprecation warnings; pip's own ``error:``,
+    ``×``, ``╰─>`` and ``hint:`` lines are what the user needs to see first.
+    Without such lines the end of the output is kept, as before."""
+    lines = [ln.strip() for ln in (text or "").splitlines() if ln.strip()]
+    picked = [ln for ln in lines if _ERROR_LINE.match(ln)]
+    if picked:
+        return " ".join(picked)[:limit]
+    return "\n".join(lines)[-limit:]
 
 
 # ---------------------------------------------------------------------------- facts
@@ -553,6 +569,24 @@ def _app_optional_dependencies(extra: str) -> list[str]:
         return []
 
 
+def remove_broken_swarmbly_metadata(venv: Path) -> list[str]:
+    """Delete Swarmbly ``*.dist-info`` folders that have no RECORD file.
+
+    pip cannot uninstall a package whose RECORD is missing (for example after
+    a synced folder renamed it to ``RECORD 2``), so a reinstall stops with
+    ``uninstall-no-record-file``.  Only Swarmbly's own metadata is touched; the
+    package is reinstalled from this folder right after."""
+    removed: list[str] = []
+    for site in list(venv.glob("lib/python*/site-packages")) + [venv / "Lib" / "site-packages"]:
+        if not site.is_dir():
+            continue
+        for info in sorted(site.glob("swarmbly*.dist-info")):
+            if info.is_dir() and not (info / "RECORD").exists():
+                shutil.rmtree(info, ignore_errors=True)
+                removed.append(info.name)
+    return removed
+
+
 def step_modules(ctx: Ctx) -> None:
     ui = ctx.ui
     if ui.interactive and ctx.args.mode == "custom" and not ctx.dev:
@@ -562,6 +596,9 @@ def step_modules(ctx: Ctx) -> None:
     missing = [n for n in COMPONENTS if not (ROOT / n / "pyproject.toml").exists()]
     if missing:
         raise RuntimeError(f"missing component folders: {missing}")
+    if not ui.dry:
+        for broken in remove_broken_swarmbly_metadata(ctx.venv):
+            ui.log(f"removed package metadata without a RECORD file: {broken}")
     # Core and LCE from their folders; the app without its git pins, so pip does
     # not fetch another copy of Core or LCE; then the app's other dependencies.
     run(ui, pip + edit + [str(ROOT / "SwarmblyCore")] + edit + [str(ROOT / "SwarmblyLCE")])
