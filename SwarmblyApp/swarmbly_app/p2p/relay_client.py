@@ -9,7 +9,11 @@ runtime. The wire is unchanged:
 
 * outer TLS 1.3 to the relay, certificate pinned by SHA-256 **before** any
   frame is sent;
-* ``register`` → signed 32-byte challenge → ``register_proof``;
+* ``register`` → signed 32-byte challenge → ``register_proof``. Version 2
+  adds an optional one-time operator ``enrolment_code`` to ``register``; a
+  relay that predates it ignores the extra field;
+* owner only: when the relay answers ``bootstrap_required``, the first signed
+  manifest goes in ``bootstrap_manifest`` → ``bootstrap_ack``;
 * ``pair`` / ``pair_incoming`` / ``pair_accept`` / ``paired``;
 * after ``paired`` the connection is raw bytes and the nodes run their normal
   TLS 1.3 + channel-bound handshake through the splice;
@@ -42,7 +46,7 @@ from typing import Any, Callable
 
 log = logging.getLogger("swarmbly.p2p.relay")
 
-PROTOCOL_VERSION = 1
+PROTOCOL_VERSION = 2
 MAX_FRAME_BYTES = 64 * 1024
 REGISTER_DOMAIN = b"swarmbly-relay-register-v1\n"
 
@@ -212,7 +216,9 @@ class RelayClient:
     def __init__(self, address: RelayAddress, circle_id: str, node_id: str,
                  sign: Callable[[bytes], bytes], *, timeout: float = 10.0,
                  pair_timeout: float = 60.0,
-                 logger: logging.Logger | None = None) -> None:
+                 logger: logging.Logger | None = None,
+                 enrolment_code: str = "",
+                 bootstrap_manifest: dict[str, Any] | None = None) -> None:
         self.address = address
         self.circle_id = circle_id
         self.node_id = node_id
@@ -224,8 +230,18 @@ class RelayClient:
         self.writer: asyncio.StreamWriter | None = None
         self.registered = False
         self._in_splice = False
+        # Operator bootstrap: the one-time code travels in ``register`` (the
+        # relay accepts it only for a circle it does not serve yet) and the
+        # first signed manifest follows in ``bootstrap_manifest``. Both are
+        # optional; a relay that predates them ignores the extra register
+        # field and keeps the old manual-bootstrap behaviour.
+        self.enrolment_code = str(enrolment_code or "")
+        self.bootstrap_document = bootstrap_manifest
+        self.bootstrap_ack: dict[str, Any] | None = None
+        self.bootstrap_required = False
 
-    async def connect(self) -> "RelayClient":
+    async def connect(self, *, enrolment_code: str | None = None,
+                      manifest: dict[str, Any] | None = None) -> "RelayClient":
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
         context.minimum_version = ssl.TLSVersion.TLSv1_3
         context.check_hostname = False
@@ -242,6 +258,10 @@ class RelayClient:
             raise RelayError(
                 "relay_certificate_mismatch",
                 "the relay certificate does not match the pinned SHA-256")
+        if enrolment_code is not None:
+            self.enrolment_code = str(enrolment_code)
+        if manifest is not None:
+            self.bootstrap_document = manifest
         return await self.register()
 
     async def register(self) -> "RelayClient":
@@ -249,9 +269,12 @@ class RelayClient:
             return self
         if self.reader is None or self.writer is None:
             raise RelayError("not_connected", "connect() first")
-        await self._send({"type": "register", "v": PROTOCOL_VERSION,
-                          "circle_id": self.circle_id,
-                          "node_id": self.node_id})
+        frame: dict[str, Any] = {"type": "register", "v": PROTOCOL_VERSION,
+                                 "circle_id": self.circle_id,
+                                 "node_id": self.node_id}
+        if self.enrolment_code:
+            frame["enrolment_code"] = self.enrolment_code
+        await self._send(frame)
         challenge = await self._receive(self.timeout)
         self._raise_on_error(challenge)
         if challenge.get("type") != "challenge":
@@ -278,9 +301,37 @@ class RelayClient:
             raise RelayError("protocol_error",
                              "relay echoed a different identity")
         self.registered = True
+        self.bootstrap_required = bool(reply.get("bootstrap_required"))
         self.log.info("registered circle=%s node=%s",
                       self.circle_id[:12], self.node_id[:12])
+        if self.bootstrap_required and self.bootstrap_document is not None:
+            self.bootstrap_ack = await self.bootstrap(self.bootstrap_document)
         return self
+
+    async def bootstrap(self, manifest: dict[str, Any]) -> dict[str, Any]:
+        """Install the first signed manifest of a circle (code holders only).
+
+        The registration must have presented the enrolment code; the relay
+        consumes the code only when this signed document verifies and is
+        written. A relay that predates the message removes the connection
+        with ``unknown_message``; the caller then keeps the code and retries
+        or falls back to the operator's manual first file.
+        """
+        if not self.registered or self._in_splice:
+            raise RelayError("not_registered",
+                             "connect() first, once per stream")
+        await self._send({"type": "bootstrap_manifest",
+                          "v": PROTOCOL_VERSION, "manifest": manifest})
+        reply = await self._receive(self.timeout)
+        if reply.get("type") == "bootstrap_refused":
+            raise RelayRefused(str(reply.get("code") or "refused"),
+                               str(reply.get("message") or ""))
+        self._raise_on_error(reply)
+        if reply.get("type") != "bootstrap_ack":
+            raise RelayError("protocol_error", "expected bootstrap_ack")
+        self.log.info("bootstrapped circle=%s version=%s",
+                      self.circle_id[:12], reply.get("version"))
+        return reply
 
     async def push_manifest(self, manifest: dict[str, Any]) -> dict[str, Any]:
         """Push a complete signed manifest version to the relay (owner only).
@@ -290,6 +341,9 @@ class RelayClient:
         it and answers ``manifest_ack``. A refusal raises
         :class:`RelayRefused` with the relay's stable code, and the connection
         stays registered for a corrected push.
+
+        The one-time enrolment code is not part of this frame: it travels in
+        ``register`` and the first document goes through :meth:`bootstrap`.
         """
         if not self.registered or self._in_splice:
             raise RelayError("not_registered",
@@ -583,6 +637,85 @@ class TLSWriter:
         if name == "ssl_object":
             return self._tls._ssl
         return default
+
+
+# ---------------------------------------------------------------------------
+# Owner setup: test a relay before saving it
+# ---------------------------------------------------------------------------
+
+async def probe_relay(relay: dict[str, Any], circle_id: str, node_id: str,
+                      sign: Callable[[bytes], bytes], *,
+                      timeout: float = 8.0,
+                      enrolment_code: str = "") -> dict[str, Any]:
+    """Check a relay's TLS pin and registration without changing anything.
+
+    The result separates the questions an owner needs answered before saving:
+    *is this the pinned relay?* (outer TLS SHA-256), *does it already serve
+    this circle for this node?* (signed registration), and *did it accept the
+    one-time code?* (``bootstrap_pending``, when the relay asks for the first
+    signed manifest). The probe never sends that first manifest and never
+    consumes the code: saving does.
+    """
+    address = RelayAddress(str(relay.get("host") or ""),
+                           int(relay.get("port") or 0),
+                           str(relay.get("tls_cert_sha256") or ""))
+    code = str(enrolment_code or "").strip()
+    client = RelayClient(address, circle_id, node_id, sign,
+                         timeout=max(3.0, min(float(timeout), 30.0)),
+                         enrolment_code=code)
+    result: dict[str, Any] = {
+        "host": address.host, "port": address.port,
+        "ok": False, "tls_ok": False, "registered": False,
+        "needs_bootstrap": False, "bootstrap_pending": False,
+        "enrolment_accepted": False, "code": "", "detail": "",
+    }
+    try:
+        await client.connect()
+        pending = bool(client.bootstrap_required)
+        result.update(ok=True, tls_ok=True, registered=True,
+                      needs_bootstrap=pending,
+                      bootstrap_pending=pending,
+                      enrolment_accepted=bool(code) and pending,
+                      code="bootstrap_required" if pending else "",
+                      detail=("the code was accepted; the first signed "
+                              "manifest will be installed when you save"
+                              if pending else ""))
+        return result
+    except RelayRefused as exc:
+        code_value = exc.code
+        # The outer certificate matched; registration is what the relay
+        # refused. Before bootstrap, unknown_circle is the expected answer.
+        result.update(
+            ok=code_value in ("unknown_circle", "manifest_expired"),
+            tls_ok=True, registered=False, code=code_value,
+            detail=exc.message,
+            needs_bootstrap=code_value == "unknown_circle",
+            enrolment_accepted=False)
+        return result
+    except RelayError as exc:
+        code_value = exc.code
+        result.update(code=code_value, detail=exc.message,
+                      tls_ok=code_value != "relay_certificate_mismatch")
+        return result
+    except asyncio.TimeoutError:
+        result.update(code="relay_timeout",
+                      detail="the relay did not answer in time")
+        return result
+    except ssl.SSLError as exc:
+        result.update(code="relay_tls_error", detail=str(exc)[:160])
+        return result
+    except (ConnectionError, OSError) as exc:
+        result.update(code="relay_unreachable", detail=str(exc)[:160])
+        return result
+    except Exception as exc:  # never let a test dialog crash the API
+        result.update(code="relay_error",
+                      detail=f"{type(exc).__name__}: {str(exc)[:140]}")
+        return result
+    finally:
+        try:
+            await client.close()
+        except Exception:
+            pass
 
 
 # ---------------------------------------------------------------------------

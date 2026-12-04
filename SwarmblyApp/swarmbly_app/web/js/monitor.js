@@ -9,6 +9,7 @@ const Monitor = (() => {
   const els = {};
   let monitor = null;
   let circles = null;
+  let connectivity = null;
   let creditsData = null;
   let refreshTimer = null;
 
@@ -28,6 +29,7 @@ const Monitor = (() => {
     els.cache = h("div.table-wrap");
     els.contribution = h("div.readouts");
     els.circles = h("div");
+    els.connectivity = h("div#circle-connectivity");
     els.credits = h("div");
     UI.append(root,
       h("header.view-head", h("h1.view-title", t("monitor.title")), els.controls),
@@ -39,6 +41,8 @@ const Monitor = (() => {
       h("section.panel", h("h2", t("monitor.peers")), els.peers),
       h("section.panel", h("h2", t("circle.title")), h("p.muted", t("circle.lede")),
         els.circles),
+      h("section.panel", h("h2", t("circle.connectivityTitle")),
+        h("p.muted", t("circle.connectivityLede")), els.connectivity),
       h("section.panel", h("h2", t("credits.title")), h("p.muted", t("credits.lede")),
         els.credits),
       h("section.panel", h("h2", t("monitor.discovery")), h("p.muted", t("monitor.discoveryNote")), els.cache),
@@ -52,6 +56,8 @@ const Monitor = (() => {
   async function refresh() {
     try { monitor = await Api.get("/api/monitor"); } catch (_) { monitor = null; }
     try { circles = await Api.get("/api/circles"); } catch (_) { circles = null; }
+    try { connectivity = await Api.get("/api/circles/connectivity"); }
+    catch (_) { connectivity = null; }
     try { creditsData = await Api.get("/api/credits"); } catch (_) { creditsData = null; }
     render();
   }
@@ -88,6 +94,7 @@ const Monitor = (() => {
     renderCache(sw.discovered || []);
     renderContribution();
     renderCircles();
+    renderConnectivity();
     renderCredits();
   }
 
@@ -440,7 +447,7 @@ const Monitor = (() => {
             UI.shortId(item.circle_id))),
           h("td", h("code", { title: item.worker }, item.worker_short)),
           h("td", String(item.reports ?? 0)),
-          h("td", item.reason || "—"))))))
+          h("td", item.reason || "—")))))
       : h("p.empty", t("credits.noFlagged")));
   }
 
@@ -488,38 +495,186 @@ const Monitor = (() => {
         h("br"), h("span.muted", t("circle.relayPin").replace("{pin}",
           `${String(relay.tls_cert_sha256 || "").slice(0, 16)}…`))),
       h("p.muted", t("circle.relayPush") + ": " + pushText,
-        pushHint ? h("span.muted", ` — ${pushHint}`) : null),
+        pushHint ? h("span.muted", ` — ${pushHint}`) : null,
+        circle.relay_enrolment ? h("span.chip.warn", t("circle.relayCodeStored")) : null),
       h("p.muted.small", t("circle.relayPushSource")));
   }
 
-  async function relayDialog(circle) {
-    const relay = circle.relay || {};
+  async function relayDialog(circle, initial = null) {
+    const relay = initial?.relay
+      || (initial?.host ? initial : circle.relay)
+      || {};
+    const link = h("input", { type: "text", value: initial?.link || "",
+      placeholder: "relay://relay.example.org:8765#sha256=…&code=…",
+      spellcheck: "false", autocomplete: "off" });
     const host = h("input", { type: "text", value: relay.host || "",
-      placeholder: "relay.example.org" });
+      placeholder: "relay.example.org", spellcheck: "false" });
     const port = h("input", { type: "number", min: "1", max: "65535",
       value: String(relay.port || 8765) });
     const pin = h("input", { type: "text", value: relay.tls_cert_sha256 || "",
       placeholder: "64 hex characters", spellcheck: "false" });
-    const ok = await UI.modal(t(circle.relay ? "circle.relayChangeTitle"
-      : "circle.relaySetTitle"),
+    const code = h("input", { type: "text", value: initial?.enrolment_code || "",
+      placeholder: t("circle.relayCodePlaceholder"), spellcheck: "false",
+      autocomplete: "off" });
+    const payload = () => {
+      if (link.value.trim()) {
+        return { link: link.value.trim(),
+                 enrolment_code: code.value.trim() || undefined };
+      }
+      return { host: host.value.trim(), port: Number(port.value),
+               tls_cert_sha256: pin.value.trim(),
+               enrolment_code: code.value.trim() || undefined };
+    };
+    const action = await UI.modal(
+      t(circle.relay ? "circle.relayChangeTitle" : "circle.relaySetTitle"),
       h("div.form",
-        h("label.field", h("span", t("circle.relayHost")), host),
-        h("label.field", h("span", t("circle.relayPort")), port),
+        h("p.muted", t("circle.relayLinkHelp")),
+        h("label.field", h("span", t("circle.relayLink")), link),
+        h("div.relay-fields",
+          h("label.field", h("span", t("circle.relayHost")), host),
+          h("label.field", h("span", t("circle.relayPort")), port)),
         h("label.field", h("span", t("circle.relayPinLabel")), pin),
+        h("label.field", h("span", t("circle.relayCodeLabel")), code),
+        h("p.muted", t("circle.relayCodeHelp")),
         h("p.muted", t("circle.relayHelp"))),
       [{ label: t("common.cancel"), value: false, kind: "ghost" },
-       { label: t("common.save"), value: true, kind: "primary" }]);
-    if (!ok) return;
-    if (!host.value.trim() || !pin.value.trim()) {
+       { label: t("circle.relayTest"), value: "test", kind: "ghost" },
+       { label: t("circle.relayTestSave"), value: "save", kind: "primary" }]);
+    if (!action) return;
+    const body = payload();
+    if (!body.link && (!body.host || !body.tls_cert_sha256)) {
       UI.toast(t("circle.relayPinRequired"), "error");
-      return;
+      return relayDialog(circle, body);
     }
+    let result;
+    try {
+      result = await Api.post(
+        `/api/circles/${encodeURIComponent(circle.circle_id)}/relay/test`, body);
+    } catch (e) {
+      UI.toast(e.message, "error");
+      return relayDialog(circle, body);
+    }
+    const ok = !!result.ok;
+    const lines = [
+      h("p", { class: result.tls_ok ? "ok" : "error" },
+        t(result.tls_ok ? "circle.relayTlsOk" : "circle.relayTlsFail")),
+      h("p", { class: result.registered ? "ok" : "warn" },
+        result.registered ? t("circle.relayRegistered")
+          : result.needs_bootstrap ? t("circle.relayNeedsBootstrap")
+          : t("circle.relayNotRegistered")),
+    ];
+    if (result.code && !result.bootstrap_pending) {
+      lines.push(h("p.muted", `${t("circle.relayTestCode")}: ${result.code}`));
+    }
+    if (result.enrolment_accepted) {
+      lines.push(h("p.muted", t("circle.relayCodeAccepted")));
+    }
+    if (result.detail) lines.push(h("p.muted", result.detail));
+    if (body.enrolment_code || (initial?.enrolment_code)) {
+      lines.push(h("p.muted", t("circle.relayCodeNotShown")));
+    }
+    const decision = await UI.modal(t("circle.relayTestTitle"),
+      h("div.form", ...lines),
+      ok
+        ? [{ label: t("circle.relayBack"), value: "back", kind: "ghost" },
+           { label: t("circle.relaySave"), value: "save", kind: "primary" }]
+        : [{ label: t("circle.relayBack"), value: "back", kind: "ghost" },
+           { label: t("common.close"), value: false, kind: "primary" }]);
+    if (decision === "back") return relayDialog(circle, body);
+    if (decision !== "save" || !ok) return;
     try {
       await Api.post(`/api/circles/${encodeURIComponent(circle.circle_id)}/relay`,
-        { host: host.value.trim(), port: Number(port.value),
-          tls_cert_sha256: pin.value.trim() });
+        body);
+      UI.toast(t("circle.relaySaved"), "ok");
       await refresh();
     } catch (e) { UI.toast(e.message, "error"); }
+  }
+
+  function reachLabel(code) {
+    return t(`circle.reach.${code}`, code || "—");
+  }
+
+  function reasonLabel(code) {
+    if (!code) return "—";
+    return t(`circle.reason.${code}`, code);
+  }
+
+  function renderConnectivity() {
+    clear(els.connectivity);
+    const data = connectivity || {};
+    const summary = data.summary || {};
+    const selfCount = summary.by_reachability?.self || 0;
+    const remoteCount = Math.max(0, (summary.members ?? 0) - selfCount);
+    UI.append(els.connectivity,
+      readout(t("circle.connectivityReachable"),
+        `${summary.reachable ?? 0}/${remoteCount}`, "measured"),
+      readout(t("circle.connectivityUnreachable"),
+        summary.unreachable ?? 0, "measured"));
+    const items = data.circles || [];
+    if (!items.length) {
+      els.connectivity.appendChild(h("p.empty", t("circle.none")));
+      return;
+    }
+    for (const circle of items) {
+      const box = h("div.connectivity-item");
+      const amOwner = (circles?.circles || []).find(
+        (c) => c.circle_id === circle.circle_id)?.is_owner;
+      box.appendChild(h("div.circle-head", h("h3", circle.circle_name),
+        chip(t("circle.version").replace("{v}", circle.version))));
+      const rows = (circle.members || []).map((member) => h("tr",
+        h("td", member.name,
+          member.is_self ? h("span.chip", t("circle.you")) : null,
+          member.role === "owner" ? h("span.chip", t("circle.owner")) : null),
+        h("td", h("span.chip", {
+          class: ["direct_lan", "direct_address", "relay"].includes(
+            member.reachability) ? "ok" : member.is_self ? "" : "warn",
+          title: member.reachability }, reachLabel(member.reachability))),
+        h("td", member.last_handshake_at
+          ? UI.fmtAgo(member.last_handshake_at) : "—"),
+        h("td", member.rtt_ms == null ? "—" : UI.fmtMs(member.rtt_ms)),
+        h("td", member.reason
+          ? h("span", { class: "warn" }, reasonLabel(member.reason)) : "—")));
+      box.appendChild(h("table.data",
+        h("thead", h("tr", ["member", "reach", "handshake", "rtt", "reason"]
+          .map((k) => h("th", { scope: "col" }, t(`circle.col.${k}`))))),
+        h("tbody", rows)));
+      if ((circle.departed || []).length) {
+        box.appendChild(h("p.muted", t("circle.departed")));
+        const goneRows = circle.departed.map((member) => h("tr",
+          h("td", member.name),
+          h("td", h("span.chip", { class: "warn" },
+            reachLabel(member.reachability))),
+          h("td", member.last_handshake_at
+            ? UI.fmtAgo(member.last_handshake_at) : "—"),
+          h("td", "—"),
+          h("td", h("span.warn", reasonLabel(member.reason)))));
+        box.appendChild(h("table.data",
+          h("thead", h("tr", ["member", "reach", "handshake", "rtt", "reason"]
+            .map((k) => h("th", { scope: "col" }, t(`circle.col.${k}`))))),
+          h("tbody", goneRows)));
+      }
+      if (!amOwner) {
+        box.appendChild(h("div.form-actions",
+          button(t("circle.testOwner"), () => testOwner(circle), "ghost small")));
+      }
+      els.connectivity.appendChild(box);
+    }
+  }
+
+  async function testOwner(circle) {
+    try {
+      const result = await Api.post(
+        `/api/circles/${encodeURIComponent(circle.circle_id)}/probe`, {});
+      if (result.ok) {
+        UI.toast(t("circle.probeOk").replace("{ms}",
+          result.rtt_ms == null ? "—" : Math.round(result.rtt_ms)), "ok");
+      } else {
+        UI.toast(t("circle.probeFailed").replace("{why}",
+          reasonLabel(result.reason)), "error");
+      }
+      await refresh();
+      return result;
+    } catch (e) { UI.toast(e.message, "error"); return null; }
   }
 
   function pushRefusalHint(code) {
@@ -527,6 +682,9 @@ const Monitor = (() => {
     if (code === "rate_limited") return t("circle.relayPushRateLimited");
     if (code === "stale_version") return t("circle.relayPushStale");
     if (code === "not_owner") return t("circle.relayPushNotOwner");
+    if (code === "bad_enrolment_code") return t("circle.relayPushBadCode");
+    if (code === "enrolment_required") return t("circle.relayPushCodeRequired");
+    if (code === "code_rate_limited") return t("circle.relayPushCodeRateLimited");
     return t("circle.relayPushOther");
   }
 
@@ -587,6 +745,7 @@ const Monitor = (() => {
       [{ label: t("common.cancel"), value: false, kind: "ghost" },
        { label: t("circle.accept"), value: true, kind: "primary" }]);
     if (!ok || !code.value.trim()) return;
+    const wasEmpty = !((circles || {}).circles || []).length;
     try {
       const result = await Api.post("/api/circles/accept", {
         code: code.value.trim(), name: name.value.trim() || undefined,
@@ -594,6 +753,9 @@ const Monitor = (() => {
       UI.toast(result.status === "already_member" ? t("circle.member")
         : result.status === "sent" ? t("circle.accepted") : t("circle.pending"), "ok");
       await refresh();
+      if (wasEmpty && result.circle_id && typeof JoinGuide !== "undefined") {
+        JoinGuide.start(code.value.trim(), result.circle_id);
+      }
     } catch (e) { UI.toast(e.message, "error"); }
   }
 
@@ -613,12 +775,26 @@ const Monitor = (() => {
         alt: t("circle.qr"),
         src: "data:image/svg+xml;charset=utf-8," + encodeURIComponent(result.qr_svg),
       });
+      // 0.9.0: a link the volunteer can open directly; the App then shows
+      // the three-step first-run guide when it has no circle yet.
+      const link = h("input", { type: "text", readonly: true });
+      try {
+        link.value = `${location.origin}/#join=${encodeURIComponent(result.code)}`;
+      } catch (_) { link.value = result.code; }
+      const copyLink = button(t("circle.copyLink"), async () => {
+        try {
+          await navigator.clipboard.writeText(link.value);
+          UI.toast(t("circle.copiedLink"), "ok");
+        } catch (_) { link.select(); }
+      }, "ghost small");
       await UI.modal(t("circle.inviteTitle"),
         h("div.form",
           h("p.muted", t("circle.qr")),
           qr,
           h("label.field", h("span", t("circle.code")), code),
           copy,
+          h("label.field", h("span", t("circle.inviteLink")), link),
+          copyLink,
           h("p.muted", t("circle.expires").replace("{when}",
             new Date(result.expires_at * 1000).toLocaleString()))),
         [{ label: t("common.close"), value: true, kind: "primary" }]);

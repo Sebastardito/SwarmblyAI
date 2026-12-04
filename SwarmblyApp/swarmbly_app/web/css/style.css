@@ -559,3 +559,26 @@ pre.code-preview {
 /* Explicit low-memory override: a warning, not an error, and never the
    default action. */
 .sandbox-warning { margin: 0; color: var(--pollen); font-size: 12.5px; }
+
+/* 0.9.0: opt-in update notice and circle connectivity (metadata only) */
+.update-banner {
+  position: sticky; top: 0; z-index: 59;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 8px 16px;
+  background: color-mix(in srgb, var(--cell) 92%, var(--chlorophyll));
+  border-bottom: 1px solid var(--chlorophyll);
+  font-size: 13.5px;
+}
+.update-banner[hidden] { display: none; }
+.update-badge { font: 11px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--chlorophyll); }
+.update-banner .spacer { flex: 1 1 auto; }
+.relay-fields { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; }
+.connectivity-item { border-top: 1px solid var(--membrane); padding-top: 14px; margin-top: 16px; }
+.connectivity-item:first-of-type { border-top: 0; padding-top: 0; margin-top: 0; }
+.connectivity-item .chip.ok { color: var(--chlorophyll); }
+.connectivity-item .chip.warn, .warn { color: var(--pollen); }
+.ok { color: var(--chlorophyll); }
+@media (max-width: 760px) {
+  .relay-fields { grid-template-columns: 1fr; }
+  .update-banner { padding: 7px 12px; }
+}

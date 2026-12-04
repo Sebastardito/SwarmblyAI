@@ -112,6 +112,45 @@ class TestJoinAndAdmission:
         assert wait_for(lambda: all(
             p["admitted"] for p in owner.nodes.status()["peers"]))
 
+    def test_member_probes_the_owner_and_the_panel_lists_the_handshake(
+            self, nodes):
+        owner, newcomer, circle, invite = self._pair(nodes)
+        cid = circle["circle_id"]
+        newcomer.circles.accept_invitation(
+            invite["code"],
+            endpoints=[f"127.0.0.1:{newcomer.nodes.listen_port}"])
+        assert wait_for(lambda: owner.circles.list_payload()["circles"][0]
+                        ["pending_joins"])
+        owner.circles.approve(cid, newcomer.identity.node_id)
+        assert wait_for(lambda: newcomer.circles.list_payload()["circles"])
+        assert wait_for(lambda: newcomer.nodes.peers.get(
+            owner.identity.node_id) is not None)
+
+        result = newcomer.circles.probe(cid)
+        assert result["ok"] is True, result
+        assert result["reason"] == ""
+        assert result["rtt_ms"] is not None
+        view = newcomer.circles.connectivity_payload()
+        rows = {row["node_id"]: row
+                for row in view["circles"][0]["members"]}
+        owner_row = rows[owner.identity.node_id]
+        assert owner_row["connected"] is True
+        assert owner_row["reachability"] in ("direct_address", "direct_lan")
+        assert owner_row["last_handshake_at"] is not None
+        assert owner_row["reason"] == ""
+        assert view["summary"]["members"] == 2
+
+    def test_probe_before_approval_names_the_pending_join(self, nodes):
+        owner, newcomer, circle, invite = self._pair(nodes)
+        cid = circle["circle_id"]
+        newcomer.circles.accept_invitation(
+            invite["code"],
+            endpoints=[f"127.0.0.1:{newcomer.nodes.listen_port}"])
+        result = newcomer.circles.probe(cid)
+        assert result["ok"] is False
+        assert result["reason"] == "not_in_current_manifest"
+        assert "not approved" in result["detail"]
+
     def test_member_can_run_a_task(self, nodes):
         owner, newcomer, circle, invite = self._pair(nodes)
         newcomer.circles.accept_invitation(

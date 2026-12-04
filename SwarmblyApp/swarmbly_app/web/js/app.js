@@ -5,7 +5,7 @@
 const App = (() => {
   const { h, clear, t } = UI;
   const state = { config: null, health: null, swarm: null, models: null,
-                  sandbox: null, view: "chat" };
+                  sandbox: null, updates: null, view: "chat" };
   const handlers = [];
   const views = {};
   const live = { requestId: null, stages: {}, mode: "" };
@@ -45,8 +45,10 @@ const App = (() => {
       if (name && name !== state.view) navigate(name);
     });
     await refreshSwarm();
+    await refreshUpdates();
     renderActivity();
     if (!state.config.setup_completed) Wizard.show();
+    else JoinGuide.maybeStart();
   }
 
   function dispatch(event) {
@@ -57,6 +59,7 @@ const App = (() => {
       else if (state === "failed") UI.toast(t("sandbox.failedToast"), "error");
       refreshSandbox();
     }
+    if (event.type.startsWith("updates.")) refreshUpdates();
     for (const fn of handlers) { try { fn(event); } catch (e) { console.error(e); } }
     if (/^(node\.|swarm\.attempt|worker\.)/.test(event.type)) scheduleSwarmRefresh();
   }
@@ -78,6 +81,46 @@ const App = (() => {
     }
     slot.hidden = false;
     slot.appendChild(SandboxNotice.view(s, refreshSandbox, { compact: true }));
+  }
+
+  async function refreshUpdates() {
+    try { state.updates = await Api.get("/api/updates"); }
+    catch (_) { state.updates = null; }
+    renderUpdateBanner();
+  }
+
+  function renderUpdateBanner() {
+    const slot = UI.$("#update-banner");
+    if (!slot) return;
+    clear(slot);
+    const data = state.updates;
+    const latest = data?.latest;
+    if (!data || !data.banner || !latest) { slot.hidden = true; return; }
+    slot.hidden = false;
+    const notes = h("a", { href: latest.notes_url, target: "_blank",
+      rel: "noopener noreferrer" }, t("updates.notes"));
+    const download = h("button.btn.primary.small", { type: "button" },
+      t("updates.download"));
+    download.addEventListener("click", async () => {
+      download.disabled = true;
+      try {
+        const saved = await Api.post("/api/updates/download", {});
+        UI.toast(t("updates.saved").replace("{name}", saved.name), "ok");
+      } catch (err) {
+        UI.toast(err.message, "error");
+      } finally { download.disabled = false; }
+    });
+    const dismiss = h("button.btn.ghost.small", { type: "button" },
+      t("updates.dismiss"));
+    dismiss.addEventListener("click", async () => {
+      try { state.updates = await Api.post("/api/updates/dismiss",
+        { version: latest.version }); renderUpdateBanner(); } catch (_) { slot.hidden = true; }
+    });
+    UI.append(slot,
+      h("span.update-badge", t("updates.badge")),
+      h("strong", t("updates.available").replace("{v}", latest.version)),
+      notes, h("span.spacer"), download,
+      h("span.muted", t("updates.neverInstall")), dismiss);
   }
 
   function scheduleSwarmRefresh() {
@@ -209,7 +252,7 @@ const App = (() => {
   document.addEventListener("DOMContentLoaded", boot);
 
   return { state, onEvent, register, navigate, saveConfig, reloadConfig, setLanguage,
-           refreshSwarm, refreshSandbox, setActivity };
+           refreshSwarm, refreshSandbox, refreshUpdates, setActivity };
 })();
 
 /* First-launch sandbox notice (R-005). Shared by the banner, the setup

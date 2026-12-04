@@ -1,5 +1,78 @@
 # Changelog
 
+## Unreleased — 0.9.0 (beta over the internet)
+
+Joining and running a circle over the internet, for beta volunteers. The
+version is not bumped yet.
+
+**Relay set up once by the owner.**
+
+- The circle card has a **Use a relay** dialog with the address, the
+  certificate SHA-256 pin and an optional operator enrolment code, or one
+  pasted line `relay://host:port#sha256=<pin>&code=<code>`. The link is parsed
+  with the fragment, so the pin and the code never travel as an HTTP query.
+- The connection is tested before saving: outer TLS 1.3, the pinned
+  certificate and the signed registration are reported separately. A reachable
+  relay that does not serve the circle yet is shown as *needs bootstrap*, not
+  as a TLS failure. Only a tested result offers **Save relay**.
+- The address and pin are signed into the manifest and therefore travel in
+  every invitation, as before; members still type nothing. The one-time code
+  is different: it is kept only on the owner's computer (`relay-enrolment.json`,
+  mode 0600) and sent with the **`register`** frame of a relay that supports
+  enrolment. The first signed manifest follows in `bootstrap_manifest`; a
+  relay that predates the message ignores the extra register field, so the old
+  manual bootstrap still works. The code is cleared after the relay's ack and
+  is never written into a manifest, an invitation, the API payload or the
+  doctor export.
+
+**Connectivity panel.**
+
+- Per member and circle: how it is reached now (direct LAN, direct address,
+  relay, or unreachable), the last successful handshake, the round-trip time
+  and a stable reason when unreachable: `relay_unreachable`, `pin_mismatch`,
+  `not_in_current_manifest`, `revoked`, `member_offline`, `version_mismatch`.
+  Members removed from a manifest stay visible as *recently removed* until the
+  panel is refreshed after a restart.
+- `GET /api/circles/connectivity` exposes the same metadata. The Swarm view
+  renders it in the **Connectivity** panel and offers a content-free
+  **Test connection to the owner** to a member; the probe is a signed
+  `circle_probe` nonce on the control plane and carries no prompt, document or
+  answer.
+- The doctor export gains a content-free `p2p.connectivity` summary: member
+  count, reachable/unreachable counts, reachability buckets and reason codes.
+  No id, name, host or address is added.
+
+**Opt-in update notice.**
+
+- Off by default. When the user enables it, the App asks the public GitHub
+  releases API of the official repository at start and every 24 h (configurable
+  URL and interval), and shows a banner with the version and a release-notes
+  link. No identifier, node id, token, prompt or telemetry is sent.
+- The request goes through the egress policy as a third-party destination
+  (`actualizacion`), is logged, and its receipt (host, class, kind, outcome)
+  is kept in the local ring shown by `GET /api/updates`.
+- **Download and verify** saves the chosen asset only after its SHA-256 matches
+  the release's `SHA256SUMS`; a release without a matching checksum entry is
+  refused and the partial file is deleted. Nothing is executed or installed
+  automatically.
+
+**First run with an invitation.**
+
+- A volunteer who opens `#join=<code>` (or accepts a first invitation from the
+  circle card) gets a three-step guide in the UI language: check the model,
+  join the circle, and send one test to the owner. The model step only reads
+  what is installed; it never downloads or starts a model. The test reuses the
+  content-free probe and any failure names the same reason as the connectivity
+  panel, with a button to open it. Invitations also offer a copyable link.
+
+**Tests and compatibility.**
+
+- New coverage for relay-link parsing, owner-local code storage (never signed,
+  never invited), test-before-save, real-relay registration and bootstrap,
+  the v1-compatible path where a relay already serves the circle, every
+  connectivity reason and its ES/EN string, the update check/download and its
+  egress receipt, and the first-run guide wiring.
+
 ## 0.8.2 — Privacy guard, recipes, teams and tools (2026-11-28)
 
 Swarmbly AI 3.5.2. The fixes for the defects the sealed bank v6 found in 0.8.1

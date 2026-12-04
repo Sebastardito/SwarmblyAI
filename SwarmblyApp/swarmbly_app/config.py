@@ -158,6 +158,17 @@ DEFAULTS: dict[str, Any] = {
         # plus short-lived initiators).
         "relay_max_connections": 4,
     },
+    # 0.9.0: opt-in update notice. Off by default and explained in Settings:
+    # when on, one public GET to the official GitHub releases API every 24 h
+    # (and at start), no identifier and no telemetry. A download is verified
+    # against the release's SHA256SUMS and never installed automatically.
+    "updates": {
+        "enabled": False,
+        "api_url": ("https://api.github.com/repos/Sebastardito/SwarmblyApp/"
+                    "releases/latest"),
+        "check_interval_h": 24,
+        "dismissed_version": "",
+    },
     # 3.5, D-020: reciprocity credits are signed, non-transferable receipts.
     # One receipt is one indivisible courtesy unit; it expires and can only be
     # spent by the named worker, in the same circle. No transfer, no market.
@@ -477,6 +488,7 @@ _RANGES = {
     "circle.manifest_ttl_days": (1, 365),
     "circle.invitation_ttl_s": (300, 2592000),
     "credits.receipt_ttl_days": (1, 365),
+    "updates.check_interval_h": (1, 168),
     "evidence.timeout_s": (0.5, 30.0),
     "evidence.max_chars": (60, 1000),
     "evidence.max_items": (1, 100),
@@ -581,6 +593,20 @@ def validate_changes(changes: dict[str, Any]) -> dict[str, Any]:
             raise ConfigError(f"{key} items must be among {sorted(_PROVIDERS)}")
         if key == "privacy.tool_hosts":
             flat[key] = sorted({_normalise_host(h, key) for h in value})
+        if key == "updates.api_url":
+            from .updates import UpdateError, safe_public_url
+            try:
+                flat[key] = safe_public_url(value)
+            except UpdateError as exc:
+                raise ConfigError(f"updates.api_url: {exc.detail}") from exc
+        if key == "updates.dismissed_version":
+            text = str(value or "").strip()
+            if len(text) > 64 or any(ord(ch) < 32 or ord(ch) == 127
+                                     for ch in text):
+                raise ConfigError(
+                    "updates.dismissed_version must be at most 64 printable "
+                    "characters")
+            flat[key] = text
         if key == "circle.node_name":
             text = str(value or "").strip()
             if len(text) > 64 or any(ord(ch) < 32 or ord(ch) == 127 for ch in text):

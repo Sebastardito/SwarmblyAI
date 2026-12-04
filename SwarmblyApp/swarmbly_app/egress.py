@@ -55,6 +55,7 @@ PASSAGES = "pasajes"             # text of the user's documents
 FOREIGN = "fragmento_ajeno"      # another node's fragment served by this node
 FRAGMENT = "fragmento"           # a fragment of the user's public request
 PUBLIC_QUERY = "consulta_publica"  # entity names sent to a public source
+UPDATE = "actualizacion"         # a content-free release check/download
 UNKNOWN = "desconocido"          # treated as passages
 TOOL_REMOTE = "herramienta_remota"  # a tool call to a remote service
 TOOL_LOCAL = "herramienta_local"    # a tool call that runs on this computer
@@ -205,7 +206,10 @@ class Policy:
         if kind == FOREIGN:
             return False, (f"{host} is a third-party service: this node never sends other "
                            "nodes' fragments there")
-        if kind == PUBLIC_QUERY:
+        if kind in (PUBLIC_QUERY, UPDATE):
+            # A public query and an update check/download carry no user data.
+            # The update service asks only after the user opted in; its
+            # request still appears in the receipt and the local log.
             return True, ""
         if not self.authorised(host):
             return False, (f"{host} is a third-party service and has not been authorised. "

@@ -181,6 +181,7 @@ const Wizard = (() => {
     overlay?.remove();
     await App.reloadConfig();
     App.navigate("chat");
+    try { JoinGuide.maybeStart(); } catch (_) { /* a first run without invite */ }
   }
 
   return { show };

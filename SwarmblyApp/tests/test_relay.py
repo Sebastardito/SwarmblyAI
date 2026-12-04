@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import itertools
+import json
 import socket
 import sys
 import threading
@@ -46,7 +47,14 @@ def _umbrella_root() -> Path | None:
     if configured:
         return Path(configured)
     parent = Path(__file__).resolve().parents[2]   # umbrella/SwarmblyApp/tests
-    return parent if (parent / "relay" / "server.py").is_file() else None
+    # A normal umbrella keeps ``relay/`` at its root. A worktree that checks
+    # the relay repository out as ``relay/`` has the package one level deeper
+    # (``relay/relay/``); accept both so the end-to-end tests are not skipped
+    # for a layout reason.
+    for candidate in (parent, parent / "relay"):
+        if (candidate / "relay" / "server.py").is_file():
+            return candidate
+    return None
 
 
 UMBRELLA = _umbrella_root()
@@ -716,3 +724,142 @@ class TestRelayStatus:
             assert owner.nodes.status()["relays"] == []
         finally:
             pass
+
+
+@relay_required
+class TestRelaySetup:
+    def test_a_pinned_relay_is_tested_before_it_is_saved(self, tmp_path, relay):
+        owner, _ = make_node(tmp_path, "setup_test", worker=False)
+        try:
+            circle = owner.circles.create_circle("Setup circle")
+            cid = circle["circle_id"]
+            spool = tmp_path / "relay-setup-test"
+            spool.mkdir()
+            (spool / f"{cid}.json").write_text(
+                json.dumps(owner.circles.manifests[cid]), encoding="utf-8")
+            harness = relay(spool, cert_name="relay-setup-test")
+            tested = owner.circles.test_relay(cid, harness.address)
+            assert tested["ok"] is True
+            assert tested["tls_ok"] is True
+            assert tested["registered"] is True
+            # A probe never changes the signed manifest.
+            assert owner.circles.manifests[cid]["version"] == 1
+            assert owner.circles.manifests[cid].get("relay") is None
+        finally:
+            owner.stop()
+
+    def test_a_wrong_pin_is_a_tls_failure_and_never_saved(self, tmp_path, relay):
+        owner, _ = make_node(tmp_path, "setup_pin", worker=False)
+        try:
+            circle = owner.circles.create_circle("Setup circle")
+            cid = circle["circle_id"]
+            spool = tmp_path / "relay-setup-pin"
+            spool.mkdir()
+            (spool / f"{cid}.json").write_text(
+                json.dumps(owner.circles.manifests[cid]), encoding="utf-8")
+            harness = relay(spool, cert_name="relay-setup-pin")
+            wrong = dict(harness.address)
+            wrong["pin"] = "0" * 64
+            tested = owner.circles.test_relay(cid, wrong)
+            assert tested["ok"] is False
+            assert tested["tls_ok"] is False
+            assert tested["registered"] is False
+            assert tested["code"] == "relay_certificate_mismatch"
+            assert owner.circles.manifests[cid].get("relay") is None
+        finally:
+            owner.stop()
+
+    def test_an_unbootstrapped_circle_is_reported_as_such(self, tmp_path, relay):
+        owner, _ = make_node(tmp_path, "setup_unknown", worker=False)
+        try:
+            circle = owner.circles.create_circle("Setup circle")
+            harness = relay(tmp_path / "relay-empty", cert_name="relay-empty")
+            tested = owner.circles.test_relay(circle["circle_id"],
+                                              harness.address)
+            assert tested["ok"] is True
+            assert tested["tls_ok"] is True
+            assert tested["registered"] is False
+            assert tested["needs_bootstrap"] is True
+            assert tested["code"] == "unknown_circle"
+        finally:
+            owner.stop()
+
+    def test_a_code_is_accepted_before_saving_without_being_spent(
+            self, tmp_path, relay):
+        owner, _ = make_node(tmp_path, "setup_code_probe", worker=False)
+        try:
+            circle = owner.circles.create_circle("Setup circle")
+            cid = circle["circle_id"]
+            statefile = tmp_path / "operator-state-probe.json"
+            harness = relay(tmp_path / "relay-code-probe",
+                            cert_name="relay-code-probe",
+                            statefile=statefile)
+            code, record = harness.server.enrolments.issue(label="beta probe")
+            tested = owner.circles.test_relay(cid, harness.address,
+                                              enrolment_code=code)
+            assert tested["ok"] is True
+            assert tested["tls_ok"] is True
+            assert tested["registered"] is True
+            assert tested["bootstrap_pending"] is True
+            assert tested["enrolment_accepted"] is True
+            # The probe did not install the circle and did not spend the code.
+            assert harness.server.store.get(cid) is None
+            assert not record.used_by
+        finally:
+            owner.stop()
+
+    def test_the_code_bootstraps_the_first_manifest_and_is_then_spent(
+            self, tmp_path, relay):
+        owner, _ = make_node(tmp_path, "setup_code", worker=False)
+        try:
+            circle = owner.circles.create_circle("Setup circle")
+            cid = circle["circle_id"]
+            statefile = tmp_path / "operator-state.json"
+            harness = relay(tmp_path / "relay-setup-code",
+                            cert_name="relay-setup-code",
+                            statefile=statefile)
+            code, record = harness.server.enrolments.issue(label="beta circle")
+            owner.circles.set_relay(cid, harness.address,
+                                    enrolment_code=code)
+            assert wait_for(lambda: (
+                harness.server.store.get(cid) is not None
+                and harness.server.store.get(cid).version == 2), timeout=20)
+            assert wait_for(lambda: owner.circles.relay_enrolment_present(cid)
+                            is False, timeout=20)
+            held = harness.server.store.get(cid)
+            assert held.contains(owner.identity.node_id)
+            # The one-time code is not part of the signed document or an
+            # invitation, even after it bootstrapped the circle.
+            signed = owner.circles.manifests[cid]
+            assert code not in json.dumps(signed)
+            invited = owner.circles.invite(cid)
+            assert code not in json.dumps(decode_invitation(invited["code"]))
+            used = harness.server.enrolments.get(record.id)
+            assert used is not None and used.used_by == owner.identity.node_id
+        finally:
+            owner.stop()
+
+    def test_a_relay_that_already_serves_the_circle_ignores_the_code(
+            self, tmp_path, relay):
+        owner, _ = make_node(tmp_path, "setup_old", worker=False)
+        try:
+            circle = owner.circles.create_circle("Setup circle")
+            cid = circle["circle_id"]
+            spool = tmp_path / "relay-setup-old"
+            spool.mkdir()
+            (spool / f"{cid}.json").write_text(
+                json.dumps(owner.circles.manifests[cid]), encoding="utf-8")
+            harness = relay(spool, cert_name="relay-setup-old")
+            # The relay already holds the circle, so the extra field is never
+            # used and the ordinary signed push is acknowledged. This is the
+            # same path an older relay takes.
+            owner.circles.set_relay(cid, harness.address,
+                                    enrolment_code="UNUSED-CODE")
+            assert wait_for(lambda: (
+                (owner.nodes.relay_status(cid).get("push") or {})
+                .get("current", {}).get("acknowledged_version")) == 2,
+                timeout=20)
+            assert owner.circles.relay_enrolment_present(cid) is False
+            assert harness.server.store.get(cid).version == 2
+        finally:
+            owner.stop()

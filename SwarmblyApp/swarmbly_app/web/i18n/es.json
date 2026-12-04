@@ -1026,6 +1026,18 @@
   "circle__node_name": {
    "label": "Nombre visible del círculo",
    "help": "El nombre que este nodo muestra en manifiestos e invitaciones. Vacío usa el nombre del equipo."
+  },
+  "updates__enabled": {
+   "label": "Buscar actualizaciones de Swarmbly",
+   "help": "Apagado por defecto. Al encenderlo, la app consulta la API pública de releases de GitHub al iniciar y cada 24 h. La petición no envía identificadores, id de nodo, token, pregunta ni telemetría, y aparece en el registro de salidas. Una descarga se verifica contra SHA256SUMS y nunca se instala automáticamente."
+  },
+  "updates__api_url": {
+   "label": "URL de la API de releases",
+   "help": "Avanzado: el endpoint público de releases de GitHub. Se exige HTTPS; HTTP sin cifrar solo se acepta en este equipo."
+  },
+  "updates__check_interval_h": {
+   "label": "Intervalo de comprobación (horas)",
+   "help": "24 por defecto."
   }
  },
  "models": {
@@ -1106,7 +1118,6 @@
   "reverted": "Ajustes anteriores restaurados",
   "reversible": "Al aplicar se guardan primero tus ajustes actuales. Una recomendación nunca activa la red local ni compartir esta computadora."
  },
-
  "sandbox": {
   "noticeTitle": "Prepara el entorno aislado una vez",
   "noticeBody": "La receta de código necesita un Python WebAssembly que se compila una vez en esta computadora: unos {time} s y {memory} GB de memoria. Prepararlo ahora ocurre en segundo plano y puedes seguir conversando.",
@@ -1483,7 +1494,12 @@
    "name": "nombre",
    "node": "nodo",
    "endpoints": "endpoints",
-   "role": "rol"
+   "role": "rol",
+   "member": "miembro",
+   "reach": "alcance",
+   "handshake": "último saludo",
+   "rtt": "ida y vuelta",
+   "reason": "motivo"
   },
   "passages": "Pasajes de documentos",
   "passagesHelp": "Si está activo, la receta 4 puede adjuntar pasajes de tus documentos a los elementos enviados a miembros de este círculo. Está apagado por defecto y es independiente de privacy.third_party_passages.",
@@ -1524,7 +1540,56 @@
   "relayPushRateLimited": "el relay limita los envíos del dueño a 30 por hora; la versión más nueva sigue en cola",
   "relayPushStale": "el relay ya tiene una versión más nueva",
   "relayPushNotOwner": "este nodo no es el dueño actual del relay",
-  "relayPushOther": "revisa el estado del relay e inténtalo de nuevo"
+  "relayPushOther": "revisa el estado del relay e inténtalo de nuevo",
+  "connectivityTitle": "Conectividad",
+  "connectivityLede": "Cómo se llega ahora a cada miembro de cada círculo. Solo metadatos: sin preguntas, documentos ni respuestas.",
+  "connectivityReachable": "Miembros accesibles",
+  "connectivityUnreachable": "Miembros inaccesibles",
+  "departed": "Quitados recientemente",
+  "testOwner": "Probar conexión con el dueño",
+  "probeOk": "El dueño respondió en {ms} ms.",
+  "probeFailed": "Sin respuesta: {why}.",
+  "reach": {
+   "self": "este equipo",
+   "direct_lan": "LAN directa",
+   "direct_address": "dirección directa",
+   "relay": "por el relay",
+   "unreachable": "inaccesible"
+  },
+  "reason": {
+   "relay_unreachable": "el relay no está accesible",
+   "pin_mismatch": "el certificado del relay no coincide con el pin",
+   "not_in_current_manifest": "no está en el manifiesto actual",
+   "revoked": "quitado del círculo",
+   "member_offline": "el miembro está desconectado",
+   "version_mismatch": "el miembro tiene una versión anterior del manifiesto"
+  },
+  "relayLink": "Pega un enlace de relay (opcional)",
+  "relayLinkHelp": "Una línea: relay://host:port#sha256=<pin>&code=<code>. Si la pegas, los campos de abajo pueden quedar vacíos.",
+  "relayCodeLabel": "Código de alta del operador (opcional)",
+  "relayCodePlaceholder": "código de un solo uso del operador del relay",
+  "relayCodeHelp": "Solo lo necesita un relay de operador que admita altas. Se queda en este equipo, se envía con el primer manifiesto firmado y nunca forma parte del círculo ni de una invitación.",
+  "relayCodeStored": "código de alta guardado",
+  "relayCodeNotShown": "El código no se vuelve a mostrar después de guardar.",
+  "relayTest": "Probar conexión",
+  "relayTestSave": "Probar y guardar…",
+  "relayTestTitle": "Prueba del relay",
+  "relayTlsOk": "TLS accesible y el pin del certificado coincide.",
+  "relayTlsFail": "Falló TLS o el certificado no coincide con el SHA-256 fijado. No se guardó nada.",
+  "relayRegistered": "El relay aceptó el registro firmado de este nodo.",
+  "relayNeedsBootstrap": "El relay está accesible y el pin coincide, pero este círculo todavía no está dado de alta. El código (si hay) se presenta con el primer manifiesto firmado al guardar; sin código, el operador debe instalar ese primer archivo.",
+  "relayNotRegistered": "El relay rechazó el registro. Revisa el código, el círculo o el estado del relay.",
+  "relayTestCode": "Código del relay",
+  "relayBack": "Volver",
+  "relaySave": "Guardar relay",
+  "relaySaved": "Relay guardado en una nueva versión firmada del manifiesto.",
+  "inviteLink": "Enlace de invitación",
+  "copyLink": "Copiar enlace",
+  "copiedLink": "Enlace de invitación copiado",
+  "relayCodeAccepted": "El código del operador fue aceptado; se gastará al guardar.",
+  "relayPushBadCode": "el código de alta del operador no es válido, ya se usó o venció",
+  "relayPushCodeRequired": "el relay exige un código de alta del operador para este círculo",
+  "relayPushCodeRateLimited": "demasiados intentos de alta fallidos; el relay pide esperar"
  },
  "teams": {
   "title": "Equipos",
@@ -1596,5 +1661,60 @@
    "reports": "reportes",
    "reason": "motivo"
   }
+ },
+ "updates": {
+  "badge": "Actualización",
+  "available": "Swarmbly {v} está disponible",
+  "notes": "Notas de la versión",
+  "download": "Descargar y verificar",
+  "saved": "Se guardó {name}. No se instaló nada.",
+  "dismiss": "Descartar",
+  "neverInstall": "El archivo solo se guarda; lo instalas tú."
+ },
+ "join": {
+  "title": "Unirse a un círculo",
+  "lede": "Tres pasos cortos: revisar tu modelo, unirte al círculo y enviar un mensaje de prueba a su dueño.",
+  "step": {
+   "model": "1 · Modelo",
+   "join": "2 · Círculo",
+   "test": "3 · Prueba"
+  },
+  "close": "Cerrar",
+  "finish": "Terminar",
+  "modelTitle": "Paso 1 · Revisa tu modelo",
+  "modelBody": "El círculo puede pedirle a este equipo tareas pequeñas. Esta revisión solo lee lo que está instalado; nunca descarga ni inicia un modelo.",
+  "modelConfigured": "Modelo configurado",
+  "modelBackend": "Servidor de modelos",
+  "modelBackendOk": "accesible",
+  "modelBackendDown": "no accesible",
+  "modelInstalled": "Modelos instalados",
+  "modelNone": "ningún modelo elegido",
+  "modelMissing": "No se encontró ningún modelo. Aun así puedes unirte y probar la conexión; agrega un modelo después en Ajustes → Modelos.",
+  "modelReady": "Hay un modelo listo para tareas pequeñas.",
+  "modelLater": "Aquí no se descarga nada. Las descargas de modelos siguen en Ajustes y necesitan tu clic.",
+  "modelUnknown": "No se pudo leer el estado de los modelos: {why}",
+  "openSettings": "Abrir ajustes de modelos",
+  "joinTitle": "Paso 2 · Únete al círculo",
+  "joinBody": "Pega el código de invitación que te envió el dueño. Aceptarlo solo envía una solicitud firmada; el dueño todavía tiene que aprobarla.",
+  "joinNow": "Enviar solicitud",
+  "joinReady": "Ya eres miembro de {circle}.",
+  "joinWaiting": "Solicitud enviada. Falta la aprobación del dueño; esta pantalla vuelve a comprobar sola.",
+  "joinQueued": "Solicitud guardada. Se enviará cuando el dueño esté accesible.",
+  "joinCheck": "Uniéndote a {circle}. Si el dueño ya te aprobó, comprueba de nuevo.",
+  "checkAgain": "Comprobar de nuevo",
+  "stillWaiting": "Todavía falta la aprobación del dueño.",
+  "openCircles": "Abrir el círculo",
+  "testTitle": "Paso 3 · Prueba al dueño",
+  "testBody": "Envía un mensaje de prueba firmado y espera la respuesta del dueño. No lleva pregunta, documento ni respuesta.",
+  "testHelp": "La prueba usa primero la dirección directa y después el relay del círculo.",
+  "runTest": "Enviar la prueba",
+  "testing": "Enviando la prueba y esperando al dueño…",
+  "testOk": "El dueño respondió en {ms} ms.",
+  "testOkDetail": "Se llegó por: {how}.",
+  "testOkToast": "El dueño respondió.",
+  "testFailed": "Todavía no hay respuesta del dueño: {why}.",
+  "testPanelHint": "Abre el panel de conectividad para ver cómo se llega a cada miembro y el motivo.",
+  "openPanel": "Abrir el panel de conectividad",
+  "noCircle": "Únete primero al círculo y después envía la prueba."
  }
 }
