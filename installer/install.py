@@ -1100,6 +1100,31 @@ def _utf8_console() -> None:
             pass
 
 
+ROOT_MESSAGE = {
+    "es": ("No ejecutes el instalador con sudo ni como root: el entorno, los accesos directos "
+           "y los datos de la App quedarían a nombre de root, y la App, abierta por tu usuario, "
+           "no podría escribir en ellos («attempt to write a readonly database»).\n"
+           "Ejecútalo como tu usuario:  ./install.sh\n"
+           "Lo que necesite contraseña de administrador se omite y queda anotado al final, "
+           "con el comando exacto."),
+    "en": ("Do not run the installer with sudo or as root: the environment, the shortcuts and "
+           "the App's data would belong to root, and the App, opened by your user, could not "
+           "write to them (\"attempt to write a readonly database\").\n"
+           "Run it as your user:  ./install.sh\n"
+           "Anything that needs an administrator password is skipped and listed at the end, "
+           "with the exact command."),
+}
+
+
+def refuses_root(args: argparse.Namespace, euid: int | None = None) -> bool:
+    """Running as root is refused on macOS and Linux unless asked for on purpose."""
+    if IS_WIN or args.allow_root or args.dry_run or args.uninstall:
+        return False
+    if euid is None:
+        euid = os.geteuid()
+    return euid == 0
+
+
 def main(argv: list[str] | None = None) -> int:
     _utf8_console()
     ap = argparse.ArgumentParser(description="Swarmbly AI installer")
@@ -1118,10 +1143,15 @@ def main(argv: list[str] | None = None) -> int:
                     "ollama,models,pdf,searxng,sandbox,shortcuts,sources")
     ap.add_argument("--skip-prepare-sandbox", action="store_true",
                     help="do not compile the sandbox at install time; the App offers it on first launch")
+    ap.add_argument("--allow-root", action="store_true",
+                    help="install as root on purpose (containers); the data then belongs to root")
     args = ap.parse_args(argv)
     lang = pick_lang(args.lang)
     if not python_supported():
         print("Swarmbly AI needs Python 3.11+." if lang == "en" else "Swarmbly AI necesita Python 3.11+.")
+        return 1
+    if refuses_root(args):
+        print(ROOT_MESSAGE[lang])
         return 1
     mode = ("quick" if args.quick else "custom" if args.custom else
             "doctor" if args.doctor else "uninstall" if args.uninstall else None)

@@ -212,3 +212,21 @@ def test_swarmbly_metadata_without_record_is_removed(tmp_path):
     (good / "RECORD").write_text("x")
     assert install.remove_broken_swarmbly_metadata(tmp_path) == [broken.name]
     assert not broken.exists() and good.exists() and other.exists()
+
+
+def test_the_installer_refuses_to_run_as_root_unless_asked():
+    import argparse
+
+    def ns(**kw):
+        base = dict(allow_root=False, dry_run=False, uninstall=False)
+        base.update(kw)
+        return argparse.Namespace(**base)
+
+    if install.IS_WIN:
+        assert not install.refuses_root(ns(), euid=0)
+        return
+    assert install.refuses_root(ns(), euid=0)
+    assert not install.refuses_root(ns(), euid=501)
+    assert not install.refuses_root(ns(allow_root=True), euid=0)
+    assert not install.refuses_root(ns(dry_run=True), euid=0)
+    assert "sudo" in install.ROOT_MESSAGE["es"] and "sudo" in install.ROOT_MESSAGE["en"]
