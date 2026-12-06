@@ -110,10 +110,13 @@ p { margin: 0 0 10px; }
 .node-facts dd.on { color: var(--chlorophyll); }
 .node-facts dd.off { color: var(--ink-dim); }
 
-.main { overflow: auto; min-width: 0; outline: none; }
+.main { overflow: auto; min-width: 0; outline: none; display: flex; flex-direction: column; }
+.main > * { flex: none; }
 .view { display: none; padding: 26px 32px 40px; max-width: 1180px; }
 .view.active { display: block; }
-#view-chat { padding: 0; max-width: none; height: 100%; }
+#view-chat { padding: 0; max-width: none; }
+/* The chat fills what notices above it leave, so the composer stays in view. */
+.main > #view-chat.active { flex: 1 1 auto; min-height: 420px; }
 #view-chat.active { display: flex; }
 .view-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 6px; }
 .view-title { font-size: 22px; }
@@ -268,9 +271,9 @@ table.data td .chip { margin: 0 4px 4px 0; }
 .md blockquote { border-left: 2px solid var(--membrane-strong); margin: 0; padding-left: 12px; color: var(--ink-dim); }
 .composer { border-top: 1px solid var(--membrane); padding: 12px 26px 14px; background: color-mix(in srgb, var(--cell) 80%, transparent); }
 .composer-input { min-height: 54px; max-height: 240px; font-size: 15px; }
-.composer-bar { display: flex; align-items: center; gap: 10px; margin-top: 8px; flex-wrap: nowrap; }
-.composer-bar .inline { min-width: 0; flex: 0 1 auto; }
-.composer-bar select { width: 150px; min-width: 0; flex: 1 1 auto; }
+.composer-bar { display: flex; align-items: center; gap: 8px 10px; margin-top: 8px; flex-wrap: wrap; }
+.composer-bar .inline { min-width: 0; flex: 1 1 130px; display: flex; }
+.composer-bar select { width: auto; min-width: 118px; flex: 1 1 130px; }
 .composer-bar .btn { flex: none; }
 @media (max-width: 1480px) { .composer-bar .inline span { display: none; } }
 @media (max-width: 520px) { .composer-bar { flex-wrap: wrap; } }
