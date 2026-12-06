@@ -1761,7 +1761,7 @@ const Chat = (() => {
   function relabel() { build(); loadProjects().then(() => loadConversations(active)); }
   function show() { refreshModels(); updateHint(); loadAgentTools(); }
 
-  return { init, show, relabel };
+  return { init, show, relabel, useTeam, refreshTeams };
 })();
 
 /* "Explore processing": everything recorded about one answer. */
@@ -1948,7 +1948,7 @@ const Explore = (() => {
     return h("div.consensus", h("p.muted", t("explore.agreementNote")), blocks);
   }
 
-  return { open, useTeam, refreshTeams };
+  return { open };
 })();
 
 App.register("chat", Chat);
