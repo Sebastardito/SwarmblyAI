@@ -71,6 +71,9 @@ version is not bumped yet.
   returned the team functions from the wrong module, and the browser stopped
   the script before the chat view was registered. The API, the benches and the
   other views were not affected. A test now checks every web module's exports.
+- The chat composer stays in view when a notice (such as the one that offers to
+  prepare the isolated environment) is shown above the chat, and its selectors
+  wrap to a second line instead of shrinking to a few letters.
 
 **Tests and compatibility.**
 
