@@ -65,6 +65,13 @@ version is not bumped yet.
   content-free probe and any failure names the same reason as the connectivity
   panel, with a button to open it. Invitations also offer a copyable link.
 
+**Fixed.**
+
+- The chat view and its composer did not appear since 0.8.0: `chat.js`
+  returned the team functions from the wrong module, and the browser stopped
+  the script before the chat view was registered. The API, the benches and the
+  other views were not affected. A test now checks every web module's exports.
+
 **Tests and compatibility.**
 
 - New coverage for relay-link parsing, owner-local code storage (never signed,
