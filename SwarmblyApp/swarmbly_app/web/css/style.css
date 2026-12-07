@@ -1,20 +1,22 @@
-/* Swarmbly — hive, helix, axon.
-   Green-tinted dark ground; chlorophyll = alive/completed, axon cyan = the
-   network, pollen = partial/caution, venom = failed. Mono for the machine,
-   sans for people. */
+/* Swarmbly — the striped S on a night-blue ground (December 2026 art).
+   Cyan → green is the swarm and what is alive/completed, violet and orange
+   are the network of computers; pollen = partial/caution, venom = failed.
+   Mono for the machine, sans for people. */
 
 :root {
-  --abyss: #06100d;
-  --cell: #0c1a15;
-  --wax: #13261f;
-  --membrane: #21392e;
-  --membrane-strong: #2f4f40;
-  --ink: #d4e6dc;
-  --ink-dim: #86a396;
-  --ink-faint: #5b7568;
-  --chlorophyll: #4be38a;
-  --chlorophyll-deep: #1f7a49;
-  --axon: #3cc8dc;
+  --abyss: #07081a;
+  --cell: #0d1028;
+  --wax: #141838;
+  --membrane: #242a52;
+  --membrane-strong: #353d70;
+  --ink: #e1e7f5;
+  --ink-dim: #93a0c2;
+  --ink-faint: #616d92;
+  --chlorophyll: #2fe39a;
+  --chlorophyll-deep: #168a5c;
+  --axon: #22d3f2;
+  --violet: #8b5cf6;
+  --ember: #ff9a3c;
   --pollen: #e9b949;
   --venom: #f0575d;
   --on-accent: #04130c;
@@ -24,25 +26,28 @@
   --r-m: 8px;
   --side: 232px;
   --rail: 320px;
-  --lattice: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 0 56 16v32L28 64 0 48V16Z M28 64v33 M0 16 -28 0 M56 16 84 0' fill='none' stroke='%234be38a' stroke-opacity='.045' stroke-width='1'/%3E%3C/svg%3E");
+  /* the network of the art: nodes joined by thin violet and orange lines */
+  --lattice: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke-width='1'%3E%3Cpath d='M10 18 52 6 96 30 70 74 24 62Z M52 6 70 74 M24 62 10 18 M96 30 116 96 70 74 34 112 24 62' stroke='%238b5cf6' stroke-opacity='.07'/%3E%3Cpath d='M34 112 116 96' stroke='%23ff9a3c' stroke-opacity='.06'/%3E%3C/g%3E%3Cg fill='%238b5cf6' fill-opacity='.16'%3E%3Ccircle cx='52' cy='6' r='1.6'/%3E%3Ccircle cx='96' cy='30' r='1.6'/%3E%3Ccircle cx='24' cy='62' r='1.6'/%3E%3C/g%3E%3Cg fill='%23ff9a3c' fill-opacity='.16'%3E%3Ccircle cx='70' cy='74' r='1.6'/%3E%3Ccircle cx='34' cy='112' r='1.6'/%3E%3C/g%3E%3C/svg%3E");
   color-scheme: dark;
 }
 body.light {
-  --abyss: #f1f6f3;
+  --abyss: #f3f4fa;
   --cell: #ffffff;
-  --wax: #e6efe9;
-  --membrane: #c9dacf;
-  --membrane-strong: #a9c2b3;
-  --ink: #10241a;
-  --ink-dim: #4b6a5b;
-  --ink-faint: #7b9488;
+  --wax: #eceef7;
+  --membrane: #d3d7ea;
+  --membrane-strong: #b4bbd8;
+  --ink: #121633;
+  --ink-dim: #4d567a;
+  --ink-faint: #7c84a3;
   --chlorophyll: #0e8a4f;
   --chlorophyll-deep: #0e8a4f;
-  --axon: #0b7e92;
+  --axon: #0a8aa8;
+  --violet: #6d3ee0;
+  --ember: #d96a0b;
   --pollen: #9a6700;
   --venom: #c62f35;
   --on-accent: #ffffff;
-  --lattice: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 0 56 16v32L28 64 0 48V16Z M28 64v33' fill='none' stroke='%230e8a4f' stroke-opacity='.06' stroke-width='1'/%3E%3C/svg%3E");
+  --lattice: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cpath d='M10 18 52 6 96 30 70 74 24 62Z M52 6 70 74 M24 62 10 18 M96 30 116 96 70 74 34 112 24 62' fill='none' stroke='%236d3ee0' stroke-opacity='.07' stroke-width='1'/%3E%3C/svg%3E");
   color-scheme: light;
 }
 
@@ -87,8 +92,11 @@ p { margin: 0 0 10px; }
 }
 .brand { display: flex; align-items: center; gap: 10px; padding: 0 6px; }
 .brand-name { font-family: var(--mono); font-weight: 700; font-size: 18px; letter-spacing: 0.02em; }
-.mark .mark-cell { fill: var(--abyss); stroke: var(--chlorophyll); stroke-width: 1.8; }
-.mark .mark-helix { fill: none; stroke: var(--axon); stroke-width: 1.5; stroke-linecap: round; }
+.brand-img { display: inline-flex; align-items: center; line-height: 0; }
+.brand-img img { display: block; width: auto; }
+.brand .brand-img img.wordmark { height: 20px; width: auto; }
+.brand-img .on-light, body.light .brand-img .on-dark { display: none; }
+body.light .brand-img .on-light { display: block; }
 .mark .mark-rung { stroke: var(--chlorophyll); stroke-width: 1.1; }
 .nav { display: flex; flex-direction: column; gap: 2px; }
 .nav-btn {
@@ -262,6 +270,9 @@ table.data td .chip { margin: 0 4px 4px 0; }
 .cursor { display: inline-block; width: 8px; height: 15px; background: var(--chlorophyll); vertical-align: text-bottom; animation: blink 1s steps(2) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
 .md { overflow-wrap: anywhere; }
+.reasoning { margin: 0 0 10px; border: 1px solid var(--membrane); border-radius: 8px; background: color-mix(in srgb, var(--cell) 70%, transparent); }
+.reasoning > summary { cursor: pointer; padding: 6px 10px; font-size: 12.5px; color: var(--ink-faint); font-family: var(--mono, ui-monospace, monospace); }
+.reasoning > pre { margin: 0; padding: 4px 12px 10px; max-height: 260px; overflow: auto; white-space: pre-wrap; font-size: 12.5px; color: var(--ink-dim); }
 .md p { margin: 0 0 10px; }
 .md pre { background: var(--cell); border: 1px solid var(--membrane); border-radius: var(--r-s); padding: 10px 12px; overflow: auto; font: 13px/1.5 var(--mono); }
 .md code { background: var(--wax); padding: 1px 4px; border-radius: 3px; }
@@ -389,8 +400,12 @@ table.data td .chip { margin: 0 4px 4px 0; }
 .plain li { padding: 3px 0; }
 
 /* ---- wizard --------------------------------------------------------------------------- */
-.wizard { position: fixed; inset: 0; z-index: 45; background: var(--abyss) var(--lattice); display: grid; place-items: center; padding: 16px; overflow: auto; }
-.wizard-card { width: min(820px, 100%); background: var(--cell); border: 1px solid var(--membrane-strong); border-radius: var(--r-m); padding: 26px 30px; }
+.wizard { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; padding: 16px; overflow: auto;
+  /* the project art behind the first-run guide, dimmed so the card stays readable */
+  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--abyss) 55%, transparent), var(--abyss) 78%),
+              url("/img/art.jpg") center / min(1100px, 140vmax) no-repeat, var(--abyss); }
+body.light .wizard { background: var(--abyss) var(--lattice); }
+.wizard-card { width: min(820px, 100%); background: color-mix(in srgb, var(--cell) 90%, transparent); backdrop-filter: blur(6px); border: 1px solid var(--membrane-strong); border-radius: var(--r-m); padding: 26px 30px; }
 .wizard-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
 .wizard-brand .brand-name { font-size: 22px; }
 .wizard-steps { display: flex; gap: 6px; list-style: none; padding: 0; margin: 0 0 22px; flex-wrap: wrap; counter-reset: step; }

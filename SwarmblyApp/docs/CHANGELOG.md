@@ -75,6 +75,44 @@ version is not bumped yet.
   prepare the isolated environment) is shown above the chat, and its selectors
   wrap to a second line instead of shrinking to a few letters.
 
+**Chat review of 7 December 2026.**
+
+- Reasoning models (for example qwen3.5): Ollama sends their reasoning apart
+  from the answer, and it counted against the answer's token budget, so the
+  model often stopped while still reasoning and the message was empty. The
+  reasoning now has its own budget, streams into a folded **Model reasoning**
+  box above the answer and is kept with the message; `<think>` tags in the
+  text are handled the same way. A model that reasons and never answers gets
+  a plain message instead of an empty one, and no finished answer is ever
+  empty.
+- Documents: retrieval scores are ranks, so every question in a project with
+  documents received passages, related or not. A passage is now used only
+  when it shares enough of the question's topic words (or a code it names);
+  a request for code, or about the code the conversation just wrote, does not
+  read the documents unless it names them. A guide for "the script" had
+  described a script from a paper in the project.
+- Citations: code blocks are no longer split into sentences and marked as
+  claims without a source.
+- Public search: country, continent and region names stay in the proposed
+  query ("Ecuador" was removed as if it were private); a name the user's
+  glossary or documents mark private is still removed. Instructions to the
+  assistant ("refiérete a fuentes públicas", "intentemos otra vez", "haz una
+  tabla") no longer enter the query.
+- Lists and tables: "una lista de 10 especies" is counted (species, examples,
+  items, names, options, tools, countries, books) and a table's rows count as
+  its items. Rows that repeat an earlier row's name are removed, with a note
+  saying how many distinct rows remain of those asked for.
+
+**Brand.**
+
+- The project art's striped S and the SwarmblyAI wordmarks (and SwarmblyApp,
+  SwarmblyLCE, SwarmblyCore) replace the hive-cell mark: the sidebar shows the
+  S and SwarmblyApp, the first-run and join guides show SwarmblyAI over the
+  art, and the favicon is the S. The theme moves to the art's night blue, with
+  violet and orange for the network; each image has a light-theme variant.
+  The SVGs are plain paths made by `scripts/brand/make_brand.py`
+  (`docs/brand/README.md`).
+
 **Tests and compatibility.**
 
 - New coverage for relay-link parsing, owner-local code storage (never signed,

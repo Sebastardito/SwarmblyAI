@@ -1204,7 +1204,7 @@ const Chat = (() => {
   function onEvent(event) {
     const p = event.payload || {};
     if (event.type === "request.started" && p.message_id) requestOf[p.message_id] = p.request_id;
-    if (!["chat.delta", "chat.done", "chat.notice", "chat.approval"].includes(event.type)) return;
+    if (!["chat.delta", "chat.thinking", "chat.done", "chat.notice", "chat.approval"].includes(event.type)) return;
     if (event.type === "ws.open") { checkPending(true); return; }
     const entry = pending[p.message_id];
     if (entry) entry.last = Date.now();
@@ -1212,7 +1212,12 @@ const Chat = (() => {
       (early[p.message_id] = early[p.message_id] || []).push(event);
       return;
     }
-    if (event.type === "chat.delta") {
+    if (event.type === "chat.thinking") {
+      entry.thinking = (entry.thinking || "") + p.delta;
+      const box = reasoningBox(entry.el, true);
+      box.querySelector("pre").textContent = entry.thinking;
+      scroll();
+    } else if (event.type === "chat.delta") {
       entry.partial += p.delta;
       entry.el.querySelector(".md").textContent = entry.partial;
       scroll();
@@ -1273,6 +1278,20 @@ const Chat = (() => {
 
   function scroll() { els.thread.scrollTop = els.thread.scrollHeight; }
 
+  /* A thinking model's reasoning: shown while it streams (open), folded once
+     the answer is in.  It is never part of the answer text. */
+  function reasoningBox(article, live) {
+    let box = article.querySelector("details.reasoning");
+    if (!box) {
+      box = h("details.reasoning", h("summary", t(live ? "chat.reasoningLive" : "chat.reasoning")),
+        h("pre"));
+      if (live) box.open = true;
+      const body = article.querySelector(".md");
+      article.insertBefore(box, body);
+    }
+    return box;
+  }
+
   // ---- rendering -------------------------------------------------------------------
   function messageEl(m, streaming = false) {
     if (m.role === "user") return h("article.msg.user", h("div.msg-body", m.content));
@@ -1285,6 +1304,7 @@ const Chat = (() => {
     }
     const article = h(`article.msg.assistant${meta.status === "failed" ? ".failed" : ""}`,
       h("div.msg-gutter", { "aria-hidden": "true" }), body);
+    if (meta.thinking) reasoningBox(article, false).querySelector("pre").textContent = meta.thinking;
     if (meta.local_reason) setNote(article, meta.local_reason);
     if (!streaming && meta.citations?.unsupported?.length) {
       // after the article is in the page (ranges need laid-out text)

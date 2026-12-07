@@ -141,18 +141,35 @@ const UI = (() => {
   }
   function shortId(id) { return id ? String(id).slice(0, 10) : "—"; }
 
-  /* Brand mark: a hive cell holding a double helix. */
+  /* Brand (December 2026 art): the striped "S" and the SwarmblyAI wordmarks,
+     drawn as SVG by scripts/brand/make_brand.py.  Each image has a variant for
+     the light theme; CSS shows the one that matches. */
+  function themed(file, attrs) {
+    const dark = h("img.on-dark", { src: `/img/${file}.svg`, alt: "", ...attrs });
+    const light = h("img.on-light", { src: `/img/${file}-light.svg`, alt: "", ...attrs });
+    return h("span.brand-img", { "aria-hidden": "true" }, dark, light);
+  }
   function mark(size = 28) {
-    const s = svg("svg", { viewBox: "0 0 32 32", width: size, height: size, class: "mark", "aria-hidden": "true" });
-    s.appendChild(svg("path", { d: "M16 2 28 9v14L16 30 4 23V9Z", class: "mark-cell" }));
-    s.appendChild(svg("path", { d: "M11 8c10 4 0 12 10 16M21 8c-10 4 0 12-10 16", class: "mark-helix" }));
-    for (const y of [11, 16, 21]) s.appendChild(svg("line", { x1: 12.5, x2: 19.5, y1: y, y2: y, class: "mark-rung" }));
-    return s;
+    return themed(size < 48 ? "mark-small" : "mark", { height: size, class: "mark" });
+  }
+  function wordmark(name = "swarmblyapp", height = 22) {
+    const el = themed(`wordmark-${name}`, { height, class: "wordmark" });
+    el.removeAttribute("aria-hidden");
+    el.setAttribute("role", "img");
+    el.setAttribute("aria-label", { swarmblyapp: "SwarmblyApp", swarmblyai: "SwarmblyAI" }[name] || "Swarmbly");
+    return el;
+  }
+  function lockup(name = "swarmblyai", height = 48) {
+    const el = themed(`lockup-${name}`, { height, class: "lockup" });
+    el.removeAttribute("aria-hidden");
+    el.setAttribute("role", "img");
+    el.setAttribute("aria-label", { swarmblyapp: "SwarmblyApp", swarmblyai: "SwarmblyAI" }[name] || "Swarmbly");
+    return el;
   }
 
   const reducedMotion = () => document.body.classList.contains("reduce-motion") ||
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   return { h, svg, append, clear, $, t, readout, chip, button, toggle, select, modal, toast,
-           fmtBytes, fmtMs, fmtAgo, shortId, mark, reducedMotion };
+           fmtBytes, fmtMs, fmtAgo, shortId, mark, wordmark, lockup, reducedMotion };
 })();

@@ -921,3 +921,52 @@ def audit(answer: str, sources: list[dict[str, Any]]) -> dict[str, Any] | None:
                 bad.append({"row": row[0][:60], "column": header[j][:60] if j < len(header) else "",
                             "value": cell[:40]})
     return {"cells": cells, "unsupported": bad[:12]}
+
+
+def _row_key(line: str) -> str:
+    cells = [c.strip() for c in line.strip().strip("|").split("|")]
+    first = re.sub(r"[*_`]", "", cells[0] if cells else "")
+    import unicodedata
+    folded = "".join(c for c in unicodedata.normalize("NFKD", first.lower())
+                     if not unicodedata.combining(c))
+    return " ".join(folded.split())
+
+
+def drop_repeated_rows(text: str) -> tuple[str, dict[str, int]]:
+    """Remove table rows that repeat an earlier row's first cell, table by table.
+
+    A 7B model filled a "10 species" table with three names repeated (7 Dec
+    2026); a repeated row is never new information.  Returns the text and, per
+    table with repeats, ``{"removed": n, "kept": m}`` summed over the answer."""
+    lines = (text or "").split("\n")
+    out: list[str] = []
+    removed = kept = 0
+    seen: set[str] | None = None
+    header_seen = False
+    for line in lines:
+        is_row = line.lstrip().startswith("|")
+        if not is_row:
+            seen, header_seen = None, False
+            out.append(line)
+            continue
+        if seen is None:
+            seen, header_seen = set(), False
+        if re.match(r"^\s*\|?[\s:|-]+\|?\s*$", line):
+            header_seen = True
+            out.append(line)
+            continue
+        if not header_seen:
+            out.append(line)          # the header row
+            continue
+        key = _row_key(line)
+        if key and key in seen:
+            removed += 1
+            continue
+        if key:
+            seen.add(key)
+        kept += 1
+        out.append(line)
+    if not removed:
+        return text, {}
+    return "\n".join(out), {"removed": removed, "kept": kept}
+
