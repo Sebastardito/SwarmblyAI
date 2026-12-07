@@ -29,6 +29,8 @@ class BackendRegistry:
 
     def resolve(self, config: dict[str, Any]) -> StreamBackend:
         model_cfg = config.get("model", {})
+        from . import thinking
+        thinking.configure(model_cfg)
         backend = model_cfg.get("backend", "auto")
         url = model_cfg.get("backend_url", "") or ""
         if backend not in KNOWN_BACKENDS:

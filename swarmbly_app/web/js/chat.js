@@ -79,6 +79,12 @@ const Chat = (() => {
         team = teams.find((item) => item.id === value) || null;
         renderTeamSelector();
       }, { "aria-label": t("chat.team") });
+    // Reasoning: auto = the model's default; on/off is sent with each message
+    els.think = select([
+      { value: "auto", label: t("chat.thinkAuto") },
+      { value: "on", label: t("chat.thinkOn") },
+      { value: "off", label: t("chat.thinkOff") }], loadThink(),
+      (value) => saveThink(value), { "aria-label": t("chat.think") });
     els.useTools = h("input", { type: "checkbox" });
     els.useToolsRow = h("label.inline.small.tools-toggle",
       els.useTools, h("span", t("chat.useTools")));
@@ -98,6 +104,7 @@ const Chat = (() => {
         h("label.inline", h("span", t("chat.model")), els.model),
         h("label.inline", h("span", t("skills.pick")), els.skill),
         h("label.inline", h("span", t("chat.team")), els.team),
+        h("label.inline", h("span", t("chat.think")), els.think),
         els.useToolsRow,
         h("span.spacer"), els.stop, els.send),
       els.hint);
@@ -756,7 +763,7 @@ const Chat = (() => {
     try {
       res = await Api.post(`/api/conversations/${encodeURIComponent(active)}/messages`, {
         text: job.operation, mode, model: els.model.value, recipe: "list",
-        list_job: job });
+        list_job: job, think: thinkValue() });
     } catch (err) { UI.toast(err.message, "error"); return; }
     els.thread.querySelector(".empty-state")?.remove();
     track(res);
@@ -885,11 +892,19 @@ const Chat = (() => {
   /* Research: the query is proposed before the answer, and nothing is sent
      until the user approves it (and may edit it). The optional author field
      opens the same consent box an author lookup always uses. */
+  /* The proposed query and, when there is one, its English version: both are
+     searched ("… | …"), and the user sees and may edit both before sending. */
+  function withAlt(offer) {
+    const q = (offer && offer.query) || "";
+    const alt = (offer && offer.query_alt) || "";
+    return alt && !q.includes("|") ? `${q} | ${alt}` : q;
+  }
+
   async function approveResearch(text) {
     let proposed = "", removed = [], empty = false;
     try {
       const offer = await Api.post("/api/recipes/query", { text, project_id: projects.active || "" });
-      proposed = offer.query || "";
+      proposed = withAlt(offer);
       removed = offer.removed || [];
       empty = !!offer.empty;
     } catch (e) { proposed = ""; }
@@ -1146,6 +1161,15 @@ const Chat = (() => {
     if (team) extra.team_id = team.id;
     if (els.useTools.checked) extra.use_tools = true;
     let researchAuthor = "";
+    if (!recipe && EXPLICIT_WEB.test(els.input.value)) {
+      // "haz búsquedas en internet": ask before answering, not after (the
+      // answer used to come from the documents with a button to search later)
+      const approved = await approveResearch(els.input.value.trim());
+      if (approved) {
+        extra.allow_public = true;
+        extra.web_query = approved.query;
+      }
+    }
     if (recipe === "research") {
       const approved = await approveResearch(els.input.value.trim());
       if (!approved) return;
@@ -1168,7 +1192,7 @@ const Chat = (() => {
     let res;
     try {
       res = await Api.post(`/api/conversations/${encodeURIComponent(active)}/messages`,
-        { text, mode: els.mode.value, model: els.model.value, ...extra });
+        { text, mode: els.mode.value, model: els.model.value, think: thinkValue(), ...extra });
     } catch (err) {
       UI.toast(err.message, "error");
       return;
@@ -1277,6 +1301,21 @@ const Chat = (() => {
   }
 
   function scroll() { els.thread.scrollTop = els.thread.scrollHeight; }
+
+  // a search verb and the internet in the same sentence ("haz búsquedas en internet")
+  const EXPLICIT_WEB = /(busc\w*|b[uú]squedas?|investig\w*|consult\w*|search\w*|look\s+up)[^.?!\n]{0,40}(internet|en\s+l[ií]nea|online|la\s+web|the\s+web)|(internet|en\s+l[ií]nea|online)[^.?!\n]{0,20}(busc\w*|search\w*)/i;
+
+  /* The Reasoning switch: remembered on this computer, sent with every message. */
+  function loadThink() {
+    try { return localStorage.getItem("swarmbly.think") || "auto"; } catch (_) { return "auto"; }
+  }
+  function saveThink(value) {
+    try { localStorage.setItem("swarmbly.think", value); } catch (_) { /* private mode */ }
+  }
+  function thinkValue() {
+    const v = els.think ? els.think.value : "auto";
+    return v === "on" ? true : v === "off" ? false : null;
+  }
 
   /* A thinking model's reasoning: shown while it streams (open), folded once
      the answer is in.  It is never part of the answer text. */
@@ -1569,7 +1608,7 @@ const Chat = (() => {
   /* 3.1: online search only with the user's yes, the query in view and editable. */
   async function searchOnline(m) {
     const offer = m.meta.web_offer || m.meta.web_search || {};
-    const q = h("input.text", { type: "text", value: offer.query || "",
+    const q = h("input.text", { type: "text", value: withAlt(offer),
       "aria-label": t("chat.webQuery") });
     const termsBox = h("div.terms-box");
     const keep = h("input", { type: "checkbox" });
@@ -1774,7 +1813,7 @@ const Chat = (() => {
     if (!active) return;
     try {
       track(await Api.post(`/api/conversations/${encodeURIComponent(active)}/messages/${encodeURIComponent(messageId)}/retry`,
-        opts));
+        { think: thinkValue(), ...opts }));
     } catch (err) { UI.toast(err.message, "error"); }
   }
 

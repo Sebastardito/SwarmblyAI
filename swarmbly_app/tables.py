@@ -933,39 +933,57 @@ def _row_key(line: str) -> str:
 
 
 def drop_repeated_rows(text: str) -> tuple[str, dict[str, int]]:
-    """Remove table rows that repeat an earlier row's first cell, table by table.
+    """Remove table rows that repeat an earlier row's first cell.
 
-    A 7B model filled a "10 species" table with three names repeated (7 Dec
-    2026); a repeated row is never new information.  Returns the text and, per
-    table with repeats, ``{"removed": n, "kept": m}`` summed over the answer."""
+    A 7B model filled a "10 species" table with three names repeated, and
+    another wrote the same table twice (7 Dec 2026); a repeated row is never
+    new information.  Rows are compared within a table and across tables with
+    the same header; a table left with no rows is removed whole.  Returns the
+    text and ``{"removed": n, "kept": m}`` (empty when nothing repeated)."""
     lines = (text or "").split("\n")
-    out: list[str] = []
-    removed = kept = 0
-    seen: set[str] | None = None
-    header_seen = False
+    blocks: list[tuple[bool, list[str]]] = []
     for line in lines:
         is_row = line.lstrip().startswith("|")
-        if not is_row:
-            seen, header_seen = None, False
-            out.append(line)
+        if blocks and blocks[-1][0] == is_row:
+            blocks[-1][1].append(line)
+        else:
+            blocks.append((is_row, [line]))
+    seen: dict[str, set[str]] = {}
+    removed = kept = 0
+    out: list[str] = []
+    for is_table, block in blocks:
+        if not is_table:
+            out += block
             continue
-        if seen is None:
-            seen, header_seen = set(), False
-        if re.match(r"^\s*\|?[\s:|-]+\|?\s*$", line):
-            header_seen = True
-            out.append(line)
+        rule = next((i for i, l in enumerate(block)
+                     if re.match(r"^\s*\|?[\s:|-]+\|?\s*$", l)), None)
+        if rule is None:
+            out += block
             continue
-        if not header_seen:
-            out.append(line)          # the header row
-            continue
-        key = _row_key(line)
-        if key and key in seen:
-            removed += 1
-            continue
-        if key:
-            seen.add(key)
-        kept += 1
-        out.append(line)
+        head = block[:rule + 1]
+        header_key = _row_key(block[0]) + "|" + str(block[0].count("|"))
+        keys = seen.setdefault(header_key, set())
+        rows = []
+        for line in block[rule + 1:]:
+            key = _row_key(line)
+            if key and key in keys:
+                removed += 1
+                continue
+            if key:
+                keys.add(key)
+            kept += 1
+            rows.append(line)
+        if rows:
+            out += head + rows
+        else:
+            # a table left empty goes whole, with the heading just above it
+            while out and not out[-1].strip():
+                out.pop()
+            if out and out[-1].lstrip().startswith("#"):
+                out.pop()
+                while out and not out[-1].strip():
+                    out.pop()
+            out.append("")
     if not removed:
         return text, {}
     return "\n".join(out), {"removed": removed, "kept": kept}

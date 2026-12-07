@@ -43,6 +43,9 @@ DEFAULTS: dict[str, Any] = {
         "max_tokens": 1024,
         "temperature": 0.2,
         "think": None,                # Ollama: false turns off a reasoning model's thinking (None: not sent)
+        "context_min": 8192,          # Ollama num_ctx: never below this (Ollama's own default is 4096)
+        "context_max": 32768,         # ... and never above (memory grows with it)
+        "think_budget": 6144,         # tokens a reasoning model may think before its answer
         "embedder": "hash",           # hash (lexical) | server (Ollama /embeddings)
         "embed_model": "nomic-embed-text",
         "max_tokens_per_fragment": 400,
@@ -275,6 +278,13 @@ DEFAULTS: dict[str, Any] = {
         "web_missing_names": True,    # 3.3 recipe 3: each result says which asked names it does not mention
         "web_after_sources": True,    # 3.3 recipe 3: the approved search's results after the documents, by the question
     },
+    "ollama": {
+        "autostart": False,           # start ollama serve with these settings when Swarmbly starts
+        "env": {},                    # Ollama settings (environment variables) the user changed
+        "cleared": [],                # suggested settings the user turned off
+        "extra_env": [],              # the user's own NAME=value lines
+        "binary": "",                 # path to ollama; empty = found on PATH
+    },
     "evidence": {
         # On by default since P2e round 12: with operation-aware lookups,
         # Wikidata and subject resolution it fixed what the models lacked and
@@ -463,6 +473,9 @@ _ENUMS = {
 }
 _RANGES = {
     "model.max_tokens": (16, 32768),
+    "model.context_min": (2048, 262144),
+    "model.context_max": (2048, 262144),
+    "model.think_budget": (512, 65536),
     "model.max_tokens_per_fragment": (16, 8192),
     "model.temperature": (0.0, 2.0),
     "model.local_parallel": (1, 4),

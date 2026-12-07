@@ -6,7 +6,7 @@
 
 const Settings = (() => {
   const { h, clear, t, chip, button, toggle, select, readout } = UI;
-  const TABS = ["recommended", "general", "models", "swarm", "privacy", "tools", "results", "permissions", "system"];
+  const TABS = ["recommended", "general", "models", "ollama", "swarm", "privacy", "tools", "results", "permissions", "system"];
   let root;
   let tab = "recommended";
   const els = {};
@@ -62,6 +62,9 @@ const Settings = (() => {
       { key: "model.local_models", type: "models", showIf: (c) => c.model?.multi_model },
       { key: "model.local_parallel", type: "number", min: 1, max: 4, showIf: (c) => c.model?.multi_model },
       { key: "model.max_tokens", type: "number", min: 16, max: 32768 },
+      { key: "model.context_min", type: "number", min: 2048, max: 262144, step: 1024 },
+      { key: "model.context_max", type: "number", min: 2048, max: 262144, step: 1024 },
+      { key: "model.think_budget", type: "number", min: 512, max: 65536, step: 512 },
       { key: "model.temperature", type: "number", min: 0, max: 2, step: 0.1 },
       { key: "model.max_tokens_per_fragment", type: "number", min: 16, max: 8192, advanced: true },
       { key: "model.embedder", type: "select", options: [["hash", "embedder.hash"], ["server", "embedder.server"]] },
@@ -166,7 +169,8 @@ const Settings = (() => {
   function renderTab() {
     els.tabs.querySelectorAll(".tab").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === tab)));
     clear(els.body);
-    const fn = { recommended: renderRecommended, permissions: renderPermissions, system: renderSystem }[tab];
+    const fn = { recommended: renderRecommended, permissions: renderPermissions, system: renderSystem,
+      ollama: renderOllama }[tab];
     if (fn) return fn();
     if (tab === "tools") return renderTools();
     renderFields(FIELDS[tab] || []);
@@ -808,6 +812,155 @@ const Settings = (() => {
     };
     await paint();
     return section;
+  }
+
+  // ---- Ollama: its settings, restart and log ----------------------------------
+  async function renderOllama() {
+    let st;
+    try { st = await Api.get("/api/ollama/server"); }
+    catch (e) { els.body.appendChild(h("p.error", e.message)); return; }
+    if (tab !== "ollama") return;
+    clear(els.body);
+    const values = { ...(st.values || {}) };
+    const cleared = new Set(st.cleared || []);
+    const stateText = !st.running ? t("ollama.stopped")
+      : st.managed ? `${t("ollama.running")} · ${t("ollama.managed")}` : `${t("ollama.running")} · ${t("ollama.external")}`;
+    const p = st.profile || {};
+    els.body.appendChild(h("section.subpanel",
+      h("h3", t("ollama.title")), h("p.muted", t("ollama.lede")),
+      h("div.readouts",
+        UI.readout(t("ollama.state"), stateText, "measured"),
+        UI.readout(t("ollama.system"), `${p.os || "?"} · ${p.machine || "?"} · ${p.memory_gb || "?"} GB`, "measured"),
+        UI.readout(t("ollama.accel"), p.accelerator || "?", "measured"),
+        UI.readout(t("ollama.binary"), st.binary || "—", st.binary ? "measured" : "unknown")),
+      st.binary ? null : h("p.error", t("ollama.notFound")),
+      (st.notes || []).length ? h("ul.notes", st.notes.map((n) => h("li", n))) : null));
+
+    const groups = {};
+    for (const o of st.options || []) (groups[o.group] = groups[o.group] || []).push(o);
+    const form = h("section.subpanel.ollama-settings");
+    for (const [group, opts] of Object.entries(groups)) {
+      form.appendChild(h("h3.field-group", t(`ollama.group.${group}`, group)));
+      for (const o of opts) form.appendChild(ollamaField(o, st.suggested?.[o.key], values, cleared));
+    }
+    const extra = h("textarea.text", { rows: 3, spellcheck: "false",
+      placeholder: "OLLAMA_GPU_OVERHEAD=536870912" });
+    extra.value = (st.extra_env || []).join("\n");
+    form.appendChild(h("label.stack", h("span", t("ollama.extra")), extra,
+      h("span.muted.small", t("ollama.extraHelp"))));
+    const binary = h("input.text", { type: "text", value: st.configured_binary || "",
+      placeholder: st.binary || "/usr/local/bin/ollama", spellcheck: "false" });
+    form.appendChild(h("label.stack", h("span", t("ollama.binaryPath")), binary,
+      h("span.muted.small", t("ollama.binaryHelp"))));
+    const auto = h("input", { type: "checkbox" });
+    auto.checked = !!st.autostart;
+    form.appendChild(h("label.inline", auto, h("span", t("ollama.autostart"))));
+    form.appendChild(h("p.muted.small", t("ollama.autostartHelp")));
+    const effective = h("p.muted.small.mono");
+    const paintEffective = (env) => {
+      effective.textContent = `${t("ollama.effective")}: ` +
+        (Object.entries(env || {}).map(([k, v]) => `${k}=${v}`).join("  ") || "—");
+    };
+    paintEffective(st.effective);
+    form.appendChild(effective);
+    const body = () => ({
+      values, cleared: [...cleared], autostart: auto.checked, binary: binary.value.trim(),
+      extra_env: extra.value.split("\n").map((x) => x.trim()).filter(Boolean) });
+    const save = async (quiet) => {
+      const res = await Api.put("/api/ollama/server/settings", body());
+      paintEffective(res.effective);
+      if (!quiet) UI.toast(t("ollama.saved"));
+      return res;
+    };
+    const restart = async (replace = false) => {
+      try { await save(true); } catch (e) { UI.toast(e.message, "error"); return; }
+      let res;
+      try { res = await Api.post("/api/ollama/server/restart", { replace }); }
+      catch (e) { UI.toast(e.message, "error"); return; }
+      if (res.ok) { UI.toast(t("ollama.restarted")); renderOllama(); return; }
+      if (res.reason === "external_running") {
+        const ok = await UI.modal(t("ollama.replaceTitle"), h("p", t("ollama.replaceBody")), [
+          { label: t("common.cancel"), value: false, kind: "ghost" },
+          { label: t("ollama.replace"), value: true, kind: "primary" }]);
+        if (ok) restart(true);
+        return;
+      }
+      if (res.reason === "system_service") {
+        await UI.modal(t("ollama.failed"), h("div",
+          h("p", t("ollama.systemService")), h("pre.mono", res.detail || "")), [
+          { label: t("common.close"), value: true, kind: "primary" }]);
+        return;
+      }
+      UI.toast(`${t("ollama.failed")}: ${res.reason || ""}`, "error");
+      refreshLog();
+    };
+    form.appendChild(h("div.actions",
+      button(t("ollama.save"), async () => { try { await save(false); } catch (e) { UI.toast(e.message, "error"); } }, "ghost"),
+      button(t("ollama.restart"), () => restart(false)),
+      st.managed ? button(t("ollama.stop"), async () => { await Api.post("/api/ollama/server/stop", {}); renderOllama(); }, "ghost") : null));
+    els.body.appendChild(form);
+
+    const logBox = h("pre.ollama-log");
+    const source = h("p.muted.small");
+    const refreshLog = async () => {
+      try {
+        const lg = await Api.get("/api/ollama/server/log?lines=300");
+        source.textContent = `${t("ollama.logSource")}: ${lg.source || "—"}`;
+        logBox.textContent = (lg.lines || []).join("\n") || t("ollama.logEmpty");
+        logBox.scrollTop = logBox.scrollHeight;
+      } catch (e) { logBox.textContent = e.message; }
+    };
+    const follow = h("input", { type: "checkbox" });
+    let timer = null;
+    follow.addEventListener("change", () => {
+      clearInterval(timer);
+      if (follow.checked) timer = setInterval(() => { if (tab === "ollama" && logBox.isConnected) refreshLog(); else clearInterval(timer); }, 3000);
+    });
+    els.body.appendChild(h("section.subpanel",
+      h("h3", t("ollama.log")), source,
+      h("div.actions", button(t("ollama.logRefresh"), refreshLog, "ghost small"),
+        h("label.inline.small", follow, h("span", t("ollama.logFollow")))),
+      logBox));
+    refreshLog();
+  }
+
+  /* One Ollama setting: its explanation, the suggested value, and the user's. */
+  function ollamaField(o, suggestedValue, values, cleared) {
+    const current = values[o.key] ?? "";
+    let input;
+    const set = (v) => {
+      const text = String(v ?? "").trim();
+      if (text === "") delete values[o.key]; else values[o.key] = text;
+      cleared.delete(o.key);
+      state.textContent = describe();
+    };
+    if (o.type === "bool") {
+      input = select([{ value: "", label: "—" }, { value: "1", label: "1" }, { value: "0", label: "0" }],
+        current, set, { "aria-label": o.key });
+    } else if (o.type === "choice") {
+      input = select([{ value: "", label: "—" }, ...o.choices.map((c) => ({ value: c, label: c }))],
+        current, set, { "aria-label": o.key });
+    } else {
+      input = h("input.text", { type: o.type === "int" ? "number" : "text", value: current,
+        min: o.range?.[0], max: o.range?.[1], "aria-label": o.key,
+        placeholder: suggestedValue ?? "" });
+      input.addEventListener("change", () => set(input.value));
+    }
+    const describe = () => {
+      if (cleared.has(o.key)) return `${t("ollama.off")}`;
+      if (values[o.key] !== undefined) return `${t("ollama.yourValue")}: ${values[o.key]}`;
+      return suggestedValue !== undefined ? `${t("ollama.suggested")}: ${suggestedValue}` : "—";
+    };
+    const state = h("span.chip.small", describe());
+    const off = suggestedValue !== undefined
+      ? button(t("ollama.turnOff"), () => { delete values[o.key]; cleared.add(o.key); input.value = ""; state.textContent = describe(); }, "ghost small")
+      : null;
+    const reset = suggestedValue !== undefined
+      ? button(t("ollama.useSuggested"), () => { delete values[o.key]; cleared.delete(o.key); input.value = ""; state.textContent = describe(); }, "ghost small")
+      : null;
+    return h("div.field.ollama-field",
+      h("div.field-head", h("code", o.key), state),
+      h("p.muted.small", o.help), h("div.field-controls", input, reset, off));
   }
 
   function relabel() { build(); renderTab(); }

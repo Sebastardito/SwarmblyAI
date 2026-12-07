@@ -20,8 +20,64 @@ from typing import Callable
 # still thinking and no answer was written.
 THINK_BUDGET_TOKENS = 6144
 
+# The context window asked of Ollama.  Without num_ctx Ollama uses its own
+# default (4096 tokens below 24 GiB of VRAM) and silently drops the start of a
+# longer prompt: the system prompt and the instructions went first (a 4573-token
+# prompt on 7 Dec 2026).  Settings → Models changes these (model.context_min,
+# model.context_max, model.think_budget).
+SETTINGS = {"context_min": 8192, "context_max": 32768, "think_budget": THINK_BUDGET_TOKENS}
+
 _SINK: contextvars.ContextVar[Callable[[str], None] | None] = contextvars.ContextVar(
     "swarmbly_thinking_sink", default=None)
+# The chat's "Reasoning" switch for this request: None = the model's default
+_MODE: contextvars.ContextVar[bool | None] = contextvars.ContextVar("swarmbly_thinking_mode",
+                                                                  default=None)
+
+
+def configure(model_cfg: dict) -> None:
+    """Read the context and reasoning budgets from the model settings."""
+    def number(key: str, low: int, high: int) -> None:
+        try:
+            value = int(model_cfg.get(key) or SETTINGS[key])
+        except (TypeError, ValueError):
+            return
+        SETTINGS[key] = max(low, min(high, value))
+    number("context_min", 2048, 262144)
+    number("context_max", 2048, 262144)
+    number("think_budget", 512, 65536)
+    if SETTINGS["context_max"] < SETTINGS["context_min"]:
+        SETTINGS["context_max"] = SETTINGS["context_min"]
+
+
+def set_mode(mode: bool | None) -> contextvars.Token:
+    return _MODE.set(mode)
+
+
+def reset_mode(token: contextvars.Token) -> None:
+    _MODE.reset(token)
+
+
+def mode() -> bool | None:
+    return _MODE.get()
+
+
+_LAST_CTX: dict[tuple[str, str], int] = {}
+
+
+def context_size(url: str, model: str, prompt_chars: int, num_predict: int) -> tuple[int, int]:
+    """The num_ctx for this call and the prompt's estimated tokens.
+
+    Steps of 4096 tokens, never below the last size used for the same model on
+    the same server (Ollama reloads a model whenever num_ctx changes), within
+    the configured minimum and maximum."""
+    estimate = int(prompt_chars / 3.0) + 64
+    need = estimate + num_predict + 256
+    step = 4096
+    size = ((need + step - 1) // step) * step
+    size = max(size, SETTINGS["context_min"], _LAST_CTX.get((url, model), 0))
+    size = min(size, SETTINGS["context_max"])
+    _LAST_CTX[(url, model)] = size
+    return size, estimate
 
 
 def set_sink(sink: Callable[[str], None] | None) -> contextvars.Token:
