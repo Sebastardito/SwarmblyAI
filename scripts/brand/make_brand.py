@@ -1,23 +1,24 @@
 #!/usr/bin/env python3
-"""Build Swarmbly's mark and wordmarks as plain SVG (no fonts, no scripts).
+"""Build Swarmbly's wordmarks and lockups as plain SVG (no fonts, no scripts).
 
-The style follows the project art (December 2026): an "S" made of horizontal
-bars with a cyan → green → blue gradient and short motion dashes; the network
-around it is violet and orange, which the name suffixes (AI, App, LCE, Core)
-take.  Letter outlines come from Montserrat ExtraBold (SIL Open Font License);
-pass the variable font file:
+The style follows the project art (December 2026): the S traced from the art
+(trace_s.py), slanted, made of bars that run cyan → green → blue, with motion
+dashes; the network around it is violet and orange, which the name suffixes
+(AI, App, LCE, Core) take.  Letters come from Montserrat ExtraBold (SIL Open
+Font License), slanted like the S and filled with the same bars:
 
-    python scripts/brand/make_brand.py --font Montserrat[wght].ttf --out swarmbly_app/web/img
+    python scripts/brand/make_brand.py --font Montserrat[wght].ttf --mark mark.svg --out docs/brand
 
-Writes, for a dark ground and (``-light``) a light one: mark.svg (the S),
-mark-small.svg (fewer, thicker bars for 16–32 px), and wordmark-<name>.svg and
-lockup-<name>.svg for SwarmblyAI, SwarmblyApp, SwarmblyLCE and SwarmblyCore.
-The output is deterministic.
+Writes wordmark-<name>.svg and lockup-<name>.svg (the traced S and the name)
+for SwarmblyAI, SwarmblyApp, SwarmblyLCE and SwarmblyCore, for a dark ground
+and (``-light``) a light one.  The output is deterministic.
 """
 from __future__ import annotations
 
 import argparse
+import math
 import random
+import re
 from pathlib import Path
 
 from fontTools.pens.boundsPen import BoundsPen
@@ -38,6 +39,7 @@ PALETTES = {
         "trail_main": "#0a95b8", "trail_low": "#1764c8", "trail_suffix": "#d96a0b",
     },
 }
+SLANT = -11          # degrees, as the bars of the S lean
 NAMES = {"swarmblyai": ("Swarmbly", "AI"), "swarmblyapp": ("Swarmbly", "App"),
          "swarmblylce": ("Swarmbly", "LCE"), "swarmblycore": ("Swarmbly", "Core")}
 
@@ -119,86 +121,65 @@ def trails(x: float, y0: float, y1: float, rows: int, direction: int, seed: int,
     return "".join(out)
 
 
-def mark_svg(font: TTFont, palette: dict, small: bool = False) -> str:
-    d, _, (bx0, by0, bx1, by1) = outline(font, "S", 0, 0, 100)
-    h = by1 - by0
-    rows = 7 if small else 17
-    gap = 0.26 if small else 0.32
-    pad_x = 6 if small else 30
-    body = bars(bx0 - 2, by0, bx1 + 2, by1, rows, 7, "url(#g)", gap, 0.0 if small else 0.45)
-    extra = "" if small else (
-        trails(bx1 - 6, by0, by0 + h * 0.47, 8, 1, 3, palette["trail_main"], 30, gap, 0.6)
-        + trails(bx0 + 6, by0 + h * 0.53, by1, 8, -1, 5, palette["trail_low"], 30, gap, 0.6))
-    vb = (bx0 - pad_x, by0 - 6, (bx1 - bx0) + 2 * pad_x, h + 12)
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vb[0]:.1f} {vb[1]:.1f} {vb[2]:.1f} '
-            f'{vb[3]:.1f}" role="img" aria-label="Swarmbly"><title>Swarmbly</title><defs>'
-            f'{gradient("g", palette["main"], bx0, by0, bx1, by1)}'
-            f'<clipPath id="c"><path d="{d}"/></clipPath></defs>'
-            f'<g clip-path="url(#c)">{body}</g>{extra}</svg>')
-
-
-def wordmark_svg(font: TTFont, name: str, palette: dict, with_mark: bool = False) -> str:
+def wordmark_svg(font: TTFont, name: str, palette: dict, mark: str | None = None) -> str:
+    """The name, slanted and barred; with ``mark`` (the traced S's SVG) in front."""
     base, suffix = NAMES[name]
     size = 100
     x = 0.0
-    defs, parts = [], []
+    defs, parts, front = [], [], ""
     left = -6.0
-    top_extra = bottom_extra = 0.0
-    if with_mark:
-        d, _, (mx0, my0, mx1, my1) = outline(font, "S", 0, 0, 132)
-        dx, dy = -mx0, -36 - (my0 + my1) / 2   # centred on the capitals
-        mh = my1 - my0
-        mtop = my0 + dy
-        defs.append(gradient("m", palette["main"], 0, mtop, mx1 - mx0, mtop + mh))
-        defs.append(f'<clipPath id="mc"><path transform="translate({dx:.2f} {dy:.2f})" d="{d}"/></clipPath>')
-        parts.append(f'<g clip-path="url(#mc)">{bars(-2, mtop, mx1 - mx0 + 2, mtop + mh, 17, 7, "url(#m)")}</g>')
-        parts.append(trails(-4, mtop + mh * 0.53, mtop + mh, 8, -1, 5, palette["trail_low"], 26, every=0.55))
-        x = mx1 - mx0 + 30
-        left = -40.0
-        top_extra, bottom_extra = mtop, mtop + mh
+    if mark:
+        vb = [float(v) for v in re.search(r'viewBox="([^"]+)"', mark).group(1).split()]
+        body = re.sub(r"^<svg[^>]*>|</svg>\s*$", "", mark.strip())
+        mh = 104.0                                   # a little taller than the capitals
+        mw = mh * vb[2] / vb[3]
+        front = (f'<svg x="0" y="{-70 - (mh - 70) / 2:.1f}" width="{mw:.1f}" height="{mh:.1f}" '
+                 f'viewBox="{" ".join(f"{v:g}" for v in vb)}">{body}</svg>')
+        x = mw + 18
     d1, adv1, b1 = outline(font, base, x, 0, size, tracking=1.0)
     d2, _, b2 = outline(font, suffix, x + adv1 + 4, 0, size, tracking=1.0)
     top = min(b1[1], b2[1])
-    cap_bottom = 0.0                       # baseline: the bars span the letters' body
     bottom = max(b1[3], b2[3])
     defs.append(gradient("g", palette["main"], b1[0], top, b1[2], bottom))
     defs.append(gradient("v", palette["suffix"], b2[0], top, b2[2], bottom))
     defs.append(f'<clipPath id="b"><path d="{d1}"/></clipPath>')
     defs.append(f'<clipPath id="s"><path d="{d2}"/></clipPath>')
     rows = 12
-    pitch = (cap_bottom - top) / 10          # ten rows over the capital height
-    parts.append(f'<g clip-path="url(#b)">'
-                 f'{bars(b1[0] - 2, top, b1[2] + 2, top + pitch * rows, rows, 11, "url(#g)", 0.3, 0.35)}</g>')
-    parts.append(f'<g clip-path="url(#s)">'
-                 f'{bars(b2[0] - 2, top, b2[2] + 2, top + pitch * rows, rows, 13, "url(#v)", 0.3, 0.35)}</g>')
-    parts.append(trails(b2[2] + 2, top, top + pitch * 5, 5, 1, 17, palette["trail_suffix"], 54, 0.3, 0.7))
-    vb_top = min(top, top_extra) - 8
-    vb_bottom = max(bottom, bottom_extra) + 8
-    width = b2[2] + 64 - left
+    pitch = (0.0 - top) / 10                 # ten rows over the capital height
+    letters = (f'<g clip-path="url(#b)">'
+               f'{bars(b1[0] - 2, top, b1[2] + 2, top + pitch * rows, rows, 11, "url(#g)", 0.3, 0.35)}</g>'
+               f'<g clip-path="url(#s)">'
+               f'{bars(b2[0] - 2, top, b2[2] + 2, top + pitch * rows, rows, 13, "url(#v)", 0.3, 0.35)}</g>'
+               f'{trails(b2[2] + 2, top, top + pitch * 5, 5, 1, 17, palette["trail_suffix"], 54, 0.3, 0.7)}')
+    # slant about the baseline: the tops lean right like the S
+    parts.append(f'<g transform="skewX({SLANT})">{letters}</g>')
+    lean = math.tan(math.radians(-SLANT)) * -top
+    vb_top = (min(top, -70 - (104 - 70) / 2) if mark else top) - 8
+    vb_bottom = (max(bottom, -70 + (104 + 70) / 2) if mark else bottom) + 8
+    width = b2[2] + lean + 66 - left
     label = base + suffix
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{left:.1f} {vb_top:.1f} {width:.1f} '
             f'{vb_bottom - vb_top:.1f}" role="img" aria-label="{label}"><title>{label}</title>'
-            f'<defs>{"".join(defs)}</defs>{"".join(parts)}</svg>')
+            f'<defs>{"".join(defs)}</defs>{front}{"".join(parts)}</svg>')
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--font", required=True, help="Montserrat variable font (OFL)")
+    ap.add_argument("--mark", required=True, help="the S traced by trace_s.py")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     font = load_font(a.font)
+    mark = Path(a.mark).read_text(encoding="utf-8")
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     for theme, palette in PALETTES.items():
         tail = "" if theme == "dark" else "-light"
-        (out / f"mark{tail}.svg").write_text(mark_svg(font, palette) + "\n", encoding="utf-8")
-        (out / f"mark-small{tail}.svg").write_text(mark_svg(font, palette, small=True) + "\n",
-                                                  encoding="utf-8")
         for name in NAMES:
             (out / f"wordmark-{name}{tail}.svg").write_text(
                 wordmark_svg(font, name, palette) + "\n", encoding="utf-8")
             (out / f"lockup-{name}{tail}.svg").write_text(
-                wordmark_svg(font, name, palette, True) + "\n", encoding="utf-8")
+                wordmark_svg(font, name, palette, mark) + "\n", encoding="utf-8")
     return 0
 
 

@@ -402,9 +402,10 @@ table.data td .chip { margin: 0 4px 4px 0; }
 /* ---- wizard --------------------------------------------------------------------------- */
 .wizard { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; padding: 16px; overflow: auto;
   /* the project art behind the first-run guide, dimmed so the card stays readable */
-  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--abyss) 55%, transparent), var(--abyss) 78%),
-              url("/img/art.jpg") center / min(1100px, 140vmax) no-repeat, var(--abyss); }
-body.light .wizard { background: var(--abyss) var(--lattice); }
+  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--abyss) 30%, transparent), var(--abyss) 82%),
+              url("/img/art.svg") center / min(1100px, 140vmax) no-repeat, var(--abyss); }
+body.light .wizard { background: radial-gradient(ellipse at center, color-mix(in srgb, var(--abyss) 45%, transparent), var(--abyss) 80%),
+              url("/img/art-light.svg") center / min(1100px, 140vmax) no-repeat, var(--abyss); }
 .wizard-card { width: min(820px, 100%); background: color-mix(in srgb, var(--cell) 90%, transparent); backdrop-filter: blur(6px); border: 1px solid var(--membrane-strong); border-radius: var(--r-m); padding: 26px 30px; }
 .wizard-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
 .wizard-brand .brand-name { font-size: 22px; }
