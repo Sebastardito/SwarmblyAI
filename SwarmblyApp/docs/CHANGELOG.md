@@ -105,13 +105,15 @@ version is not bumped yet.
 
 **Brand.**
 
-- The project art's striped S and the SwarmblyAI wordmarks (and SwarmblyApp,
-  SwarmblyLCE, SwarmblyCore) replace the hive-cell mark: the sidebar shows the
-  S and SwarmblyApp, the first-run and join guides show SwarmblyAI over the
-  art, and the favicon is the S. The theme moves to the art's night blue, with
-  violet and orange for the network; each image has a light-theme variant.
-  The SVGs are plain paths made by `scripts/brand/make_brand.py`
-  (`docs/brand/README.md`).
+- The project art of December 2026, without its ground: the slanted S of
+  bars traced from the art, and the double helix of computers (orange and
+  violet strands, links, nodes, chips, servers, monitors, cubes) as vector
+  layers that can sit on any background. The SwarmblyAI, SwarmblyApp,
+  SwarmblyLCE and SwarmblyCore wordmarks are slanted like the S and made of
+  the same bars. The sidebar shows the S and SwarmblyApp, the first-run and
+  join guides show SwarmblyAI over the art, and the favicon is the S. The
+  theme moves to the art's night blue. Files, colours and the scripts that
+  make them: `docs/brand/README.md`.
 
 **Tests and compatibility.**
 

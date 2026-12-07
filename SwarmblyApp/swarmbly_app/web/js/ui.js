@@ -141,8 +141,8 @@ const UI = (() => {
   }
   function shortId(id) { return id ? String(id).slice(0, 10) : "—"; }
 
-  /* Brand (December 2026 art): the striped "S" and the SwarmblyAI wordmarks,
-     drawn as SVG by scripts/brand/make_brand.py.  Each image has a variant for
+  /* Brand (December 2026 art): the slanted S traced from the art and the
+     SwarmblyAI wordmarks (scripts/brand).  The wordmarks have a variant for
      the light theme; CSS shows the one that matches. */
   function themed(file, attrs) {
     const dark = h("img.on-dark", { src: `/img/${file}.svg`, alt: "", ...attrs });
@@ -150,7 +150,10 @@ const UI = (() => {
     return h("span.brand-img", { "aria-hidden": "true" }, dark, light);
   }
   function mark(size = 28) {
-    return themed(size < 48 ? "mark-small" : "mark", { height: size, class: "mark" });
+    // the S traced from the art reads on dark and light grounds alike
+    const file = size < 48 ? "mark-small" : "mark";
+    return h("span.brand-img", { "aria-hidden": "true" },
+      h("img.mark", { src: `/img/${file}.svg`, alt: "", height: size }));
   }
   function wordmark(name = "swarmblyapp", height = 22) {
     const el = themed(`wordmark-${name}`, { height, class: "wordmark" });
