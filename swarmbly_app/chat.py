@@ -31,6 +31,7 @@ from .inference.registry import BackendRegistry, IncompleteSettings
 from .recipes import CodeRecipeError, CodeUnavailableError
 
 MAX_CONTEXT_MESSAGES = 12
+MAX_THINKING_CHARS = 40_000   # reasoning kept with a message
 
 # A row whose answer is one of these says the datum is absent. Compared
 # case- and accent-insensitively, alone or with trailing punctuation.
@@ -110,6 +111,7 @@ class ActiveRequest:
     task: str = ""                 # the user text this request answers
     lang: str = ""                 # T10.17: the conversation's language for this answer
     partial_text: str = ""         # T10.17: what was already streamed before a stop
+    thinking_text: str = ""        # a thinking model's reasoning, kept apart from the answer
 
 
 # Possessives and "about me" in es/en/pt (not French "mes", the Spanish month);
@@ -897,9 +899,22 @@ class ChatService:
 
     def _run_generation(self, request: ActiveRequest, mode: str, model: str) -> None:
         """Every outbound call of this request is checked and recorded (3.0.1)."""
-        with egress.request_ledger(request.request_id) as ledger:
-            request.ledger = ledger
-            self._run_generation_inner(request, mode, model)
+        from .inference import thinking
+
+        def on_thinking(delta: str) -> None:
+            if len(request.thinking_text) < MAX_THINKING_CHARS:
+                request.thinking_text += delta
+            self.bus.publish("chat.thinking", request_id=request.request_id,
+                             conversation_id=request.conversation_id,
+                             message_id=request.message_id, delta=delta)
+
+        token = thinking.set_sink(on_thinking)
+        try:
+            with egress.request_ledger(request.request_id) as ledger:
+                request.ledger = ledger
+                self._run_generation_inner(request, mode, model)
+        finally:
+            thinking.reset_sink(token)
 
     def _run_generation_inner(self, request: ActiveRequest, mode: str, model: str) -> None:
         conv_id = request.conversation_id
@@ -1027,6 +1042,14 @@ class ChatService:
             want_public = (bool(ev_cfg.get("enabled")) and bool(ev_cfg.get("local_answers", True))
                            and wants_public(user_text) and request.recipe != "documents")
             lce_on = self.retriever is not None and self.retrieval_active(request.project_id)
+            if lce_on and _general_task(user_text, context) \
+                    and not self._named_documents(user_text, request.project_id):
+                # A request for code, or a follow-up about the code this
+                # conversation just wrote, is not about the user's documents:
+                # with them, "write a guide for the script" described a script
+                # from a paper in the project (7 Dec 2026).
+                lce_on = False
+                request.receipt_ctx["sources_skipped"] = "general_task"
             if lce_on and not passages_allowed:
                 # authorised for questions only: the documents stay out of the call
                 lce_on = False
@@ -1088,15 +1111,20 @@ class ChatService:
                 if expansion and expansion.keywords:
                     sources += _other_language(self.retriever, expansion.keywords, user_text,
                                                request.project_id, sources)
-                from .compose import is_composition, related
+                from .compose import is_composition, related, relevant_sources
                 named_docs = self._named_documents(user_text, request.project_id)
                 if sources and not named_docs and not _ABOUT_ME.search(user_text) \
-                        and not _FIRST_PERSON.search(user_text) and not related(
-                        f"{user_text} {extra_terms}", sources):
+                        and not _FIRST_PERSON.search(user_text):
                     # 3.2: nothing retrieved shares a word with the question: the
-                    # question is not about the user's documents
-                    request.receipt_ctx["sources_unrelated"] = len(sources)
-                    sources = []
+                    # question is not about the user's documents.  The retrieval
+                    # scores are ranks (reciprocal-rank fusion), so every question
+                    # got passages; each one must now share enough of the
+                    # question's own topic words to stay (7 Dec 2026).
+                    kept = (relevant_sources(f"{user_text} {extra_terms}", sources)
+                            if related(f"{user_text} {extra_terms}", sources) else [])
+                    if len(kept) < len(sources):
+                        request.receipt_ctx["sources_unrelated"] = len(sources) - len(kept)
+                    sources = kept
                 sources = self._whole_small_documents(
                     sources, request.project_id,
                     named=named_docs,
@@ -1830,6 +1858,18 @@ class ChatService:
                 if checker.note:
                     found["role_note"] = checker.note
                 extra["verification"] = found
+            from .tables import drop_repeated_rows
+            deduped, repeated = drop_repeated_rows(answer_text)
+            if repeated:
+                # never show the same row twice; say how many distinct rows remain
+                want = ((inv or {}).get("items") or {}).get("n")
+                answer_text = deduped.rstrip() + "\n\n" + _repeated_rows_note(
+                    repeated, want, request.lang or _lang(user_text))
+                try:
+                    result.text = answer_text
+                except Exception:
+                    pass
+                extra["repeated_rows"] = repeated
             extra["citations"] = _check_citations(answer_text, sources, history, web_found)
             if inv:
                 from . import compose
@@ -1863,7 +1903,11 @@ class ChatService:
             lang_ui = str(self.config().get("language") or "en")
             self._fail(request, _privacy_message(exc.kind, exc.destination, lang_ui, str(exc)))
         except (BackendError, IncompleteSettings, KeyError) as exc:
-            self._fail(request, str(exc))
+            if str(exc).startswith("thinking_exhausted"):
+                from .inference.thinking import exhausted_message
+                self._fail(request, exhausted_message(request.lang or _lang(request.task or "")))
+            else:
+                self._fail(request, str(exc))
         except Exception as exc:  # never leave a request hanging in "running"
             self._fail(request, f"unexpected error: {exc}")
 
@@ -3427,10 +3471,17 @@ class ChatService:
         meta.update(extra or {})
         if request.memory_saved:
             meta["memory_saved"] = request.memory_saved
+        if request.thinking_text:
+            meta["thinking"] = request.thinking_text
         content = ""
         if result is not None:
             content = result.text
             meta.update(result.to_dict())
+            if status == "done" and not (content or "").strip():
+                # an empty message looked like the app had hung (7 Dec 2026)
+                content = _empty_answer_note(request.lang or _lang(request.task or ""),
+                                             str(meta.get("finish_reason") or ""))
+                meta["empty_answer"] = True
         elif status == "stopped":
             # A cancel must leave a message: what was already streamed plus a
             # plain note saying the answer was stopped (T10.17).
@@ -3464,6 +3515,8 @@ class ChatService:
                                 "request_id": request.request_id}
         if swarm:
             meta["swarm"] = swarm
+        if request.thinking_text:
+            meta["thinking"] = request.thinking_text
         self._attach_receipt(request, meta, "")
         try:
             self.db.update_message(request.message_id,
@@ -4284,7 +4337,10 @@ def _check_citations(answer: str, sources: list[dict[str, Any]],
                          if lab in files and Path(name).name != Path(files[lab]).name})
     # share of the answer's sentences that carry a label (a first measure of
     # anchoring; it does not check that the label supports the sentence)
-    sentences = [x for x in re.split(r"(?<=[.!?])\s+|\n+", answer or "")
+    # Code is not a claim: its lines were listed as unsupported sentences and
+    # highlighted in a Python example (7 Dec 2026).
+    prose = _without_code(answer)
+    sentences = [x for x in re.split(r"(?<=[.!?])\s+|\n+", prose)
                  if len(x.split()) >= 6 and not x.strip().startswith(("#", "|"))]
     anchored = sum(1 for x in sentences if _CITE.search(x))
     coverage = round(anchored / len(sentences), 2) if sentences else None
@@ -4293,8 +4349,36 @@ def _check_citations(answer: str, sources: list[dict[str, Any]],
     if sources or (web or {}).get("results"):
         given = [str(x.get("text", "")) for x in sources]
         given += [f"{h.get('title', '')} {h.get('snippet', '')}" for h in (web or {}).get("results") or []]
-        out["unsupported"] = _unsupported(answer, given)
+        out["unsupported"] = _unsupported(prose, given)
     return out
+
+
+_FENCE = re.compile(r"^[ \t]*(```|~~~).*?^[ \t]*\1[ \t]*$", re.S | re.M)
+def _empty_answer_note(lang: str, finish_reason: str) -> str:
+    cut = finish_reason == "length"
+    if str(lang or "").startswith("es"):
+        return ("El modelo no escribió ninguna respuesta"
+                + (" antes de llegar a su límite de extensión" if cut else "")
+                + ". Prueba de nuevo, acota la pregunta o elige otro modelo.")
+    return ("The model wrote no answer" + (" before reaching its length limit" if cut else "")
+            + ". Try again, narrow the question, or pick another model.")
+
+
+def _repeated_rows_note(repeated: dict[str, int], want: int | None, lang: str) -> str:
+    removed, kept = repeated.get("removed", 0), repeated.get("kept", 0)
+    if str(lang or "").startswith("es"):
+        note = f"_Nota: se quitaron {removed} filas repetidas de la tabla; quedan {kept} distintas"
+        return note + (f" de las {want} pedidas._" if want and want != kept else "._")
+    note = f"_Note: {removed} repeated table rows were removed; {kept} distinct rows remain"
+    return note + (f" of the {want} asked for._" if want and want != kept else "._")
+
+
+def _without_code(answer: str) -> str:
+    """The answer's prose: fenced code blocks become blank lines (inline code
+    stays, so a flagged sentence still matches the shown text)."""
+    text = _FENCE.sub(lambda m: "\n" * m.group(0).count("\n"), answer or "")
+    # an unclosed fence (a cut answer) hides everything after it
+    return re.split(r"^[ \t]*(?:```|~~~)", text, maxsplit=1, flags=re.M)[0]
 
 
 _COMPARE = re.compile(r"\b(compar\w*|diferencia\w*|frente\s+a|versus|vs\.?|contrast\w*|difference)\b", re.I)
@@ -4360,6 +4444,31 @@ _FOLLOW_UP = re.compile(r"\b(este|esta|esto|ese|esa|eso|estos|estas|anterior|lo 
 def _previous_user_turn(context: list[dict[str, Any]]) -> str:
     users = [m["content"] for m in context if m.get("role") == "user"]
     return users[-2][:400] if len(users) >= 2 else ""
+
+
+_CODE_REQUEST = re.compile(
+    r"\b(c[oó]digo|script|programa|funci[oó]n|python|javascript|typescript|bash|sql|regex|"
+    r"code|function|program|snippet)\b", re.I)
+_DOCUMENT_CUE = re.compile(
+    r"\b(documentos?|fuentes|archivos?|notas|informes?|pdf|art[ií]culos?\s+(?:del|de\s+mi)|"
+    r"documents?|sources|files?|notes|reports?)\b", re.I)
+
+
+def _general_task(user_text: str, context: list[dict[str, Any]]) -> bool:
+    """A request for code, or about the code this conversation just wrote.
+
+    Neither is a question about the user's documents unless it names them
+    ("según mis notas", "el script del informe")."""
+    text = user_text or ""
+    if _DOCUMENT_CUE.search(text) or _ABOUT_ME.search(text):
+        return False
+    if _CODE_REQUEST.search(text):
+        return True
+    previous = next((m.get("content") or "" for m in reversed(context[:-1])
+                     if m.get("role") == "assistant"), "")
+    return "```" in previous and bool(re.search(
+        r"\b(script|c[oó]digo|programa|instructivo|ejemplos?\s+de\s+uso|ejec[uú]t\w*|"
+        r"guide|usage|run)\b", text, re.I))
 
 
 def _is_follow_up(text: str) -> bool:

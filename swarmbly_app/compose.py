@@ -43,7 +43,10 @@ _NUMBERS = {"un": 1, "una": 1, "uno": 1, "dos": 2, "tres": 3, "cuatro": 4, "cinc
 _NUM = r"(\d{1,2}|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|two|three|four|five|six|seven|eight|nine|ten)"
 _ITEMS = re.compile(_NUM + r"\s+(?:\w+\s+)?(recomendaciones|puntos|razones|ideas|pasos|acciones|conclusiones|"
                     r"preguntas|riesgos|ventajas|desventajas|lecciones|decisiones|propuestas|hallazgos|"
-                    r"recommendations|points|reasons|steps|actions|conclusions|risks|lessons|decisions|findings)\b",
+                    r"recommendations|points|reasons|steps|actions|conclusions|risks|lessons|decisions|findings|"
+                    # "una lista de 10 especies" was not counted (7 Dec 2026)
+                    r"especies|ejemplos|elementos|[ií]tems|nombres|opciones|herramientas|pa[ií]ses|libros|"
+                    r"species|examples|items|names|options|tools|countries|books)\b",
                     re.I)
 _GROUP = re.compile(r"\b(?:los|las|the)?\s*" + _NUM + r"\s+(sitios|lotes|parcelas|islas|especies|"
                     r"documentos|informes|poblaciones|variedades|sites|lots|plots|islands|species|populations)\b",
@@ -167,6 +170,19 @@ def checklist(inv: dict[str, Any], lang: str = "es") -> str:
     return "\n".join(lines)
 
 
+def _table_data_rows(text: str) -> int:
+    rows, after_rule = 0, False
+    for line in (text or "").split("\n"):
+        if not line.lstrip().startswith("|"):
+            after_rule = False
+            continue
+        if _TABLE_RULE.match(line):
+            after_rule = True
+            continue
+        rows += after_rule
+    return rows
+
+
 def check(answer: str, inv: dict[str, Any]) -> dict[str, Any]:
     """Which requirements the answer meets, by code."""
     text = answer or ""
@@ -181,6 +197,9 @@ def check(answer: str, inv: dict[str, Any]) -> dict[str, Any]:
         out["table"] = {"ok": bool(_TABLE_RULE.search(text))}
     if inv.get("items"):
         got = len(_ITEM_LINE.findall(text))
+        if inv.get("table") and _TABLE_RULE.search(text):
+            # items asked as a table: the table's data rows are the items
+            got = max(got, _table_data_rows(text))
         out["items"] = {"want": inv["items"]["n"], "got": got, "ok": got == inv["items"]["n"]}
     if inv.get("entities"):
         low_text = text.lower()
@@ -1304,6 +1323,34 @@ def related(question: str, sources: list[dict[str, Any]]) -> bool:
         if _stems(text) & asked or {c.lower() for c in _codes(text)} & asked:
             return True
     return False
+
+
+# Words that ask for a kind of answer, not about a topic: they must not make
+# a passage look related ("crea una lista … haz búsquedas en internet").
+_ASK_STEMS = {"lista", "crea", "creat", "busqu", "inter", "publi", "actua", "ejemp", "refie",
+              "inten", "codig", "scrip", "instr", "usage", "examp", "make", "list", "searc",
+              "polit", "resum", "infor", "tabla", "fuent"}
+
+
+def relevant_sources(question: str, sources: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The passages that share enough of the question's topic to be used.
+
+    A passage stays when it carries a code the question names ("AB1"), or at
+    least two of the question's topic words (one when the question has two or
+    fewer).  Rank-fused retrieval scores carry no absolute relevance, so a
+    question about Ecuadorian mammals got paragraphs of a mockingbird paper
+    that only shared "Ecuador" (7 Dec 2026)."""
+    asked = _request_stems(question) - _QUESTION_WORDS - _ASK_STEMS
+    codes = {c.lower() for c in _codes(question)}
+    if not asked and not codes:
+        return list(sources)
+    need = 1 if len(asked) <= 2 else 2
+    kept = []
+    for s in sources:
+        text = str(s.get("text", ""))
+        if {c.lower() for c in _codes(text)} & codes or len(_stems(text) & asked) >= need:
+            kept.append(s)
+    return kept
 
 
 def conflict_block(found: list[dict[str, Any]], lang: str = "es") -> str:

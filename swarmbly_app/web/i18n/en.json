@@ -120,6 +120,8 @@
   "placeholder": "Ask something. Lists and itemised tasks can be shared with the swarm.",
   "team": "Team",
   "teamNone": "No team",
+  "reasoning": "Model reasoning",
+  "reasoningLive": "Reasoning…",
   "hint.team": "A stored team runs this message as its plan. Privacy, role and passage rules still apply.",
   "partial": "partial answer",
   "partialTitle": "Some steps could not be completed; the answer names them and why.",

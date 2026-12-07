@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/lockup-swarmblyapp.svg">
+    <img src="docs/brand/lockup-swarmblyapp-light.svg" alt="SwarmblyApp" height="72">
+  </picture>
+</p>
+
 # Swarmbly App
 
 [![Tests](https://github.com/Sebastardito/SwarmblyApp/actions/workflows/tests.yml/badge.svg)](https://github.com/Sebastardito/SwarmblyApp/actions/workflows/tests.yml)

@@ -40,7 +40,12 @@ _FILLER = re.compile(
     r"that|this|esto|eso|este|esta|con|para|por|se|lo|le|les|es|son|no|est[eé]n|"
     r"papers?|latest|new|nuevos?|review|reviews|publicaciones|trabajos|investigaci[oó]n(?:es)?|"
     r"literature|literatura|bibliograf[ií]a|informaci[oó]n|information|some|any|algunos?|"
-    r"sobre|acerca|related|relacionad[oa]s?|tema|topic|me|show|give|list|lista)\b", re.I)
+    r"sobre|acerca|related|relacionad[oa]s?|tema|topic|me|show|give|list|lista|"
+    # instructions to the assistant, not the topic ("Refiérete a fuentes
+    # públicas", "haz búsquedas", "intentemos otra vez")
+    r"crea|crear|haz|has|hazme|escribe|redacta|genera|refi[eé]rete|intentemos|otra\s+vez|vez|"
+    r"fuentes|p[uú]blicas?|actualizad[oa]s?|b[uú]squedas?|tabla|resumen|actualidad|"
+    r"create|make|write|table|summary|sources|public|updated|current)\b", re.I)
 # Words that say nothing about the topic: a result must share something more
 # specific with the query (4th test: "cucujos recent papers" returned papers on
 # biosensors, and "Charles Darwin" for mockingbirds)
@@ -201,6 +206,9 @@ def propose_query_details(question: str, keywords: str = "",
             translated += [e.strip() for e in equivalents.split(",") if e.strip()][:2]
             q = re.sub(re.escape(term.rstrip("s")) + r"\w*", " ", q, flags=re.I)
     public_terms = public_glossary_terms(glossary, question, private=private_all)
+    for place in public_place_terms(question, private=private_all):
+        if not any(_fold(place) == _fold(t) for t in public_terms):
+            public_terms.append(place)
     # The public entity the user asks about is kept even when the six-word cap
     # would have cut its second word: "Marisma Alta" is one name, not a topic
     # word that can be dropped.
@@ -518,6 +526,67 @@ def glossary_entry_private(item: Any) -> bool:
 
 def _private_names(private: list[str] | None) -> set[str]:
     return {_fold(str(term)).strip() for term in private or [] if str(term).strip()}
+
+
+# Countries, continents and large regions are public names: a question about
+# "los mamíferos en peligro en Ecuador" lost "Ecuador" as if it were a private
+# place, and the search went out without the country (7 Dec 2026).  Folded,
+# without accents; a glossary or document entry marked private still wins.
+_PUBLIC_PLACES = frozenset(name.strip() for name in """
+afganistan, afghanistan, albania, alemania, germany, andorra, angola, argentina, armenia,
+australia, austria, azerbaiyan, azerbaijan, bahamas, banglades, bangladesh, barbados, belgica, belgium,
+belice, belize, benin, bielorrusia, belarus, bolivia, bosnia, botsuana, botswana, brasil, brazil,
+bulgaria, butan, bhutan, camboya, cambodia, camerun, cameroon, canada, catar, qatar, chad, chile,
+china, chipre, cyprus, colombia, corea, korea, costa rica, croacia, croatia, cuba, dinamarca, denmark,
+dominica, ecuador, egipto, egypt, el salvador, emiratos arabes unidos, united arab emirates, eritrea,
+eslovaquia, slovakia, eslovenia, slovenia, espana, spain, estados unidos, united states, estonia,
+etiopia, ethiopia, filipinas, philippines, finlandia, finland, fiyi, fiji, francia, france, gabon,
+gambia, ghana, grecia, greece, groenlandia, greenland, guatemala, guinea, guyana, haiti, honduras,
+hungria, hungary, india, indonesia, irak, iraq, iran, irlanda, ireland, islandia, iceland, israel,
+italia, italy, jamaica, japon, japan, jordania, jordan, kazajistan, kazakhstan, kenia, kenya, laos,
+letonia, latvia, libano, lebanon, liberia, libia, libya, lituania, lithuania, luxemburgo, luxembourg,
+madagascar, malasia, malaysia, malaui, malawi, mali, malta, marruecos, morocco, mauritania, mexico,
+moldavia, moldova, mongolia, montenegro, mozambique, namibia, nepal, nicaragua, niger, nigeria, noruega,
+norway, nueva zelanda, new zealand, oman, paises bajos, netherlands, holanda, pakistan, panama,
+papua nueva guinea, papua new guinea, paraguay, peru, polonia, poland, portugal, puerto rico,
+reino unido, united kingdom, inglaterra, england, escocia, scotland, republica dominicana,
+dominican republic, ruanda, rwanda, rumania, romania, rusia, russia, senegal, serbia, singapur,
+singapore, siria, syria, somalia, sri lanka, sudafrica, south africa, sudan, suecia, sweden, suiza,
+switzerland, surinam, suriname, tailandia, thailand, tanzania, trinidad y tobago, trinidad and tobago,
+tunez, tunisia, turquia, turkey, ucrania, ukraine, uganda, uruguay, venezuela, vietnam, yemen, zambia,
+zimbabue, zimbabwe, africa, america, asia, europa, europe, oceania, antartida, antarctica, sudamerica,
+south america, latinoamerica, latin america, centroamerica, central america, norteamerica,
+north america, caribe, caribbean, amazonia, amazon, andes, galapagos, patagonia, mediterraneo,
+mediterranean
+""".replace("\n", " ").split(",") if name.strip())
+
+
+def public_place_terms(question: str, private: list[str] | None = None) -> list[str]:
+    """Country, continent and region names the question uses, as written.
+
+    Multi-word names ("Costa Rica", "Estados Unidos") are matched whole and
+    must start with a capital.  A name the user's glossary or documents mark
+    private is left to the guard."""
+    hidden = _private_names(private)
+    tokens = re.findall(r"[A-Za-zÀ-ÿ]+", question or "")
+    folded = [_fold(t) for t in tokens]
+    out: list[str] = []
+    i = 0
+    while i < len(tokens):
+        hit = 0
+        for size in (4, 3, 2, 1):
+            if i + size <= len(tokens) and tokens[i][:1].isupper() \
+                    and " ".join(folded[i:i + size]) in _PUBLIC_PLACES:
+                hit = size
+                break
+        if hit:
+            phrase = " ".join(tokens[i:i + hit])
+            if _fold(phrase).strip() not in hidden and phrase not in out:
+                out.append(phrase)
+            i += hit
+        else:
+            i += 1
+    return out
 
 
 def public_glossary_terms(glossary: Any, question: str,

@@ -21,7 +21,7 @@ const Wizard = (() => {
     nav = h("div.wizard-nav");
     overlay = h("div#wizard.wizard", { role: "dialog", "aria-modal": "true", "aria-label": t("wizard.title") },
       h("div.wizard-card",
-        h("div.wizard-brand", UI.mark(40), h("span.brand-name", "Swarmbly")),
+        h("div.wizard-brand", UI.lockup("swarmblyai", 54)),
         h("ol.wizard-steps", { "aria-hidden": "true" }), body, nav));
     document.body.appendChild(overlay);
     render();

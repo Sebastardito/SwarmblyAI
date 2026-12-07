@@ -70,7 +70,7 @@ const JoinGuide = (() => {
       role: "dialog", "aria-modal": "true",
       "aria-label": t("join.title") },
       h("div.wizard-card",
-        h("div.wizard-brand", UI.mark(40), h("span.brand-name", "Swarmbly")),
+        h("div.wizard-brand", UI.lockup("swarmblyai", 54)),
         h("h1", t("join.title")),
         h("p.lead", t("join.lede")),
         h("ol.wizard-steps", { "aria-hidden": "true" }),

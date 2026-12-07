@@ -8,6 +8,7 @@ from typing import Any, Callable
 import httpx
 
 from .. import egress, test_hosts
+from . import thinking
 from .base import BackendError, GenerationResult, Interrupted
 
 DEFAULT_URL = "http://127.0.0.1:11434"
@@ -96,6 +97,11 @@ class OllamaBackend:
             think = self.think
         if think is not None:
             payload["think"] = bool(think)
+        # A thinking model spends tokens on its reasoning before the answer;
+        # with only the answer's budget it could stop before writing anything.
+        thinks = think is not False and self._model_thinks(model)
+        if thinks:
+            payload["options"]["num_predict"] = max_tokens + thinking.THINK_BUDGET_TOKENS
         # Policy and record at the point where the bytes leave (3.0.1).
         nbytes = len(__import__("json").dumps(payload).encode("utf-8"))
         egress.check_call(self.url, nbytes, reason=f"modelo {model}")
@@ -106,6 +112,20 @@ class OllamaBackend:
             egress.check_call(f"https://{remote}", nbytes, reason=f"modelo {model} (reenviado por Ollama)")
         started = time.monotonic()
         text_parts: list[str] = []
+        thought_parts: list[str] = []
+        splitter = thinking.ThinkSplitter()
+        think_sink = thinking.sink()
+
+        def emit(answer: str, thought: str) -> None:
+            if thought:
+                thought_parts.append(thought)
+                if think_sink:
+                    think_sink(thought)
+            if answer:
+                text_parts.append(answer)
+                if on_delta:
+                    on_delta(answer)
+
         prompt_tokens = completion_tokens = load_ns = None
         finish_reason = "stop"
         try:
@@ -128,11 +148,11 @@ class OllamaBackend:
                             obj = __import__("json").loads(line)
                         except ValueError:
                             continue
-                        delta = (obj.get("message") or {}).get("content") or ""
+                        message = obj.get("message") or {}
+                        emit("", message.get("thinking") or "")
+                        delta = message.get("content") or ""
                         if delta:
-                            text_parts.append(delta)
-                            if on_delta:
-                                on_delta(delta)
+                            emit(*splitter.feed(delta))
                         if obj.get("done"):
                             prompt_tokens = obj.get("prompt_eval_count")
                             completion_tokens = obj.get("eval_count")
@@ -141,16 +161,35 @@ class OllamaBackend:
                             break
         except httpx.HTTPError as exc:
             raise BackendError(str(exc)) from exc
+        emit(*splitter.flush())
         elapsed_ms = int((time.monotonic() - started) * 1000)
+        answer_text = "".join(text_parts)
+        thought_text = "".join(thought_parts)
+        if thought_text and not answer_text.strip():
+            # The model reasoned and never answered: say so instead of
+            # returning an empty message (an empty answer looked like a hang).
+            raise BackendError(f"thinking_exhausted: {finish_reason}")
+        meta_extra: dict[str, Any] = {}
+        if thought_text:
+            meta_extra["thinking_chars"] = len(thought_text)
         return GenerationResult(
-            text="".join(text_parts), model=model,
+            text=answer_text.strip() if thought_text else answer_text, model=model,
             prompt_tokens=prompt_tokens, completion_tokens=completion_tokens,
             total_ms=elapsed_ms, finish_reason=finish_reason,
             meta={"backend": self.name, "url": self.url,
                   # time Ollama spent loading the model into memory: a cold
                   # load is not generation speed (P3k, 23 Oct 2026)
                   "load_ms": (int(load_ns / 1e6) if isinstance(load_ns, (int, float))
-                              else None)})
+                              else None), **meta_extra})
+
+    def _model_thinks(self, model: str) -> bool:
+        """Whether Ollama reports a ``thinking`` capability for ``model``."""
+        from ..node_roles import thinking_capability
+        try:
+            return thinking_capability(model, {"model": {"backend": "ollama",
+                                                         "backend_url": self.url}}) is True
+        except Exception:
+            return False
 
 
 # Backwards-friendly helper mirroring the OpenAI-style call shape.

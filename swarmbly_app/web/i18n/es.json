@@ -120,6 +120,8 @@
   "placeholder": "Pregunta algo. Las listas y tareas por ítems pueden compartirse con el enjambre.",
   "team": "Equipo",
   "teamNone": "Sin equipo",
+  "reasoning": "Razonamiento del modelo",
+  "reasoningLive": "Razonando…",
   "hint.team": "Un equipo guardado ejecuta este mensaje como su plan. Las reglas de privacidad, rol y pasajes siguen aplicando.",
   "partial": "respuesta parcial",
   "partialTitle": "Algunos pasos no se pudieron completar; la respuesta los nombra y dice por qué.",
