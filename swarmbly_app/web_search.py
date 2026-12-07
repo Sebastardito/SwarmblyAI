@@ -1783,17 +1783,22 @@ def search(query: str, ev_cfg: dict[str, Any], lang: str = "es", recent: bool = 
         merged: dict[str, Any] = {"query": query, "results": [], "errors": [], "variants": [],
                                   "topic": [], "dropped_unrelated": 0, "providers": []}
         seen: set[str] = set()
+        lists: list[list[dict[str, Any]]] = []
         for part in parts:
             one = search(part, ev_cfg, lang=lang, recent=recent, limit=limit, fetch=fetch,
                          groups=groups)
-            for h in one.get("results") or []:
-                if h["url"] not in seen:
-                    seen.add(h["url"])
-                    merged["results"].append(h)
+            lists.append(list(one.get("results") or []))
             for key in ("errors", "variants", "topic"):
                 merged[key] += [x for x in one.get(key) or [] if x not in merged[key]]
             merged["dropped_unrelated"] += int(one.get("dropped_unrelated") or 0)
             merged["providers"] = sorted(set(merged["providers"]) | set(one.get("providers") or []))
+        # taken in turns: the first version's results filled every place and
+        # the English version's never reached the answer (7 Dec 2026)
+        for i in range(max((len(x) for x in lists), default=0)):
+            for hits in lists:
+                if i < len(hits) and hits[i]["url"] not in seen:
+                    seen.add(hits[i]["url"])
+                    merged["results"].append(hits[i])
         merged["results"] = merged["results"][:limit]
         for i, h in enumerate(merged["results"], 1):
             h["label"] = f"W{i}"
