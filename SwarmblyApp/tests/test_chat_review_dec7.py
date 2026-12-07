@@ -174,3 +174,11 @@ def test_a_list_of_species_is_counted_and_repeated_rows_are_removed():
     assert compose.check(text, inv)["items"] == {"want": 10, "got": 2, "ok": False}
     note = chat_mod._repeated_rows_note(info, 10, "es")
     assert "2 filas repetidas" in note and "de las 10 pedidas" in note
+
+
+def test_questions_about_documents_keep_their_passages_but_public_sources_do_not_count():
+    cue = chat_mod._DOCUMENT_CUE
+    assert cue.search("Resume las tres recomendaciones del acta")
+    assert cue.search("¿Qué dicen las notas de campo?")
+    assert not cue.search("Refiérete a fuentes públicas y actualizadas")
+    assert not cue.search("Use public sources only")
