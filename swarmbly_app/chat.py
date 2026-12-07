@@ -1118,10 +1118,16 @@ class ChatService:
                     # 3.2: nothing retrieved shares a word with the question: the
                     # question is not about the user's documents.  The retrieval
                     # scores are ranks (reciprocal-rank fusion), so every question
-                    # got passages; each one must now share enough of the
-                    # question's own topic words to stay (7 Dec 2026).
-                    kept = (relevant_sources(f"{user_text} {extra_terms}", sources)
-                            if related(f"{user_text} {extra_terms}", sources) else [])
+                    # got passages; unless the question speaks of documents or the
+                    # user chose a document recipe, each passage must now share
+                    # enough of the question's topic words to stay (7 Dec 2026).
+                    asked = f"{user_text} {extra_terms}"
+                    if not related(asked, sources):
+                        kept = []
+                    elif _DOCUMENT_CUE.search(user_text) or request.recipe in ("documents", "table"):
+                        kept = sources
+                    else:
+                        kept = relevant_sources(asked, sources)
                     if len(kept) < len(sources):
                         request.receipt_ctx["sources_unrelated"] = len(sources) - len(kept)
                     sources = kept
@@ -4450,8 +4456,9 @@ _CODE_REQUEST = re.compile(
     r"\b(c[oó]digo|script|programa|funci[oó]n|python|javascript|typescript|bash|sql|regex|"
     r"code|function|program|snippet)\b", re.I)
 _DOCUMENT_CUE = re.compile(
-    r"\b(documentos?|fuentes|archivos?|notas|informes?|pdf|art[ií]culos?\s+(?:del|de\s+mi)|"
-    r"documents?|sources|files?|notes|reports?)\b", re.I)
+    r"\b(documentos?|fuentes(?!\s+p[uú]blicas)|archivos?|notas|informes?|actas?|minutas?|pdf|"
+    r"art[ií]culos?\s+(?:del|de\s+mi)|documents?|(?<!public )sources|files?|notes|reports?|"
+    r"minutes)\b", re.I)
 
 
 def _general_task(user_text: str, context: list[dict[str, Any]]) -> bool:
