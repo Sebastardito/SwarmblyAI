@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="SwarmblyApp/docs/brand/lockup-swarmblyai.svg">
+    <img src="SwarmblyApp/docs/brand/lockup-swarmblyai-light.svg" alt="SwarmblyAI" height="84">
+  </picture>
+</p>
+
 <h1 align="center">Swarmbly AI</h1>
 
 <p align="center"><b>Decentralized AI that fragments the <i>problem</i>, not the <i>model</i>.</b><br>
