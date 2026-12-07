@@ -122,6 +122,10 @@
   "teamNone": "Sin equipo",
   "reasoning": "Razonamiento del modelo",
   "reasoningLive": "Razonando…",
+  "think": "Razonamiento",
+  "thinkAuto": "Auto",
+  "thinkOn": "Razonar",
+  "thinkOff": "Sin razonar",
   "hint.team": "Un equipo guardado ejecuta este mensaje como su plan. Las reglas de privacidad, rol y pasajes siguen aplicando.",
   "partial": "respuesta parcial",
   "partialTitle": "Algunos pasos no se pudieron completar; la respuesta los nombra y dice por qué.",
@@ -691,7 +695,8 @@
    "results": "Resultados",
    "permissions": "Permisos",
    "system": "Sistema",
-   "tools": "Herramientas"
+   "tools": "Herramientas",
+   "ollama": "Ollama"
   },
   "noProject": "No compartir ningún proyecto",
   "sameModel": "Igual que la conversación",
@@ -1040,6 +1045,18 @@
   "updates__check_interval_h": {
    "label": "Intervalo de comprobación (horas)",
    "help": "24 por defecto."
+  },
+  "model__context_min": {
+   "label": "Contexto mínimo",
+   "help": "Tokens de contexto que Swarmbly pide a Ollama como mínimo. Ollama usa 4096 si no se le pide nada y recorta en silencio el principio de un prompt más largo (las instrucciones incluidas)."
+  },
+  "model__context_max": {
+   "label": "Contexto máximo",
+   "help": "Tope de tokens de contexto por llamada. Más contexto ocupa más memoria; Swarmbly pide solo lo que la pregunta necesita, en pasos de 4096."
+  },
+  "model__think_budget": {
+   "label": "Presupuesto de razonamiento",
+   "help": "Tokens que un modelo con razonamiento puede usar para pensar antes de responder, además de los de la respuesta. Si el razonamiento se corta, súbelo."
   }
  },
  "models": {
@@ -1718,5 +1735,52 @@
   "testPanelHint": "Abre el panel de conectividad para ver cómo se llega a cada miembro y el motivo.",
   "openPanel": "Abrir el panel de conectividad",
   "noCircle": "Únete primero al círculo y después envía la prueba."
+ },
+ "ollama": {
+  "title": "Ollama en este computador",
+  "lede": "Ollama ejecuta los modelos. Aquí ves con qué ajustes lo inicia Swarmbly, puedes cambiarlos o añadir los tuyos y reiniciarlo, y ver su registro para encontrar problemas o confirmar los cambios.",
+  "state": "Estado",
+  "running": "funcionando",
+  "stopped": "detenido",
+  "managed": "iniciado por Swarmbly",
+  "external": "iniciado fuera de Swarmbly (app o servicio)",
+  "binary": "Programa",
+  "notFound": "No se encontró ollama. Instálalo desde ollama.com o indica su ruta.",
+  "system": "Este computador",
+  "accel": "Aceleración",
+  "suggested": "sugerido",
+  "yourValue": "tu valor",
+  "off": "apagado",
+  "useSuggested": "Usar el sugerido",
+  "turnOff": "No usar",
+  "group": {
+   "memory": "Memoria y contexto",
+   "load": "Carga y concurrencia",
+   "gpu": "GPU y aceleradores",
+   "network": "Red y almacenamiento",
+   "debug": "Diagnóstico"
+  },
+  "extra": "Variables propias",
+  "extraHelp": "Una por línea, NOMBRE=valor. Para ajustes de Ollama que no están en la lista. No se aceptan PATH, LD_*, DYLD_* ni similares.",
+  "autostart": "Iniciar Ollama con estos ajustes al abrir Swarmbly",
+  "autostartHelp": "Solo si no hay otro Ollama funcionando; uno que ya funciona nunca se reemplaza al abrir.",
+  "save": "Guardar",
+  "restart": "Guardar y reiniciar Ollama",
+  "stop": "Detener el Ollama de Swarmbly",
+  "saved": "Ajustes guardados.",
+  "restarted": "Ollama se reinició con los nuevos ajustes.",
+  "replaceTitle": "Ya hay un Ollama funcionando",
+  "replaceBody": "Lo inició la app de Ollama u otro programa. Para usar estos ajustes, Swarmbly lo cerrará y lo iniciará de nuevo con ellos. Los modelos descargados no se tocan.",
+  "replace": "Cerrar y reiniciar",
+  "systemService": "Ollama funciona como servicio del sistema. Para que Swarmbly lo gestione, detén el servicio en una terminal:",
+  "failed": "Ollama no arrancó",
+  "effective": "Se iniciará con",
+  "log": "Registro de Ollama",
+  "logRefresh": "Actualizar",
+  "logSource": "Origen",
+  "logEmpty": "(registro vacío)",
+  "logFollow": "Seguir",
+  "binaryPath": "Ruta del programa ollama",
+  "binaryHelp": "Vacío: Swarmbly lo busca (PATH, /usr/local/bin, /opt/homebrew/bin, la app de Ollama)."
  }
 }

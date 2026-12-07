@@ -122,6 +122,10 @@
   "teamNone": "No team",
   "reasoning": "Model reasoning",
   "reasoningLive": "Reasoning…",
+  "think": "Reasoning",
+  "thinkAuto": "Auto",
+  "thinkOn": "Think",
+  "thinkOff": "Don't think",
   "hint.team": "A stored team runs this message as its plan. Privacy, role and passage rules still apply.",
   "partial": "partial answer",
   "partialTitle": "Some steps could not be completed; the answer names them and why.",
@@ -691,7 +695,8 @@
    "results": "Results",
    "permissions": "Permissions",
    "system": "System",
-   "tools": "Tools"
+   "tools": "Tools",
+   "ollama": "Ollama"
   },
   "noProject": "Share no project",
   "sameModel": "Same as the conversation",
@@ -1040,6 +1045,18 @@
   "updates__check_interval_h": {
    "label": "Check interval (hours)",
    "help": "24 by default."
+  },
+  "model__context_min": {
+   "label": "Minimum context",
+   "help": "Context tokens Swarmbly asks Ollama for at least. Ollama uses 4096 when nothing is asked and silently drops the start of a longer prompt (instructions included)."
+  },
+  "model__context_max": {
+   "label": "Maximum context",
+   "help": "Cap on context tokens per call. More context takes more memory; Swarmbly asks only for what the question needs, in steps of 4096."
+  },
+  "model__think_budget": {
+   "label": "Reasoning budget",
+   "help": "Tokens a reasoning model may use to think before answering, on top of the answer’s own. If the reasoning is cut short, raise it."
   }
  },
  "models": {
@@ -1708,5 +1725,52 @@
   "testPanelHint": "Open the connectivity panel to see how each member is reached and the reason.",
   "openPanel": "Open the connectivity panel",
   "noCircle": "Join the circle first, then run the test."
+ },
+ "ollama": {
+  "title": "Ollama on this computer",
+  "lede": "Ollama runs the models. Here you see the settings Swarmbly starts it with, can change them or add your own and restart it, and can read its log to find problems or confirm the changes.",
+  "state": "State",
+  "running": "running",
+  "stopped": "stopped",
+  "managed": "started by Swarmbly",
+  "external": "started outside Swarmbly (app or service)",
+  "binary": "Program",
+  "notFound": "ollama was not found. Install it from ollama.com or give its path.",
+  "system": "This computer",
+  "accel": "Acceleration",
+  "suggested": "suggested",
+  "yourValue": "your value",
+  "off": "off",
+  "useSuggested": "Use suggested",
+  "turnOff": "Do not use",
+  "group": {
+   "memory": "Memory and context",
+   "load": "Load and concurrency",
+   "gpu": "GPU and accelerators",
+   "network": "Network and storage",
+   "debug": "Diagnostics"
+  },
+  "extra": "Your own variables",
+  "extraHelp": "One per line, NAME=value. For Ollama settings not in the list. PATH, LD_*, DYLD_* and similar are not accepted.",
+  "autostart": "Start Ollama with these settings when Swarmbly opens",
+  "autostartHelp": "Only when no other Ollama is running; a running one is never replaced at start.",
+  "save": "Save",
+  "restart": "Save and restart Ollama",
+  "stop": "Stop the Ollama Swarmbly started",
+  "saved": "Settings saved.",
+  "restarted": "Ollama restarted with the new settings.",
+  "replaceTitle": "An Ollama is already running",
+  "replaceBody": "The Ollama app or another program started it. To use these settings, Swarmbly will quit it and start it again with them. Downloaded models are not touched.",
+  "replace": "Quit and restart",
+  "systemService": "Ollama runs as a system service. For Swarmbly to manage it, stop the service in a terminal:",
+  "failed": "Ollama did not start",
+  "effective": "It will start with",
+  "log": "Ollama log",
+  "logRefresh": "Refresh",
+  "logSource": "Source",
+  "logEmpty": "(empty log)",
+  "logFollow": "Follow",
+  "binaryPath": "Path to the ollama program",
+  "binaryHelp": "Empty: Swarmbly looks for it (PATH, /usr/local/bin, /opt/homebrew/bin, the Ollama app)."
  }
 }

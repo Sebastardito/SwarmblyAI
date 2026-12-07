@@ -112,6 +112,7 @@ class ActiveRequest:
     lang: str = ""                 # T10.17: the conversation's language for this answer
     partial_text: str = ""         # T10.17: what was already streamed before a stop
     thinking_text: str = ""        # a thinking model's reasoning, kept apart from the answer
+    think_mode: bool | None = None # the chat's Reasoning switch: None = the model's default
 
 
 # Possessives and "about me" in es/en/pt (not French "mes", the Spanish month);
@@ -323,7 +324,8 @@ class ChatService:
              web_query: str = "", recipe: str = "",
              list_job: Any = None, skill: Any = None,
              team: Any = None,
-             use_tools: bool = False) -> tuple[dict[str, Any], dict[str, Any]]:
+             use_tools: bool = False,
+             think: bool | None = None) -> tuple[dict[str, Any], dict[str, Any]]:
         """Store the user message and start generation.
 
         Returns ``(user_message, assistant_message)``; when ``run_async`` the
@@ -376,6 +378,7 @@ class ChatService:
         request.list_job = list_ready
         request.skill = skill
         request.team = team
+        request.think_mode = think if think in (True, False) else None
         if request.use_tools:
             # D-011: the agent loop is local; the model may still be remote,
             # and its destination policy is checked in the adapter.
@@ -909,11 +912,13 @@ class ChatService:
                              message_id=request.message_id, delta=delta)
 
         token = thinking.set_sink(on_thinking)
+        mode_token = thinking.set_mode(request.think_mode)
         try:
             with egress.request_ledger(request.request_id) as ledger:
                 request.ledger = ledger
                 self._run_generation_inner(request, mode, model)
         finally:
+            thinking.reset_mode(mode_token)
             thinking.reset_sink(token)
 
     def _run_generation_inner(self, request: ActiveRequest, mode: str, model: str) -> None:
@@ -1127,7 +1132,8 @@ class ChatService:
                     elif _DOCUMENT_CUE.search(user_text) or request.recipe in ("documents", "table"):
                         kept = sources
                     else:
-                        kept = relevant_sources(asked, sources)
+                        from .web_search import passages_for_place
+                        kept = passages_for_place(user_text, relevant_sources(asked, sources))
                     if len(kept) < len(sources):
                         request.receipt_ctx["sources_unrelated"] = len(sources) - len(kept)
                     sources = kept
@@ -1250,6 +1256,7 @@ class ChatService:
                                                   groups=groups)
                 if (cfg.get("compose") or {}).get("web_missing_names"):
                     web_search.mark_missing(web_found, user_text)
+                web_search.drop_other_places(web_found, user_text)
                 web_public = [{"title": str(hit.get("title") or ""),
                                "snippet": str(hit.get("snippet") or "")}
                               for hit in (web_found or {}).get("results") or []]
@@ -3718,8 +3725,27 @@ class ChatService:
                      "message_id": r.message_id, "started_at": r.started_at}
                     for r in self._active.values()]
 
+    def search_keywords(self, text: str) -> str:
+        """The local model's search keywords for ``text`` (English included), or
+        "" when the keyword model is not on this computer or fails.  Used to
+        offer an English version of a public query before it is approved."""
+        from . import roles
+        from .local_context import expand_query
+        cfg = self.config()
+        try:
+            backend = self.registry.resolve(cfg)
+            model = (cfg.get("model") or {}).get("model_name") or ""
+            terms = roles.choose("search_terms", cfg, backend, model, self.registry, passages=False)
+            if terms.where or not terms.model:
+                return ""            # only a model on this computer sees the question here
+            with egress.purpose(egress.QUESTION):
+                return expand_query(terms, terms.model, text).keywords or ""
+        except Exception:
+            return ""
+
     def retry(self, conversation_id: str, message_id: str,
-              allow_public: bool = False, web_query: str = "") -> tuple[dict, dict] | None:
+              allow_public: bool = False, web_query: str = "",
+              think: bool | None = None) -> tuple[dict, dict] | None:
         """Re-send the last user message before ``message_id`` (spec: retry)."""
         messages = self.db.get_messages(conversation_id)
         index = next((i for i, m in enumerate(messages) if m["id"] == message_id), None)
@@ -3733,8 +3759,13 @@ class ChatService:
         recipe = str((messages[index].get("meta") or {}).get("recipe") or "")
         if recipe == "documents" and (allow_public or web_query):
             recipe = ""          # the user asked for public sources after all
+        # ... and so are the mode and the model the user chose: an approved
+        # search used to run with the default model instead (7 Dec 2026)
+        before = messages[index].get("meta") or {}
         return self.send(conversation_id, user_msg["content"], allow_public=allow_public,
-                         web_query=web_query, recipe=recipe)
+                         web_query=web_query, recipe=recipe,
+                         mode=str(before.get("mode") or "") or None,
+                         model=str(before.get("model") or "") or None, think=think)
 
     # -- export ---------------------------------------------------------------
     def export(self, conversation_id: str, fmt: str = "markdown",

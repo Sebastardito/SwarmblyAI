@@ -111,9 +111,55 @@ version is not bumped yet.
   layers that can sit on any background. The SwarmblyAI, SwarmblyApp,
   SwarmblyLCE and SwarmblyCore wordmarks are slanted like the S and made of
   the same bars. The sidebar shows the S and SwarmblyApp, the first-run and
-  join guides show SwarmblyAI over the art, and the favicon is the S. The
-  theme moves to the art's night blue. Files, colours and the scripts that
-  make them: `docs/brand/README.md`.
+  join guides show SwarmblyAI over the art, and the favicon is the S. Files,
+  colours and the scripts that make them: `docs/brand/README.md`.
+
+**Chat review of 7 December 2026, second part (a search about Canada).**
+
+- Context window: the app never told Ollama how much context to use, and
+  Ollama's default (4096 tokens below 24 GB of VRAM) silently dropped the
+  start of longer prompts, instructions included. Every call now asks for the
+  context it needs (prompt + answer + reasoning), in steps of 4096, never
+  below the last size used for that model (a change reloads the model) and
+  within Settings → Models → minimum and maximum context (8192 and 32768 by
+  default). A prompt that still filled the window is flagged in the answer's
+  metadata.
+- Reasoning: a **Reasoning** switch in the chat (auto, think, don't think) is
+  sent with every message; it is passed only to models that can reason. The
+  reasoning budget is a setting (6144 tokens by default). Short helper calls
+  (keywords, checks, table headers) never reason.
+- Online search: an approved search ran again with the default model instead
+  of the one chosen in the chat; it now keeps the conversation's model, mode
+  and Reasoning switch. A request that says "search the internet" asks for
+  the search before answering, not after. The proposed query gets an English
+  version from the local keyword model when the guard removed nothing (both
+  are shown, editable, and searched); results about another country than the
+  one asked for are left out (a result that names no place stays, with a note
+  that it does not mention it; Spanish and English names count as the same
+  place, a continent or a word like "turkey" does not count as another one),
+  and accents no longer make "Canada" look missing from "Canadá". Passages of
+  the user's documents about another country are left out too.
+- Tables: a table written twice is shown once.
+
+**Settings → Ollama.**
+
+- A new tab lists Ollama's server settings (context length, Flash Attention,
+  K/V cache precision, parallel answers, loaded models, keep-alive, queue,
+  Vulkan, CUDA/ROCm/Vulkan device selection, HSA override for AMD, engine
+  library, host, models folder, cloud off, debug), each explained, with the
+  value suggested for this computer (Apple chip, Intel Mac, NVIDIA, AMD,
+  Windows). Users can change them, add their own `NAME=value` variables
+  (PATH, LD_*, DYLD_* and similar are refused), save, and restart Ollama with
+  them; an Ollama started outside Swarmbly is replaced only after asking, and
+  a system service is never stopped (the command is shown instead). The
+  server's log (Swarmbly's own, or the Ollama app's) is shown and can be
+  followed. Optional: start Ollama with these settings when Swarmbly opens.
+
+**Look.**
+
+- Back to the green theme; the background shows hexagons, a double helix and a
+  small network of computers. The S sits above the name, large enough to see
+  its bars, in the sidebar and in the first-run and join guides.
 
 **Tests and compatibility.**
 

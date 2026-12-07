@@ -92,16 +92,32 @@ class OllamaBackend:
                 "temperature": temperature,
             },
         }
-        # the call's own setting (a role, 3.3) comes before the backend's
-        if think is None:
+        # The chat's Reasoning switch wins; then the call's own setting (a
+        # role, 3.3); then the backend's.  Short helper calls (keywords,
+        # checks, table headers) never reason unless asked to: a reasoning
+        # model spent thousands of tokens on a 90-token keyword step.
+        helper = max_tokens <= 300
+        if helper:
+            think = True if think is True else False
+        elif thinking.mode() is not None:
+            think = thinking.mode()
+        elif think is None:
             think = self.think
-        if think is not None:
+        capable = self._model_thinks(model)
+        if think is not None and (capable or (thinking.mode() is None and not helper)):
+            # the chat's switch is only sent to a model that can reason (Ollama
+            # refuses "think" for the others); a role's or the settings' value
+            # is sent as before
             payload["think"] = bool(think)
         # A thinking model spends tokens on its reasoning before the answer;
         # with only the answer's budget it could stop before writing anything.
-        thinks = think is not False and self._model_thinks(model)
+        thinks = think is not False and capable
         if thinks:
-            payload["options"]["num_predict"] = max_tokens + thinking.THINK_BUDGET_TOKENS
+            payload["options"]["num_predict"] = max_tokens + thinking.SETTINGS["think_budget"]
+        prompt_chars = sum(len(str(m.get("content") or "")) for m in payload["messages"])
+        num_ctx, prompt_estimate = thinking.context_size(
+            self.url, model, prompt_chars, int(payload["options"]["num_predict"]))
+        payload["options"]["num_ctx"] = num_ctx
         # Policy and record at the point where the bytes leave (3.0.1).
         nbytes = len(__import__("json").dumps(payload).encode("utf-8"))
         egress.check_call(self.url, nbytes, reason=f"modelo {model}")
@@ -169,9 +185,12 @@ class OllamaBackend:
             # The model reasoned and never answered: say so instead of
             # returning an empty message (an empty answer looked like a hang).
             raise BackendError(f"thinking_exhausted: {finish_reason}")
-        meta_extra: dict[str, Any] = {}
+        meta_extra: dict[str, Any] = {"num_ctx": num_ctx, "prompt_estimate": prompt_estimate}
         if thought_text:
             meta_extra["thinking_chars"] = len(thought_text)
+        if isinstance(prompt_tokens, int) and prompt_tokens >= num_ctx - 32:
+            # the prompt filled the window: Ollama dropped part of it
+            meta_extra["prompt_truncated"] = True
         return GenerationResult(
             text=answer_text.strip() if thought_text else answer_text, model=model,
             prompt_tokens=prompt_tokens, completion_tokens=completion_tokens,

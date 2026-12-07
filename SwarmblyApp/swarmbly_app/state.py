@@ -236,6 +236,11 @@ class AppState:
         self.searxng = SearxngManager(self.dirs.root, self.bus, self.config.all,
                                       self._update_config)
         self.ollama = OllamaModels(self.bus, self._ollama_url, lambda: self.dirs.root)
+        # Settings → Ollama: start ollama serve with the user's settings and show its log
+        from .ollama_server import OllamaServer
+        from .inference.ollama import OllamaBackend
+        self.ollama_server = OllamaServer(self.dirs.logs, self.config.all,
+                                          lambda: OllamaBackend(self._ollama_url()).available())
         # A finished download changes what is installed: refresh detection.
         self.bus.subscribe(lambda e: self.model_manager.invalidate()
                            if e["type"] == "models.pull"
@@ -685,6 +690,10 @@ class AppState:
         self._stopped = True
         try:
             self.searxng.stop()
+        except Exception:
+            pass
+        try:
+            self.ollama_server.stop()      # only an Ollama Swarmbly started itself
         except Exception:
             pass
         self.console.stop()

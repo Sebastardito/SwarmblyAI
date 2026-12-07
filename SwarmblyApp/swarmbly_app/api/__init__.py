@@ -160,6 +160,15 @@ def _skill_suggestions(items: list[dict[str, Any]], text: str,
 
 
 
+def _think_switch(value: Any) -> bool | None:
+    """The chat's Reasoning switch: true, false, or anything else for "auto"."""
+    if value is True or str(value).lower() in ("true", "on", "1"):
+        return True
+    if value is False or str(value).lower() in ("false", "off", "0"):
+        return False
+    return None
+
+
 def create_app(state: AppState, guard: ApiGuard | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -514,6 +523,56 @@ def create_app(state: AppState, guard: ApiGuard | None = None) -> FastAPI:
                 "short_id": state.identity.short_id(12)}
 
     # ---- models ----------------------------------------------------------------
+    # ---- Settings → Ollama: the server's settings, restart and log ---------------
+    def _lang() -> str:
+        return str(state.config.get("language") or "en")
+
+    @app.get("/api/ollama/server")
+    def ollama_server_status() -> dict:
+        return state.ollama_server.status(_lang())
+
+    @app.put("/api/ollama/server/settings")
+    def ollama_server_settings(body: dict[str, Any]) -> dict:
+        """Save the settings Ollama is started with (nothing restarts here)."""
+        from ..ollama_server import clean_env
+        body = body or {}
+        values = body.get("values") if isinstance(body.get("values"), dict) else {}
+        extra = body.get("extra_env") if isinstance(body.get("extra_env"), list) else []
+        cleared = [str(k) for k in body.get("cleared") or [] if isinstance(k, str)][:50]
+        env, problems = clean_env(values, extra)
+        if problems:
+            raise HTTPException(status_code=400, detail="; ".join(problems))
+        catalog = {k: v for k, v in values.items() if v not in (None, "")}
+        changes: dict[str, Any] = {"ollama.env": None, "ollama.cleared": cleared,
+                                   "ollama.extra_env": [str(x) for x in extra][:50]}
+        if "autostart" in body:
+            changes["ollama.autostart"] = bool(body.get("autostart"))
+        if "binary" in body:
+            binary = str(body.get("binary") or "").strip()
+            if binary and (not Path(binary).expanduser().is_file()
+                           or not Path(binary).name.lower().startswith("ollama")):
+                raise HTTPException(status_code=400, detail="binary: not an ollama program")
+            changes["ollama.binary"] = str(Path(binary).expanduser()) if binary else ""
+        state.config.update(changes, save=False)
+        state.config.update({"ollama.env": {k: str(v) for k, v in catalog.items()}})
+        return state.ollama_server.status(_lang())
+
+    @app.post("/api/ollama/server/restart")
+    def ollama_server_restart(body: dict[str, Any] | None = None) -> dict:
+        """Start (or restart) ollama serve with the saved settings.  An Ollama
+        Swarmbly did not start is replaced only with ``replace: true``."""
+        result = state.ollama_server.start(replace=bool((body or {}).get("replace")))
+        state.model_manager.invalidate()
+        return result | {"status": state.ollama_server.status(_lang())}
+
+    @app.post("/api/ollama/server/stop")
+    def ollama_server_stop() -> dict:
+        return state.ollama_server.stop()
+
+    @app.get("/api/ollama/server/log")
+    def ollama_server_log(lines: int = 200) -> dict:
+        return state.ollama_server.log(lines)
+
     @app.get("/api/models")
     def models() -> dict:
         cfg = state.config.all()
@@ -977,7 +1036,8 @@ def create_app(state: AppState, guard: ApiGuard | None = None) -> FastAPI:
                 web_query=str(body.get("web_query") or ""),
                 recipe=recipe, list_job=list_job, skill=skill_obj,
                 team=team_obj,
-                use_tools=bool(body.get("use_tools")))
+                use_tools=bool(body.get("use_tools")),
+                think=_think_switch(body.get("think")))
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         except ListJobError as exc:
@@ -1158,6 +1218,19 @@ def create_app(state: AppState, guard: ApiGuard | None = None) -> FastAPI:
                                        passages=passages)
         detail["message"] = ("no public query remains after removing private terms"
                              if detail.get("empty") else "")
+        if not detail.get("empty") and not detail.get("removed") and body.get("alt", True):
+            # an English version of the same public query, from the local
+            # keyword model; shown next to the original, sent only if approved
+            from ..web_search import (english_alternative, private_glossary_terms,
+                                      private_names_from_documents, public_glossary_terms)
+            keywords = state.chat.search_keywords(text)
+            if keywords:
+                hidden = [*private, *private_glossary_terms(glossary),
+                          *private_names_from_documents(passages)]
+                alt = english_alternative(text, keywords, detail, hidden,
+                                          public_glossary_terms(glossary, text))
+                if alt:
+                    detail["query_alt"] = alt
         return detail
 
     # ---- recipe 5: data with code (3.4) ---------------------------------------
@@ -1239,7 +1312,8 @@ def create_app(state: AppState, guard: ApiGuard | None = None) -> FastAPI:
                       body: dict[str, Any] | None = None) -> dict:
         result = state.chat.retry(conv_id, message_id,
                                   allow_public=bool((body or {}).get("allow_public")),
-                                  web_query=str((body or {}).get("web_query") or ""))
+                                  web_query=str((body or {}).get("web_query") or ""),
+                                  think=_think_switch((body or {}).get("think")))
         if result is None:
             raise HTTPException(status_code=400, detail="nothing to retry")
         user_msg, assistant_msg = result

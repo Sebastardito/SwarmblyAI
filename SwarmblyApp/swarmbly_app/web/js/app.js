@@ -28,7 +28,7 @@ const App = (() => {
     }
     await I18n.load(state.config.language || "en");
     applyTheme();
-    UI.append(clear(UI.$("#brand")), UI.mark(30), UI.wordmark("swarmblyapp", 24));
+    UI.append(clear(UI.$("#brand")), UI.mark(84), UI.wordmark("swarmblyapp", 22));
     document.querySelectorAll(".nav-btn").forEach((b) =>
       b.addEventListener("click", () => navigate(b.dataset.view)));
     UI.$("#activity-close").addEventListener("click", () => setActivity(false));

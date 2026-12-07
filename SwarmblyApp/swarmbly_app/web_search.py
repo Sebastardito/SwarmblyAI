@@ -277,7 +277,48 @@ def propose_query_details(question: str, keywords: str = "",
     detail["removed"] = removed
     detail["removed_terms"] = reported
     detail["query"] = detail["query"][:160].strip()
+    alt = english_alternative(question, keywords, detail, private_all, public_terms)
+    if alt:
+        detail["query_alt"] = alt
     return detail
+
+
+_ASCII_WORD = re.compile(r"^[A-Za-z][A-Za-z'-]+$")
+
+
+def english_alternative(question: str, keywords: str, detail: dict[str, Any],
+                        private: list[str], public_terms: list[str]) -> str:
+    """An English version of a public query, from the local model's keywords.
+
+    Most public sources answer English queries far better: "especies mamíferos
+    aves peligro critico extinción Canada" found lists for Argentina and
+    Paraguay, nothing about Canada (7 Dec 2026).  Offered only when the guard
+    removed nothing from the question, made of the keywords' plain English
+    words plus the places the question names, and checked by the same guard.
+    The user sees it next to the original and approves or edits both."""
+    if detail.get("removed") or detail.get("removed_terms") or not keywords:
+        return ""
+    words: list[str] = []
+    for phrase in re.split(r"[,;]", keywords)[:4]:
+        phrase = phrase.strip()
+        if not phrase or _FILLER.fullmatch(phrase) or _FIRST_PERSON.search(phrase):
+            continue
+        for w in phrase.split():
+            if _ASCII_WORD.match(w) and not _FILLER.fullmatch(w) and len(w) > 2 \
+                    and not any(_same_word(w, x) for x in words):
+                words.append(w)
+    for place in public_place_terms(question, private=private):
+        plain = _fold(place).title()
+        if not any(_same_word(plain, x) for x in words):
+            words.append(plain)
+    if len(words) < 2:
+        return ""
+    checked = strip_private_details(" ".join(words[:8]), question, private=private,
+                                    public_terms=public_terms)
+    alt = checked["query"].strip()
+    if checked.get("removed") or not alt or _fold(alt) == _fold(detail.get("query", "")):
+        return ""
+    return alt[:120]
 
 
 def propose_query(question: str, keywords: str = "",
@@ -1735,6 +1776,28 @@ def search(query: str, ev_cfg: dict[str, Any], lang: str = "es", recent: bool = 
     words to concepts (see :func:`relevant`)."""
     fetch = fetch or _get
     query = " ".join((query or "").split())[:200]
+    if "|" in query:
+        # several approved versions of the query ("… | English version"):
+        # each is searched; the results are merged in order
+        parts = [p.strip() for p in query.split("|") if p.strip()][:3]
+        merged: dict[str, Any] = {"query": query, "results": [], "errors": [], "variants": [],
+                                  "topic": [], "dropped_unrelated": 0, "providers": []}
+        seen: set[str] = set()
+        for part in parts:
+            one = search(part, ev_cfg, lang=lang, recent=recent, limit=limit, fetch=fetch,
+                         groups=groups)
+            for h in one.get("results") or []:
+                if h["url"] not in seen:
+                    seen.add(h["url"])
+                    merged["results"].append(h)
+            for key in ("errors", "variants", "topic"):
+                merged[key] += [x for x in one.get(key) or [] if x not in merged[key]]
+            merged["dropped_unrelated"] += int(one.get("dropped_unrelated") or 0)
+            merged["providers"] = sorted(set(merged["providers"]) | set(one.get("providers") or []))
+        merged["results"] = merged["results"][:limit]
+        for i, h in enumerate(merged["results"], 1):
+            h["label"] = f"W{i}"
+        return merged
     timeout = max(float(ev_cfg.get("timeout_s", 4.0)), 6.0)
     providers = set(ev_cfg.get("providers") or ["wikidata", "wikipedia", "pubmed"])
     hits: list[dict[str, Any]] = []
@@ -1887,10 +1950,121 @@ def mark_missing(found: dict[str, Any], question: str) -> dict[str, Any]:
     Zafira's in 6 of 6 answers (open battery, CO-07)."""
     names = asked_names(question, found.get("query", ""))
     for h in found.get("results") or []:
-        text = f"{h.get('title', '')} {h.get('snippet', '')}".lower()
-        missing = [n for n in names if n.lower() not in text]
+        # accents folded: "Canada" in the question is "Canadá" in a result
+        text = _fold(f"{h.get('title', '')} {h.get('snippet', '')}")
+        missing = [n for n in names if _fold(n) not in text]
         if missing:
             h["missing"] = missing
+    return found
+
+
+def mentioned_places(text: str) -> set[str]:
+    """Country and region names in ``text``, folded (any case)."""
+    folded = " " + " ".join(re.findall(r"[a-z]+", _fold(text or ""))) + " "
+    return {p for p in _PUBLIC_PLACES if f" {p} " in folded}
+
+
+# The same place under its Spanish and English names (first name is the key).
+_PLACE_ALIASES = [g.replace("_", " ").split("/") for g in """
+alemania/germany afganistan/afghanistan azerbaiyan/azerbaijan banglades/bangladesh belgica/belgium
+belice/belize bielorrusia/belarus botsuana/botswana brasil/brazil butan/bhutan camboya/cambodia
+camerun/cameroon catar/qatar chipre/cyprus corea/korea croacia/croatia dinamarca/denmark egipto/egypt
+emiratos_arabes_unidos/united_arab_emirates eslovaquia/slovakia eslovenia/slovenia espana/spain
+estados_unidos/united_states etiopia/ethiopia filipinas/philippines finlandia/finland fiyi/fiji
+francia/france grecia/greece groenlandia/greenland hungria/hungary irak/iraq irlanda/ireland
+islandia/iceland italia/italy japon/japan jordania/jordan kazajistan/kazakhstan kenia/kenya
+letonia/latvia libano/lebanon libia/libya lituania/lithuania luxemburgo/luxembourg malasia/malaysia
+malaui/malawi marruecos/morocco moldavia/moldova noruega/norway nueva_zelanda/new_zealand
+paises_bajos/netherlands/holanda papua_nueva_guinea/papua_new_guinea polonia/poland
+reino_unido/united_kingdom/inglaterra/england/escocia/scotland republica_dominicana/dominican_republic
+ruanda/rwanda rumania/romania rusia/russia singapur/singapore siria/syria sudafrica/south_africa
+suecia/sweden suiza/switzerland surinam/suriname tailandia/thailand trinidad_y_tobago/trinidad_and_tobago
+tunez/tunisia turquia/turkey ucrania/ukraine zimbabue/zimbabwe
+""".split()]
+_PLACE_KEY = {name: group[0] for group in _PLACE_ALIASES for name in group}
+# Continents and wide regions: a result about Canada may well say "North America".
+_WIDE_PLACES = frozenset("""africa america asia europa europe oceania antartida antarctica sudamerica
+south_america latinoamerica latin_america centroamerica central_america norteamerica north_america
+caribe caribbean mediterraneo mediterranean amazonia amazon andes""".split())
+_WIDE_PLACES = frozenset(w.replace("_", " ") for w in _WIDE_PLACES)
+# Regions inside countries: a Galápagos result may say only "Ecuador".
+_PLACE_PARENTS = {"galapagos": {"ecuador"}, "patagonia": {"argentina", "chile"}}
+# Country names that are also ordinary English words or names (Wild turkey, Chad, Jordan…).
+_AMBIGUOUS_PLACES = frozenset({"turkey", "chad", "jordan", "guinea", "chile", "china", "niger",
+                               "mali", "dominica", "oman", "peru"})
+
+
+def _place_keys(names) -> set[str]:
+    return {_PLACE_KEY.get(_fold(n), _fold(n)) for n in names}
+
+
+def _asked_places(question: str) -> set[str] | None:
+    """Keys of the specific places the question names, with their countries.
+
+    None when it names none, or only continents and wide regions."""
+    keys = _place_keys(public_place_terms(question)) - _WIDE_PLACES
+    if not keys:
+        return None
+    for k in list(keys):
+        keys |= _PLACE_PARENTS.get(k, set())
+    return keys
+
+
+def _about_another_place(text: str, asked: set[str]) -> bool:
+    """True when ``text`` names a specific place but none of the asked ones."""
+    named = _place_keys(mentioned_places(text) - _AMBIGUOUS_PLACES) - _WIDE_PLACES
+    if not named or named & asked:
+        return False
+    # a sub-region of an asked country (a Galápagos paper in an Ecuador question)
+    return not any(_PLACE_PARENTS.get(n, set()) & asked for n in named)
+
+
+def passages_for_place(question: str, sources: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Leave out passages about another country when the question names one.
+
+    A question about Canada got paragraphs of the Red List of Ecuador's birds
+    (7 Dec 2026).  A passage that names the asked place, or no place at all,
+    stays."""
+    asked = _asked_places(question)
+    if not asked:
+        return list(sources)
+    return [s for s in sources if not _about_another_place(str(s.get("text", "")), asked)]
+
+
+def drop_other_places(found: dict[str, Any], question: str) -> dict[str, Any]:
+    """Leave out results about another country or region than the one asked for.
+
+    The 7B wrote the vaquita (Mexico) into a table of Canadian species from a
+    result that never mentioned Canada (7 Dec 2026).  A result that names the
+    asked place stays; one that names only other places is left out; one that
+    names no place at all (a journal title often does not) stays, with a note
+    that it does not mention the place.  Questions that name no place are
+    untouched."""
+    asked = _asked_places(question)
+    if not asked:
+        return found
+    places = [p for p in public_place_terms(question) if _place_keys([p]) & asked]
+    kept, dropped = [], 0
+    for h in found.get("results") or []:
+        raw = f"{h.get('title', '')} {h.get('snippet', '')} {h.get('url', '')}"
+        if _place_keys(mentioned_places(raw)) & asked:
+            kept.append(h)
+            continue
+        if _about_another_place(raw, asked):
+            dropped += 1
+            continue
+        missing = list(h.get("missing") or [])
+        for p in places:
+            if _fold(p) not in {_fold(m) for m in missing}:
+                missing.append(p)
+        h["missing"] = missing
+        kept.append(h)
+    if dropped:
+        found["results"] = kept
+        for i, h in enumerate(kept, 1):
+            h["label"] = f"W{i}"
+        found["dropped_other_place"] = dropped
+        found["dropped_unrelated"] = int(found.get("dropped_unrelated") or 0) + dropped
     return found
 
 

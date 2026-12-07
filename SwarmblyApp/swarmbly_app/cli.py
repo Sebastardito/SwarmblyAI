@@ -94,6 +94,16 @@ def main(argv: list[str] | None = None) -> int:
     threading.Thread(target=state.searxng.autostart, daemon=True,
                      name="swarmbly-searxng-start").start()  # only if the user installed it
 
+    def _ollama_autostart() -> None:
+        # only when the user asked for it in Settings → Ollama, and only if no
+        # Ollama is running already (a running one is never replaced here)
+        if (state.config.get("ollama") or {}).get("autostart"):
+            try:
+                state.ollama_server.start(replace=False)
+            except Exception:
+                pass
+    threading.Thread(target=_ollama_autostart, daemon=True, name="swarmbly-ollama-start").start()
+
     api_cfg = state.config.get("api")
     host = args.host or api_cfg.get("host", "127.0.0.1")
     port = args.port or api_cfg.get("port", 8765)

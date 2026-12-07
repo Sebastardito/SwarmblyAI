@@ -162,17 +162,9 @@ const UI = (() => {
     el.setAttribute("aria-label", { swarmblyapp: "SwarmblyApp", swarmblyai: "SwarmblyAI" }[name] || "Swarmbly");
     return el;
   }
-  function lockup(name = "swarmblyai", height = 48) {
-    const el = themed(`lockup-${name}`, { height, class: "lockup" });
-    el.removeAttribute("aria-hidden");
-    el.setAttribute("role", "img");
-    el.setAttribute("aria-label", { swarmblyapp: "SwarmblyApp", swarmblyai: "SwarmblyAI" }[name] || "Swarmbly");
-    return el;
-  }
-
   const reducedMotion = () => document.body.classList.contains("reduce-motion") ||
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   return { h, svg, append, clear, $, t, readout, chip, button, toggle, select, modal, toast,
-           fmtBytes, fmtMs, fmtAgo, shortId, mark, wordmark, lockup, reducedMotion };
+           fmtBytes, fmtMs, fmtAgo, shortId, mark, wordmark, reducedMotion };
 })();
