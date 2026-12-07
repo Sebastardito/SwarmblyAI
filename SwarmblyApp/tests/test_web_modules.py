@@ -71,3 +71,18 @@ def test_the_chat_module_exports_what_the_teams_view_calls():
     mods = dict(modules(text))
     assert {"init", "show", "relabel", "useTeam", "refreshTeams"} <= set(exports(mods["Chat"]))
     assert exports(mods["Explore"]) == ["open"]
+
+
+def test_stylesheet_images_load():
+    """A data URI with a raw "#" (a colour) is cut at it and draws nothing: the
+    background pattern of 7 Dec 2026 never showed. Images the stylesheet names
+    exist."""
+    import re
+    from pathlib import Path
+    web = Path(__file__).resolve().parents[1] / "swarmbly_app" / "web"
+    css = (web / "css" / "style.css").read_text(encoding="utf-8")
+    for uri in re.findall(r'url\("(data:image/svg\+xml,[^"]*)"\)', css):
+        assert "#" not in uri
+    for path in re.findall(r'url\("(/img/[^"]+)"\)', css):
+        assert (web / path.lstrip("/")).is_file(), path
+    assert 'url("/img/lattice.svg")' in css and 'url("/img/lattice-light.svg")' in css

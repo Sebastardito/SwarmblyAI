@@ -133,7 +133,8 @@ version is not bumped yet.
   and Reasoning switch. A request that says "search the internet" asks for
   the search before answering, not after. The proposed query gets an English
   version from the local keyword model when the guard removed nothing (both
-  are shown, editable, and searched); results about another country than the
+  are shown, editable, and searched, and their results are taken in turns so
+  the English version's reach the answer); results about another country than the
   one asked for are left out (a result that names no place stays, with a note
   that it does not mention it; Spanish and English names count as the same
   place, a continent or a word like "turkey" does not count as another one),
@@ -159,7 +160,9 @@ version is not bumped yet.
 
 - Back to the green theme; the background shows hexagons, a double helix and a
   small network of computers. The S sits above the name, large enough to see
-  its bars, in the sidebar and in the first-run and join guides.
+  its bars, in the sidebar and in the first-run and join guides. The pattern
+  is an image file: written into the stylesheet, its colours ("#…") cut the
+  image short and nothing was drawn.
 
 **Tests and compatibility.**
 

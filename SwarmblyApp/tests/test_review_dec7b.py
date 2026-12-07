@@ -107,12 +107,16 @@ def test_both_versions_are_searched(monkeypatch):
 
     def fake_wiki(q, lang, fetch, timeout):
         asked.append(q)
-        return [{"title": f"Species at risk in Canada ({q[:8]})", "snippet": "Canada list",
-                 "url": f"https://x/{len(asked)}", "provider": "wikipedia-en"}]
+        return [{"title": f"Species at risk in Canada ({q[:8]}) {i}", "snippet": "Canada list",
+                 "url": f"https://x/{len(asked)}/{i}", "provider": "wikipedia-en"}
+                for i in range(6)]
     monkeypatch.setattr(web_search, "_wikipedia", fake_wiki)
     found = web_search.search("especies peligro Canada | endangered species Canada",
                               {"providers": ["wikipedia"]}, lang="es")
     assert any("endangered" in q for q in asked) and any("especies" in q for q in asked)
+    # results of both versions reach the answer, taken in turns
+    assert any("(endanger" in h["title"] for h in found["results"])
+    assert any("(endanger" not in h["title"] for h in found["results"])
     assert [h["label"] for h in found["results"]] == [f"W{i}" for i in range(1, len(found["results"]) + 1)]
 
 
