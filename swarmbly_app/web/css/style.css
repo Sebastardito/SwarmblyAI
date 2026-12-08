@@ -672,3 +672,12 @@ pre.code-preview {
 .rail-open { display: none; }
 .shell.activity-hidden .rail-open { display: inline-flex; }
 @media (max-width: 1180px) { .rail-open { display: inline-flex; } }
+
+/* the species list made by the program from GBIF */
+.species-table { margin-top: 12px; border: 1px solid var(--membrane); border-radius: var(--r-s); padding: 10px 12px;
+  background: color-mix(in srgb, var(--cell) 70%, transparent); }
+.species-table .table-wrap { overflow-x: auto; }
+.species-table table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.species-table th, .species-table td { border-bottom: 1px solid var(--membrane); padding: 5px 8px; text-align: left; vertical-align: top; }
+.species-table th { font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: .04em; color: var(--ink-faint); }
+.species-table td.num { text-align: right; font-family: var(--mono); white-space: nowrap; }

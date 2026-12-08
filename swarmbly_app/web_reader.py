@@ -444,10 +444,30 @@ def passages(blocks: list[dict[str, Any]], size: int = _PASSAGE) -> list[str]:
             out.append(f"{heading}: {body}" if heading and not body.startswith(heading) else body)
         cur, n = [], 0
 
+    links: list[str] = []
+
+    def flush_links() -> None:
+        nonlocal links
+        # a run of links (an index, a category page) is kept as one list
+        # when it is long enough to be content rather than a menu
+        if len(links) >= 6:
+            chunk: list[str] = []
+            for name in links:
+                chunk.append(name)
+                if sum(len(x) + 2 for x in chunk) > size:
+                    out.append(LIST_MARK + (f"{heading}: " if heading else "") + "; ".join(chunk))
+                    chunk = []
+            if chunk:
+                out.append(LIST_MARK + (f"{heading}: " if heading else "") + "; ".join(chunk))
+        links = []
+
     for b in blocks:
         text = b["text"]
         if b["kind"] == "link":
+            if len(text) <= 80:
+                links.append(text)
             continue
+        flush_links()
         if b["kind"] == "h":
             flush()
             heading = text[:120]
@@ -461,8 +481,12 @@ def passages(blocks: list[dict[str, Any]], size: int = _PASSAGE) -> list[str]:
             continue
         cur.append(text)
         n += len(text)
+    flush_links()
     flush()
     return out
+
+
+LIST_MARK = "Lista: "
 
 
 def _terms(question: str, extra: list[str] | None = None) -> list[str]:
@@ -489,8 +513,15 @@ def score(text: str, terms: list[str]) -> float:
     return s
 
 
-def best(passage_list: list[str], terms: list[str], k: int) -> list[tuple[float, str]]:
-    ranked = sorted(((score(p, terms), i, p) for i, p in enumerate(passage_list)),
+def best(passage_list: list[str], terms: list[str], k: int,
+         list_bonus: float = 0.0) -> list[tuple[float, str]]:
+    """The ``k`` passages closest to the question. A list of links on a page
+    whose title is the question ("Category: critically endangered
+    amphibians") is the answer itself and counts the title's score."""
+    def s(p: str) -> float:
+        base = score(p, terms)
+        return base + list_bonus if p.startswith(LIST_MARK) else base
+    ranked = sorted(((s(p), i, p) for i, p in enumerate(passage_list)),
                     key=lambda x: (-x[0], x[1]))
     top = [(s, p) for s, i, p in ranked[:k] if s > 0]
     # back in page order: a table split in two reads in sequence
@@ -572,14 +603,31 @@ def read_page(url: str, question: str, cfg: dict[str, Any], *, extra_terms: list
         elif page.get("needs_js"):
             out["needs_js"] = True
     except Exception as exc:
-        out["status"] = "error"
-        out["error"] = type(exc).__name__
-        st.fail(url=url, host=host_of(url), error=out["error"])
-        return out
+        code = getattr(exc, "code", None)
+        out["error"] = f"HTTP {code}" if isinstance(code, int) else type(exc).__name__
+        page = None
+        if code in (401, 403, 429, 503) and js is not None:
+            # some sites refuse a program but serve a browser: one try with
+            # the real engine, which says what it is too
+            st.update(url=url, host=host_of(url), engine="js")
+            try:
+                rendered = js(url, max(timeout, 20.0))
+                if rendered and len(rendered) > 500:
+                    page = extract(rendered, url)
+                    page.update(kind="html", final=url)
+                    out["engine"] = "js"
+            except Exception:
+                page = None
+        if page is None or not page.get("blocks"):
+            out["status"] = "error"
+            st.fail(url=url, host=host_of(url), error=out["error"])
+            return out
+        out.pop("error", None)
     out["title"] = page.get("title") or ""
     out["final_url"] = page.get("final") or url
     plist = passages(page.get("blocks") or [])
-    top = best(plist, terms, k)
+    title_score = score(out["title"], terms)
+    top = best(plist, terms, k, list_bonus=title_score)
     out["passages"] = [p for _, p in top]
     out["score"] = round(top[0][0], 2) if top else 0.0
     if follow and page.get("links") and out["score"] < max(2.0, len(terms) * 0.6):
@@ -615,18 +663,32 @@ def read_page(url: str, question: str, cfg: dict[str, Any], *, extra_terms: list
     return out
 
 
+_ARTICLE_TAIL = re.compile(r"(?:/(?:pdf|full|htm|html|epub|abstract|xml|reader))+/?$|\.pdf$", re.I)
+
+
+def article_key(url: str) -> str:
+    """One key for an article's HTML and PDF addresses (MDPI gave both, and
+    both were spent on the same refused article, 8 Dec 2026)."""
+    parts = urllib.parse.urlsplit(url or "")
+    return host_of(url) + _ARTICLE_TAIL.sub("", parts.path.rstrip("/"))
+
+
 def choose(results: list[dict[str, Any]], mode: str, trusted: list[str],
            max_pages: int, approved: list[str] | None = None) -> list[dict[str, Any]]:
-    """Which results to open: ``mode`` "trusted" (trusted sites only), "all"
-    (every result of this search) or "none"; ``approved`` URLs or sites the
-    user ticked are read too. A paper with a legal open-access copy is read
-    from that copy."""
+    """Every result that may be opened, in the order to try: ``mode``
+    "trusted" (trusted sites only), "all" (every result of this search) or
+    "none"; ``approved`` URLs or sites the user ticked are read too. A paper
+    with a legal open-access copy is read from that copy. The caller stops at
+    ``max_pages`` pages read, so a refused page does not use up the limit."""
     approved = [a for a in (approved or []) if a]
     approved_hosts = {host_of(a) if "/" in a else a.lower() for a in approved}
     chosen = []
+    seen: set[str] = set()
     # results that name the place asked for go first: a page limit used to be
     # spent on the first results whatever they were about
     for h in sorted(results, key=lambda r: 1 if r.get("missing") else 0):
+        if h.get("gbif_row"):
+            continue                     # structured data, nothing to read
         target = h.get("oa_url") or h.get("url") or ""
         if not target:
             continue
@@ -634,19 +696,27 @@ def choose(results: list[dict[str, Any]], mode: str, trusted: list[str],
         ok = (mode == "all" or (mode == "trusted" and (is_trusted(target, trusted)
                                                        or is_trusted(h.get("url", ""), trusted)))
               or target in approved or h.get("url") in approved or host in approved_hosts)
-        h["read"] = "pending" if ok else ("not_trusted" if mode == "trusted" else "not_chosen")
-        if ok and len(chosen) < max_pages:
-            chosen.append({"hit": h, "url": target})
-        elif ok:
-            h["read"] = "over_limit"
+        if not ok:
+            h["read"] = "not_trusted" if mode == "trusted" else "not_chosen"
+            continue
+        key = article_key(target)
+        if key in seen:
+            h["read"] = "same_article"
+            continue
+        seen.add(key)
+        h["read"] = "pending"
+        chosen.append({"hit": h, "url": target})
     return chosen
 
 
 def read_results(found: dict[str, Any], question: str, cfg: dict[str, Any], mode: str,
                  approved: list[str] | None = None, fetcher: Fetcher | None = None,
-                 js: Callable[[str, float], str] | None = None) -> dict[str, Any]:
+                 js: Callable[[str, float], str] | None = None,
+                 finder: Callable[[dict[str, Any], float], str] | None = None) -> dict[str, Any]:
     """Open the chosen results (and the approved pages that are not results:
-    they are added as new results) at the same time, a few at once."""
+    they are added as new results), three at a time, until ``max_pages``
+    pages gave text or the time is up. A page that refuses Swarmbly is tried
+    through a legal open copy of the same article when one exists."""
     trusted = cfg.get("trusted_domains")
     trusted = list(trusted) if isinstance(trusted, list) else DEFAULT_TRUSTED
     max_pages = int(cfg.get("max_pages", 4) or 4)
@@ -654,49 +724,112 @@ def read_results(found: dict[str, Any], question: str, cfg: dict[str, Any], mode
     chosen = choose(results, mode, trusted, max_pages, approved)
     known = {h.get("url") for h in results} | {h.get("oa_url") for h in results}
     for a in approved or []:
-        if "/" in a and a not in known and len(chosen) < max_pages + 3:
+        if "/" in a and a not in known:
             hit = {"provider": "page", "title": host_of(a), "url": a, "snippet": "",
                    "source": host_of(a), "read": "pending", "label": ""}
             results.append(hit)
-            chosen.append({"hit": hit, "url": a})
+            chosen.insert(0, {"hit": hit, "url": a})      # what the user ticked first
     if not chosen:
         found["results"] = results
         return found
     extra_terms = [w for w in str(found.get("query") or "").replace("|", " ").split() if len(w) >= 4]
     budget = float(cfg.get("budget_s", 45) or 45)
     started = time.monotonic()
-    from concurrent.futures import ThreadPoolExecutor, wait
-    with ThreadPoolExecutor(max_workers=3) as pool:
-        futures = {progress.submit(pool, read_page, c["url"], question, cfg,
-                                   extra_terms=extra_terms, fetcher=fetcher, js=js): c
-                   for c in chosen}
-        done, pending = wait(list(futures), timeout=budget)
-        for fut in pending:
-            fut.cancel()
-            futures[fut]["hit"]["read"] = "timeout"
-        for fut in done:
-            c = futures[fut]
+    finder = finder if finder is not None else (None if fetcher is not None else open_copy)
+
+    def one(c: dict[str, Any]) -> dict[str, Any]:
+        page = read_page(c["url"], question, cfg, extra_terms=extra_terms, fetcher=fetcher, js=js)
+        if page["status"] in ("error", "robots", "needs_js", "empty") and finder is not None:
+            # refused, blocked or empty: the same article elsewhere, legally open
             try:
-                page = fut.result()
-            except Exception as exc:
-                c["hit"]["read"] = "error"
-                c["hit"]["read_error"] = type(exc).__name__
-                continue
-            c["hit"]["read"] = page["status"]
-            if page.get("passages"):
-                c["hit"]["passages"] = page["passages"]
-                c["hit"]["read_url"] = page.get("final_url") or c["url"]
-                if c["hit"].get("provider") == "page" and page.get("title"):
-                    c["hit"]["title"] = page["title"]
-            for key in ("followed", "engine", "needs_js"):
-                if page.get(key):
-                    c["hit"][key] = page[key]
+                copy = finder(c["hit"], float(cfg.get("timeout_s", 10) or 10))
+            except Exception:
+                copy = ""
+            if copy and article_key(copy) != article_key(c["url"]):
+                alt = read_page(copy, question, cfg, extra_terms=extra_terms, fetcher=fetcher, js=js,
+                                follow=False)
+                if alt.get("passages"):
+                    alt["open_copy"] = copy
+                    return alt
+        return page
+
+    from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+    queue = list(chosen)
+    running: dict[Any, dict[str, Any]] = {}
+    good = 0
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        while (queue or running) and time.monotonic() - started < budget:
+            while queue and len(running) < 3 and good + len(running) < max_pages:
+                c = queue.pop(0)
+                running[progress.submit(pool, one, c)] = c
+            if not running:
+                break
+            done, _ = wait(list(running), timeout=max(0.1, budget - (time.monotonic() - started)),
+                           return_when=FIRST_COMPLETED)
+            for fut in done:
+                c = running.pop(fut)
+                try:
+                    page = fut.result()
+                except Exception as exc:
+                    c["hit"]["read"] = "error"
+                    c["hit"]["read_error"] = type(exc).__name__
+                    continue
+                c["hit"]["read"] = page["status"]
+                if page.get("error"):
+                    c["hit"]["read_error"] = page["error"]
+                if page.get("passages"):
+                    good += 1
+                    c["hit"]["passages"] = page["passages"]
+                    c["hit"]["read_url"] = page.get("final_url") or c["url"]
+                    if c["hit"].get("provider") == "page" and page.get("title"):
+                        c["hit"]["title"] = page["title"]
+                for key in ("followed", "engine", "needs_js", "open_copy"):
+                    if page.get(key):
+                        c["hit"][key] = page[key]
+        for fut, c in running.items():
+            fut.cancel()
+            c["hit"]["read"] = "timeout"
+    for c in queue:
+        if c["hit"].get("read") == "pending":
+            c["hit"]["read"] = "over_limit"
     for i, h in enumerate(results, 1):
         h["label"] = f"W{i}"
     found["results"] = results
     found["pages_read"] = sum(1 for h in results if h.get("passages"))
     found["read_s"] = round(time.monotonic() - started, 1)
     return found
+
+
+def open_copy(hit: dict[str, Any], timeout: float) -> str:
+    """A legal open copy of a refused article: the DOI or the title is looked
+    up in OpenAlex; a copy in PubMed Central is read as Europe PMC's full
+    text, otherwise the open-access address OpenAlex knows."""
+    from .engine.providers import USER_AGENT as API_AGENT, _get
+    doi = str(hit.get("doi") or "")
+    m = re.search(r"10\.\d{4,9}/[^\s?#]+", doi or str(hit.get("url") or ""))
+    params = {"per-page": "1", "select": "doi,ids,best_oa_location,open_access,title"}
+    if m:
+        params["filter"] = "doi:" + m.group(0).rstrip(".")
+    else:
+        title = re.sub(r"\s*[-|–]\s*[^-|–]*$", "", str(hit.get("title") or "")).strip(" .…")
+        title = re.sub(r"[^\w\s-]", " ", title)
+        if len(title) < 20:
+            return ""
+        params["filter"] = "title.search:" + title[:200]
+    st = progress.step("web.open_copy", host=host_of(str(hit.get("url") or "")))
+    data = _get("https://api.openalex.org/works?" + urllib.parse.urlencode(params), timeout, API_AGENT) or {}
+    work = (data.get("results") or [None])[0] or {}
+    pmcid = str((work.get("ids") or {}).get("pmcid") or "").rsplit("/", 1)[-1]
+    if pmcid.startswith("PMC"):
+        st.done(found="pmc")
+        return f"https://www.ebi.ac.uk/europepmc/webservices/rest/{pmcid}/fullTextXML"
+    oa = work.get("best_oa_location") or {}
+    url = oa.get("pdf_url") or oa.get("landing_page_url") or (work.get("open_access") or {}).get("oa_url") or ""
+    if url:
+        st.done(found="oa")
+    else:
+        st.skip(found="none")
+    return url or ""
 
 
 # ---------------------------------------------------------------------------

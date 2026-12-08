@@ -302,6 +302,7 @@ DEFAULTS: dict[str, Any] = {
         "openalex": True,             # papers of every field, with abstracts
         "europepmc": True,            # life-science papers; open-access ones in full
         "species_check": True,        # scientific names of an answer checked in GBIF
+        "species_query": True,        # "10 CR amphibians of the Andes": the list from GBIF
         # JavaScript engine for pages that are empty without one: "auto"
         # (Obscura if installed, else this computer's Chrome), "obscura",
         # "chrome" or "off".

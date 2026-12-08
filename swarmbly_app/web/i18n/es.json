@@ -409,7 +409,8 @@
    "needs_js": "necesita JavaScript",
    "empty": "vacía",
    "pending": "sin leer",
-   "read": "leída"
+   "read": "leída",
+   "same_article": "mismo artículo"
   },
   "readWhy": {
    "not_trusted": "No es un sitio de confianza: elige «Leer fuentes» para abrirla",
@@ -424,7 +425,8 @@
    "needs_js": "La página se construye con JavaScript y no hay un motor configurado",
    "empty": "La página no tenía texto",
    "pending": "No se llegó a leer",
-   "read": "Leída"
+   "read": "Leída",
+   "same_article": "Es otra dirección del mismo artículo; se leyó una sola vez"
   },
   "iucn": {
    "EX": "Extinta",
@@ -457,7 +459,20 @@
   "readModeHelp": "Abrir una página permite usar lo que dice (listas, tablas, cifras), no solo su título.",
   "readTrusted": "Leer las de sitios de confianza",
   "readAll": "Leer todas las de esta búsqueda",
-  "readNone": "No abrir páginas (solo títulos y resúmenes)"
+  "readNone": "No abrir páginas (solo títulos y resúmenes)",
+  "gbifRowTitle": "Fila de la lista hecha por el programa con registros de GBIF",
+  "notUsed": "no usado",
+  "notUsedTitle": "No nombra el lugar de la pregunta ni se pudo leer: no se le pasó al modelo",
+  "speciesTableTitle": "Especies según los registros de GBIF ({n})",
+  "colSpecies": "Especie",
+  "colCommon": "Nombre común",
+  "colFamily": "Familia",
+  "colCountries": "Países",
+  "colAltitude": "Altitud (m)",
+  "colRecords": "Registros",
+  "speciesTableNote": "Tabla hecha por el programa con los registros de GBIF que cumplen los filtros, ordenada por número de registros. La altitud va del 5 % al 95 % de los registros. Son registros, no mapas oficiales de distribución.",
+  "speciesTableOmitted": "Se omitieron {n} especies con muy pocos registros (posibles individuos de paso o en cautiverio).",
+  "speciesTableLink": "Ver la búsqueda en GBIF"
  },
  "explore": {
   "title": "Cómo se construyó esta respuesta",
@@ -1935,7 +1950,9 @@
   "modelLoading": "El modelo se está cargando en memoria o leyendo un texto largo; la primera vez puede tardar un minuto o más. Sigue funcionando.",
   "quiet": "Trabajando sin novedades por ahora: un paso lento (una página o una fuente) sigue en curso.",
   "longQuiet": "Sigue en curso, pero tarda más de lo normal. Puedes esperar o detenerlo con «Detener».",
-  "none": "Aún no hay pasos."
+  "none": "Aún no hay pasos.",
+  "species_query": "Lista de {taxon} en GBIF ({places})",
+  "web_open_copy": "Buscando una copia abierta ({host})"
  },
  "webjs": {
   "title": "Motor para páginas con JavaScript",

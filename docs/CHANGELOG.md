@@ -183,6 +183,36 @@ version is not bumped yet.
   time since the last sign of life, and a note when a model is still loading.
   It opens from "Show progress" in the chat header.
 
+**Chat review of 8 December 2026 (amphibians of the Andes).**
+
+- Lists of species: "ten critically endangered amphibians of the Andes above
+  2000 m, in a table" is answered from GBIF itself. The question's group of
+  organisms, Red List category, countries or region (the Andes, Amazonia,
+  Galápagos, Patagonia, Central America, the Caribbean, continents) and
+  altitude become GBIF filters; the species with most wild records are
+  listed with their common name, family, Red List category, countries and
+  the altitude of their records (5–95 %). The chat shows the table, made by
+  the program with a link to the same search on gbif.org, and the model gets
+  the rows as cited results to write the rest (for instance, conservation
+  policies). Zoo and garden records are excluded and species with very few
+  records are left out and counted. Only the filters are sent.
+- Pages that refuse Swarmbly (an MDPI article answered "403") no longer use up
+  the pages per answer: the next result is read instead, the same article's
+  HTML and PDF addresses are read once, and a refused or empty page is looked
+  for as a legal open copy (OpenAlex → Europe PMC's full text, or the
+  open-access address) or tried once with the browser engine.
+- A category or index page (Wikipedia's "critically endangered amphibians")
+  gives its list of names; links were dropped as navigation before.
+- PubMed answered "429": its calls are spaced (three a second at most) and a
+  refusal is tried once more. Europe PMC gets 12 s.
+- Sources that do not help: a result that names none of the places asked
+  about and gave nothing from its page is not given to the model (it is
+  listed under the answer as "not used"), and the model is told to cite only
+  what it uses instead of listing every source that does not answer.
+  Passages of the user's documents must name the group of organisms or the
+  place the question is about ("species", "endangered" and "extinction" alone
+  brought a mockingbird paper into a question about amphibians).
+
 **Settings → Ollama.**
 
 - A new tab lists Ollama's server settings (context length, Flash Attention,
