@@ -6,7 +6,7 @@
 
 const Settings = (() => {
   const { h, clear, t, chip, button, toggle, select, readout } = UI;
-  const TABS = ["recommended", "general", "models", "ollama", "swarm", "privacy", "tools", "results", "permissions", "system"];
+  const TABS = ["recommended", "general", "models", "ollama", "web", "swarm", "privacy", "tools", "results", "permissions", "system"];
   let root;
   let tab = "recommended";
   const els = {};
@@ -123,6 +123,24 @@ const Settings = (() => {
       { key: "evidence.google_cse_key", type: "password", group: "evidence", advanced: true },
       { key: "evidence.google_cse_cx", type: "text", group: "evidence", advanced: true },
     ],
+    // Online search: what an approved search may open and read (7 Dec 2026)
+    web: [
+      { key: "web.read_pages", type: "select", group: "webRead",
+        options: [["trusted", "chat.readTrusted"], ["all", "chat.readAll"], ["none", "chat.readNone"]] },
+      { key: "web.max_pages", type: "number", min: 1, max: 10, group: "webRead" },
+      { key: "web.passages_per_page", type: "number", min: 1, max: 8, group: "webRead" },
+      { key: "web.timeout_s", type: "number", min: 2, max: 60, step: 1, group: "webRead" },
+      { key: "web.budget_s", type: "number", min: 5, max: 300, step: 5, group: "webRead", advanced: true },
+      { key: "web.max_bytes", type: "number", min: 100000, max: 20000000, step: 100000, group: "webRead", advanced: true },
+      { key: "web.respect_robots", type: "bool", group: "webRead" },
+      { key: "web.openalex", type: "bool", group: "webSources" },
+      { key: "web.europepmc", type: "bool", group: "webSources" },
+      { key: "web.species_check", type: "bool", group: "webSources" },
+      { key: "web.web_results", type: "number", min: 1, max: 20, group: "webSources", advanced: true },
+      { key: "web.js_engine", type: "select", group: "webJs",
+        options: [["auto", "webjs.auto"], ["obscura", "Obscura"], ["chrome", "webjs.chrome"], ["off", "webjs.off"]] },
+      { key: "web.obscura_binary", type: "text", group: "webJs", placeholder: "/usr/local/bin/obscura" },
+    ],
     results: [
       { key: "results.export_format", type: "select", options: [["markdown", "Markdown"], ["json", "JSON"], ["html", "HTML"]] },
       { key: "results.report_detail", type: "select", options: [["minimal", "detail.minimal"], ["standard", "detail.standard"], ["full", "detail.full"]] },
@@ -175,7 +193,8 @@ const Settings = (() => {
     if (tab === "tools") return renderTools();
     renderFields(FIELDS[tab] || []);
     if (tab === "models") renderModelsExtra();
-    if (tab === "privacy") { renderWebSearch(); renderIdentity(); }
+    if (tab === "privacy") renderIdentity();
+    if (tab === "web") { renderReader(); renderWebSearch(); }
   }
 
   // ---- generic fields ------------------------------------------------------------
@@ -352,7 +371,7 @@ const Settings = (() => {
       const p = event.payload || {};
       if (p.status === "done") { UI.toast(t("websearch.ready"), "ok"); show(); }
       else if (p.status === "failed") { UI.toast(t("websearch.failed"), "error"); refreshWebSearch(); }
-      else if (tab === "privacy") refreshWebSearch();
+      else if (tab === "web") refreshWebSearch();
       return;
     }
     if (event.type !== "models.pull") return;
@@ -366,6 +385,38 @@ const Settings = (() => {
     } else if (p.status === "failed") {
       UI.toast(`${p.name}: ${p.detail}`, "error");
     }
+  }
+
+  // ---- online search: trusted sites and the JavaScript engine ------------------------
+  async function renderReader() {
+    const box = h("section.subpanel");
+    els.body.appendChild(box);
+    let info;
+    try { info = await Api.get("/api/web/reader"); } catch (e) { box.appendChild(h("p.error", e.message)); return; }
+    const eng = info.engine || {};
+    box.appendChild(h("h3", t("webjs.title")));
+    box.appendChild(h("p.muted", t("webjs.body")));
+    const state = eng.engine
+      ? t("webjs.using").replace("{engine}", eng.engine === "obscura" ? "Obscura" : t("webjs.chrome")).replace("{path}", eng.binary)
+      : t(eng.mode === "off" ? "webjs.disabled" : "webjs.noneFound");
+    box.appendChild(h("p", chip(state, eng.engine ? "ok" : "")));
+    box.appendChild(h("p.caveat", t("webjs.honest")));
+    const trusted = h("section.subpanel");
+    els.body.appendChild(trusted);
+    trusted.appendChild(h("h3", t("webtrust.title")));
+    trusted.appendChild(h("p.muted", t("webtrust.body")));
+    const area = h("textarea.trusted-list", { rows: 10, "aria-label": t("webtrust.title"), spellcheck: "false" });
+    area.value = (info.trusted || []).join("\n");
+    const save = async (list) => {
+      try { await App.saveConfig({ web: { trusted_domains: list } }); renderTab(); }
+      catch (_) { /* toast shown */ }
+    };
+    trusted.appendChild(area);
+    trusted.appendChild(h("div.inline-form",
+      button(t("webtrust.save"), () => save(area.value.split(/\n|,/).map((x) => x.trim()).filter(Boolean)), "small"),
+      button(t("webtrust.reset"), () => save(null), "ghost small"),
+      h("span.muted.small", info.custom ? t("webtrust.custom") : t("webtrust.builtIn"))));
+    trusted.appendChild(h("p.muted.small", t("webtrust.agent").replace("{ua}", info.user_agent || "")));
   }
 
   // ---- privacy: optional web search (local SearXNG, Google) -----------------------------

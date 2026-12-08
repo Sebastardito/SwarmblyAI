@@ -91,7 +91,10 @@
    "evidence": "Public evidence",
    "roles": "Models by role",
    "nodeRoles": "Node roles",
-   "nodeExecutors": "Search and corpus executors"
+   "nodeExecutors": "Search and corpus executors",
+   "webRead": "Reading the pages of an approved search",
+   "webSources": "Open sources",
+   "webJs": "Pages built with JavaScript"
   }
  },
  "node": {
@@ -108,9 +111,10 @@
  "activity": {
   "title": "Current request",
   "hide": "Hide",
-  "show": "Pipeline",
+  "show": "Show progress",
   "empty": "Send a message to watch it travel through the pipeline.",
-  "localAnswer": "answered by the local model"
+  "localAnswer": "answered by the local model",
+  "pipeline": "Swarm stages"
  },
  "chat": {
   "conversations": "Conversations",
@@ -387,7 +391,73 @@
   "agentRemember": "Don't ask again in this project (local MCP tool only)",
   "agentRun": "Run",
   "agentSkip": "Skip",
-  "agentStop": "Stop"
+  "agentStop": "Stop",
+  "readTitle": "Swarmbly opened this page and gave the model the passages that answer the question",
+  "readN": "read · {n}",
+  "pagesRead": "{n} pages read in {s} s",
+  "webPagesOnly": "Pages you chose to read",
+  "readShort": {
+   "not_trusted": "not opened",
+   "not_chosen": "not opened",
+   "over_limit": "not opened (limit)",
+   "timeout": "too slow",
+   "robots": "the site does not allow it",
+   "error": "error",
+   "private_address": "private address",
+   "bad_url": "invalid address",
+   "nothing_relevant": "nothing relevant",
+   "needs_js": "needs JavaScript",
+   "empty": "empty",
+   "pending": "not read",
+   "read": "read"
+  },
+  "readWhy": {
+   "not_trusted": "Not a trusted site: choose \"Read sources\" to open it",
+   "not_chosen": "You chose not to open pages for this search",
+   "over_limit": "The pages-per-answer limit was reached (Settings → Online search)",
+   "timeout": "The page did not answer in time",
+   "robots": "The site's robots.txt asks not to be read automatically",
+   "error": "It could not be downloaded",
+   "private_address": "Swarmbly never opens addresses of your local network or this computer",
+   "bad_url": "Only http(s) addresses are opened",
+   "nothing_relevant": "The page had no text about the question",
+   "needs_js": "The page is built with JavaScript and no engine is set up",
+   "empty": "The page had no text",
+   "pending": "It was not read",
+   "read": "Read"
+  },
+  "iucn": {
+   "EX": "Extinct",
+   "EW": "Extinct in the wild",
+   "CR": "Critically endangered",
+   "EN": "Endangered",
+   "VU": "Vulnerable",
+   "NT": "Near threatened",
+   "LC": "Least concern",
+   "DD": "Data deficient",
+   "NE": "Not evaluated"
+  },
+  "speciesTitle": "Scientific names checked in GBIF: {n} of {m}",
+  "speciesMissing": "{n} without a match",
+  "speciesNotFound": "no match in GBIF (check the name; it may be a common name)",
+  "speciesError": "could not be checked",
+  "speciesNote": "Only the names were sent. The category is the IUCN Red List one as GBIF holds it; the answer was not changed.",
+  "readKind": {
+   "recommended": "recommended in the answer",
+   "unread": "result not opened"
+  },
+  "trustedSite": "trusted site",
+  "readSources": "Read sources",
+  "readSourcesN": "Read sources ({n})",
+  "readSourcesTitle": "Open the pages the answer recommends or the results not opened, and answer again with them",
+  "readSourcesAsk": "Tick the pages Swarmbly may open. The same search runs again and the answer is rewritten with what they say.",
+  "readSourcesNote": "Only what is ticked is visited, as Swarmbly and obeying robots.txt. When an address is a site's front page, up to two links of the same site about the question are followed.",
+  "readSourcesSend": "Read and answer again",
+  "readMode": "Result pages",
+  "readModeHelp": "Opening a page lets the answer use what it says (lists, tables, figures), not only its title.",
+  "readTrusted": "Read those of trusted sites",
+  "readAll": "Read every one of this search",
+  "readNone": "Do not open pages (titles and summaries only)"
  },
  "explore": {
   "title": "How this answer was made",
@@ -696,7 +766,8 @@
    "permissions": "Permissions",
    "system": "System",
    "tools": "Tools",
-   "ollama": "Ollama"
+   "ollama": "Ollama",
+   "web": "Online search"
   },
   "noProject": "Share no project",
   "sameModel": "Same as the conversation",
@@ -1057,6 +1128,58 @@
   "model__think_budget": {
    "label": "Reasoning budget",
    "help": "Tokens a reasoning model may use to think before answering, on top of the answer’s own. If the reasoning is cut short, raise it."
+  },
+  "web__read_pages": {
+   "label": "Pages opened",
+   "help": "Which results of an approved search are opened to read their text. It can be changed for each search."
+  },
+  "web__max_pages": {
+   "label": "Pages per answer",
+   "help": "At most this many pages are read for one answer. More pages give more data and take longer."
+  },
+  "web__passages_per_page": {
+   "label": "Passages per page",
+   "help": "Passages of about 700 characters given to the model from each page (those closest to the question)."
+  },
+  "web__timeout_s": {
+   "label": "Wait per page (s)",
+   "help": "A page that does not answer in this time is left unread."
+  },
+  "web__budget_s": {
+   "label": "Total reading time (s)",
+   "help": "The most time spent reading all pages of one answer; up to three are read at once."
+  },
+  "web__max_bytes": {
+   "label": "Largest page (bytes)",
+   "help": "Anything beyond this size is not downloaded."
+  },
+  "web__respect_robots": {
+   "label": "Obey robots.txt",
+   "help": "If a site asks not to be read automatically, Swarmbly does not read it."
+  },
+  "web__openalex": {
+   "label": "OpenAlex (papers of every field)",
+   "help": "An open index with abstracts and, when there is one, the legal open-access copy. It only receives the approved search text."
+  },
+  "web__europepmc": {
+   "label": "Europe PMC (life sciences)",
+   "help": "Papers with abstracts; open-access ones can be read in full. It only receives the approved search text."
+  },
+  "web__species_check": {
+   "label": "Check species in GBIF",
+   "help": "After an approved search, the scientific names of the answer are looked up in GBIF with their Red List category. Only the names are sent."
+  },
+  "web__web_results": {
+   "label": "SearXNG results",
+   "help": "How many general web results are considered before ranking."
+  },
+  "web__js_engine": {
+   "label": "JavaScript engine",
+   "help": "Only for pages that are empty without JavaScript. \"Automatic\" uses Obscura if installed, otherwise this computer's Chrome, Edge or Brave."
+  },
+  "web__obscura_binary": {
+   "label": "Obscura path",
+   "help": "If you installed Obscura (github.com/h4ckf0r0day/obscura) outside the PATH, its path. Empty = look for it on the PATH."
   }
  },
  "models": {
@@ -1772,5 +1895,56 @@
   "logFollow": "Follow",
   "binaryPath": "Path to the ollama program",
   "binaryHelp": "Empty: Swarmbly looks for it (PATH, /usr/local/bin, /opt/homebrew/bin, the Ollama app)."
+ },
+ "steps": {
+  "web_source": "Searching {source}",
+  "web_read": "Reading {host}",
+  "lce_expand": "Keywords for your documents ({model})",
+  "lce_retrieve": "Searching your documents",
+  "species_check": "Checking {names} scientific names in GBIF",
+  "model_call": "Answer with {model}",
+  "model_helper": "Helper step with {model}",
+  "phase_waiting": "waiting for the model (it may be loading into memory)",
+  "phase_thinking": "reasoning…",
+  "phase_writing": "writing…",
+  "chunks": "{n} chunks",
+  "tokens": "{n} tokens",
+  "loaded": "loaded in {s} s",
+  "found": "{n} useful",
+  "dropped": "{n} left out",
+  "passages": "{n} passages",
+  "withJs": "with JavaScript",
+  "speciesFound": "{n} of {m} found",
+  "working": "Working",
+  "end_completed": "Done",
+  "end_failed": "Failed",
+  "end_stopped": "Stopped",
+  "lastSign": "last sign {n} s ago",
+  "streamed": "{n} chunks written",
+  "reasoned": "{n} of reasoning",
+  "modelLoading": "The model is loading into memory or reading a long text; the first time it can take a minute or more. It is still working.",
+  "quiet": "Working with nothing new yet: a slow step (a page or a source) is still running.",
+  "longQuiet": "Still running, but slower than usual. You can wait or press Stop.",
+  "none": "No steps yet."
+ },
+ "webjs": {
+  "title": "Engine for JavaScript pages",
+  "auto": "Automatic",
+  "chrome": "This computer's Chrome",
+  "off": "Off",
+  "body": "Most pages are read without a browser. Only a page that is empty without JavaScript goes to an engine: Obscura (a light program) or the Chrome, Edge or Brave already installed, with a temporary profile deleted afterwards.",
+  "using": "{engine} will be used: {path}",
+  "noneFound": "No engine found: those pages stay unread",
+  "disabled": "Off: pages that need JavaScript stay unread",
+  "honest": "The engine runs as it comes: no stealth mode and no tricks to look like a person. A site that refuses automated visits stays unread."
+ },
+ "webtrust": {
+  "title": "Trusted sites",
+  "body": "Pages of these sites are opened without asking when you approve a search. One site per line; a rule starting with a dot is an ending (.gov, .gob.ec, .edu). Other sites are offered with \"Read sources\".",
+  "save": "Save list",
+  "reset": "Back to the built-in list",
+  "custom": "Your own list",
+  "builtIn": "Built-in list",
+  "agent": "Swarmbly identifies itself like this when visiting a page: {ua}"
  }
 }

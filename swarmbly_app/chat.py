@@ -23,7 +23,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any, Callable
 from urllib.parse import quote
 
-from . import egress
+from . import egress, progress
 from .db import Database
 from .events import EventBus
 from .inference.base import BackendError, GenerationResult, Interrupted
@@ -113,6 +113,8 @@ class ActiveRequest:
     partial_text: str = ""         # T10.17: what was already streamed before a stop
     thinking_text: str = ""        # a thinking model's reasoning, kept apart from the answer
     think_mode: bool | None = None # the chat's Reasoning switch: None = the model's default
+    read_pages: str = ""           # pages of an approved search to read: trusted | all | none ("" = setting)
+    read_urls: list[str] = field(default_factory=list)  # pages or sites the user chose to read
 
 
 # Possessives and "about me" in es/en/pt (not French "mes", the Spanish month);
@@ -325,7 +327,9 @@ class ChatService:
              list_job: Any = None, skill: Any = None,
              team: Any = None,
              use_tools: bool = False,
-             think: bool | None = None) -> tuple[dict[str, Any], dict[str, Any]]:
+             think: bool | None = None,
+             read_pages: str = "",
+             read_urls: list[str] | None = None) -> tuple[dict[str, Any], dict[str, Any]]:
         """Store the user message and start generation.
 
         Returns ``(user_message, assistant_message)``; when ``run_async`` the
@@ -379,13 +383,17 @@ class ChatService:
         request.skill = skill
         request.team = team
         request.think_mode = think if think in (True, False) else None
+        request.read_pages = read_pages if read_pages in ("trusted", "all", "none") else ""
+        request.read_urls = [u for u in (read_urls or []) if isinstance(u, str) and u.strip()][:12]
+        if request.read_urls:
+            request.allow_public = True
         if request.use_tools:
             # D-011: the agent loop is local; the model may still be remote,
             # and its destination policy is checked in the adapter.
             request.mode = "local"
         if request.recipe == "documents":
             # ask your documents: no public lookup for this answer
-            request.allow_public, request.web_query = False, ""
+            request.allow_public, request.web_query, request.read_urls = False, "", []
         if request.recipe:
             request.receipt_ctx["recipe"] = request.recipe
         if request.recipe == "list" and request.list_job is not None:
@@ -911,13 +919,21 @@ class ChatService:
                              conversation_id=request.conversation_id,
                              message_id=request.message_id, delta=delta)
 
+        from . import progress
+
+        def on_step(event: dict[str, Any]) -> None:
+            self.bus.publish("request.step", request_id=request.request_id,
+                             conversation_id=request.conversation_id, **event)
+
         token = thinking.set_sink(on_thinking)
         mode_token = thinking.set_mode(request.think_mode)
+        step_token = progress.set_sink(on_step)
         try:
             with egress.request_ledger(request.request_id) as ledger:
                 request.ledger = ledger
                 self._run_generation_inner(request, mode, model)
         finally:
+            progress.reset_sink(step_token)
             thinking.reset_mode(mode_token)
             thinking.reset_sink(token)
 
@@ -1090,7 +1106,7 @@ class ChatService:
                 prev_q = _previous_user_turn(context)
                 exp_text = (f"{prev_q}\n{user_text}" if prev_q and _is_follow_up(user_text)
                             else user_text)
-                with egress.purpose(egress.QUESTION):
+                with egress.purpose(egress.QUESTION), progress.step("lce.expand", model=terms.model):
                     expansion = expand_query(terms, terms.model, exp_text)
             if lce_on:
                 # 3.1: a short follow-up ("¿qué aplicaciones necesita este
@@ -1109,6 +1125,7 @@ class ChatService:
                         retrieval_gloss = []
                 from .local_context import retrieval_terms
                 extra_terms = retrieval_terms(user_text, extra_terms, retrieval_gloss)
+                lce_step = progress.step("lce.retrieve")
                 try:
                     sources = self.retriever(user_text, extra_terms, request.project_id) or []
                 except Exception:
@@ -1116,6 +1133,7 @@ class ChatService:
                 if expansion and expansion.keywords:
                     sources += _other_language(self.retriever, expansion.keywords, user_text,
                                                request.project_id, sources)
+                lce_step.done(passages=len(sources))
                 from .compose import is_composition, related, relevant_sources
                 named_docs = self._named_documents(user_text, request.project_id)
                 if sources and not named_docs and not _ABOUT_ME.search(user_text) \
@@ -1246,17 +1264,34 @@ class ChatService:
             if request.receipt_ctx.get("asked_to_send"):
                 late_blocks.append(_NOT_SENT.get(_lang(user_text), _NOT_SENT["en"]))
             from . import web_search
-            if request.web_query:
+            if request.web_query or request.read_urls:
                 request.receipt_ctx["web_searched"] = True
+                web_cfg = dict(cfg.get("web") or {})
                 with egress.purpose(egress.PUBLIC_QUERY):
                     groups = {_fold_word(n): _fold_word(t) for t, eq in _public_gloss_pairs(gloss_pairs)
                               for n in [t, *[e.strip() for e in eq.split(",") if e.strip()]]}
-                    web_found = web_search.search(request.web_query, ev_cfg, lang_now,
-                                                  recent=web_search.wants_recent(user_text),
-                                                  groups=groups)
-                if (cfg.get("compose") or {}).get("web_missing_names"):
-                    web_search.mark_missing(web_found, user_text)
-                web_search.drop_other_places(web_found, user_text)
+                    if request.web_query:
+                        web_found = web_search.search(request.web_query, ev_cfg, lang_now,
+                                                      recent=web_search.wants_recent(user_text),
+                                                      groups=groups,
+                                                      scholarly=web_search.wants_scholarly(user_text),
+                                                      web_cfg=web_cfg)
+                    else:
+                        web_found = {"query": "", "results": [], "errors": [], "variants": [],
+                                     "topic": [], "dropped_unrelated": 0, "providers": []}
+                    if (cfg.get("compose") or {}).get("web_missing_names"):
+                        web_search.mark_missing(web_found, user_text)
+                    web_search.drop_other_places(web_found, user_text)
+                    read_mode = request.read_pages or str(web_cfg.get("read_pages") or "trusted")
+                    if read_mode != "none" or request.read_urls:
+                        from . import js_engine, web_reader
+                        if web_cfg.get("trusted_domains") is None:
+                            web_cfg["trusted_domains"] = list(web_reader.DEFAULT_TRUSTED)
+                        js = js_engine.renderer(web_cfg) if web_cfg.get("js_engine", "auto") != "off" else None
+                        web_reader.read_results(web_found, user_text, web_cfg, read_mode,
+                                                approved=request.read_urls, js=js)
+                        web_search.after_reading(web_found, user_text)
+                    web_found["read_mode"] = read_mode
                 web_public = [{"title": str(hit.get("title") or ""),
                                "snippet": str(hit.get("snippet") or "")}
                               for hit in (web_found or {}).get("results") or []]
@@ -1822,7 +1857,8 @@ class ChatService:
                 from . import verify
                 given = self._with_titles(sources, request.project_id)
                 given += [{"label": str(h.get("label", "")), "title": str(h.get("title", "")),
-                           "text": str(h.get("snippet", ""))} for h in (web_found or {}).get("results") or []]
+                           "text": " ".join([str(h.get("snippet", "")), *[str(p) for p in h.get("passages") or []]])}
+                          for h in (web_found or {}).get("results") or []]
                 checker = roles.choose("verifier", cfg, backend, model, self.registry)
                 # the conversation's model at a third party is not asked once
                 # more per sentence unless the user gave the verifier a model
@@ -1884,6 +1920,32 @@ class ChatService:
                     pass
                 extra["repeated_rows"] = repeated
             extra["citations"] = _check_citations(answer_text, sources, history, web_found)
+            if web_found is not None and answer_text:
+                web_cfg_now = cfg.get("web") or {}
+                if web_cfg_now.get("species_check", True):
+                    from . import species_check
+                    try:
+                        with egress.purpose(egress.PUBLIC_QUERY):
+                            checked = species_check.check(answer_text)
+                        if checked:
+                            extra["species_check"] = checked
+                    except Exception as exc:
+                        extra["species_check_error"] = type(exc).__name__
+                from . import web_reader
+                read_before = [str(h.get("read_url") or h.get("url") or "")
+                               for h in web_found.get("results") or [] if h.get("passages")]
+                trusted_now = web_cfg_now.get("trusted_domains")
+                recs = web_reader.recommended(
+                    answer_text, read_before,
+                    list(trusted_now) if isinstance(trusted_now, list) else None)
+                unread = [{"url": str(h.get("oa_url") or h.get("url") or ""),
+                           "host": web_reader.host_of(str(h.get("oa_url") or h.get("url") or "")),
+                           "label": h.get("label"), "title": h.get("title"),
+                           "trusted": False, "reason": h.get("read")}
+                          for h in web_found.get("results") or []
+                          if h.get("read") in ("not_trusted", "not_chosen", "over_limit", "timeout")]
+                if recs or unread:
+                    extra["read_offer"] = {"recommended": recs, "unread": unread[:8]}
             if inv:
                 from . import compose
                 extra["requirements"] = {"inventory": inv, "check": compose.check(answer_text, inv)}
@@ -3745,7 +3807,8 @@ class ChatService:
 
     def retry(self, conversation_id: str, message_id: str,
               allow_public: bool = False, web_query: str = "",
-              think: bool | None = None) -> tuple[dict, dict] | None:
+              think: bool | None = None, read_pages: str = "",
+              read_urls: list[str] | None = None) -> tuple[dict, dict] | None:
         """Re-send the last user message before ``message_id`` (spec: retry)."""
         messages = self.db.get_messages(conversation_id)
         index = next((i for i, m in enumerate(messages) if m["id"] == message_id), None)
@@ -3757,15 +3820,20 @@ class ChatService:
         # the recipe the answer was made with is kept (a search approved after a
         # "table" answer is still a table)
         recipe = str((messages[index].get("meta") or {}).get("recipe") or "")
-        if recipe == "documents" and (allow_public or web_query):
+        if recipe == "documents" and (allow_public or web_query or read_urls):
             recipe = ""          # the user asked for public sources after all
         # ... and so are the mode and the model the user chose: an approved
         # search used to run with the default model instead (7 Dec 2026)
         before = messages[index].get("meta") or {}
+        if read_urls and not web_query:
+            # reading the sources an answer recommended: the same search again,
+            # with those pages
+            web_query = str((before.get("web_search") or {}).get("query") or "")
         return self.send(conversation_id, user_msg["content"], allow_public=allow_public,
                          web_query=web_query, recipe=recipe,
                          mode=str(before.get("mode") or "") or None,
-                         model=str(before.get("model") or "") or None, think=think)
+                         model=str(before.get("model") or "") or None, think=think,
+                         read_pages=read_pages, read_urls=read_urls)
 
     # -- export ---------------------------------------------------------------
     def export(self, conversation_id: str, fmt: str = "markdown",
@@ -4385,7 +4453,7 @@ def _check_citations(answer: str, sources: list[dict[str, Any]],
            "sentences": len(sentences), "anchored": anchored, "coverage": coverage}
     if sources or (web or {}).get("results"):
         given = [str(x.get("text", "")) for x in sources]
-        given += [f"{h.get('title', '')} {h.get('snippet', '')}" for h in (web or {}).get("results") or []]
+        given += [f"{h.get('title', '')} {h.get('snippet', '')} {' '.join(str(p) for p in h.get('passages') or [])}" for h in (web or {}).get("results") or []]
         out["unsupported"] = _unsupported(prose, given)
     return out
 

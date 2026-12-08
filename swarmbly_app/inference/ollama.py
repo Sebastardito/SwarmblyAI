@@ -144,6 +144,23 @@ class OllamaBackend:
 
         prompt_tokens = completion_tokens = load_ns = None
         finish_reason = "stop"
+        from .. import progress
+        st = progress.step("model.call", model=model, helper=helper, num_ctx=num_ctx,
+                           prompt_estimate=prompt_estimate, thinks=bool(thinks))
+        phase = {"name": "waiting", "chunks": 0, "last": time.monotonic()}
+
+        def tick(kind: str) -> None:
+            phase["chunks"] += 1
+            now = time.monotonic()
+            if phase["name"] != kind:
+                phase["name"] = kind
+                st.update(phase=kind, first_ms=int((now - started) * 1000), chunks=phase["chunks"],
+                          model=model, helper=helper)
+                phase["last"] = now
+            elif now - phase["last"] >= 2.0:
+                st.update(phase=kind, chunks=phase["chunks"], model=model, helper=helper,
+                          elapsed_ms=int((now - started) * 1000))
+                phase["last"] = now
         try:
             # The first chunk only arrives once the model is in memory: a cold
             # load took more than 30 s on a Windows node and every such task
@@ -165,9 +182,12 @@ class OllamaBackend:
                         except ValueError:
                             continue
                         message = obj.get("message") or {}
+                        if message.get("thinking"):
+                            tick("thinking")
                         emit("", message.get("thinking") or "")
                         delta = message.get("content") or ""
                         if delta:
+                            tick("writing")
                             emit(*splitter.feed(delta))
                         if obj.get("done"):
                             prompt_tokens = obj.get("prompt_eval_count")
@@ -176,7 +196,11 @@ class OllamaBackend:
                             load_ns = obj.get("load_duration")
                             break
         except httpx.HTTPError as exc:
+            st.fail(model=model, error=type(exc).__name__)
             raise BackendError(str(exc)) from exc
+        except BaseException as exc:
+            st.fail(model=model, error=type(exc).__name__)
+            raise
         emit(*splitter.flush())
         elapsed_ms = int((time.monotonic() - started) * 1000)
         answer_text = "".join(text_parts)
@@ -185,6 +209,11 @@ class OllamaBackend:
             # The model reasoned and never answered: say so instead of
             # returning an empty message (an empty answer looked like a hang).
             raise BackendError(f"thinking_exhausted: {finish_reason}")
+        gen_s = max(0.001, elapsed_ms / 1000 - (load_ns / 1e9 if isinstance(load_ns, (int, float)) else 0))
+        st.done(model=model, helper=helper, tokens=completion_tokens, prompt_tokens=prompt_tokens,
+                load_ms=int(load_ns / 1e6) if isinstance(load_ns, (int, float)) else None,
+                tok_s=round(completion_tokens / gen_s, 1) if isinstance(completion_tokens, int) else None,
+                finish=finish_reason)
         meta_extra: dict[str, Any] = {"num_ctx": num_ctx, "prompt_estimate": prompt_estimate}
         if thought_text:
             meta_extra["thinking_chars"] = len(thought_text)

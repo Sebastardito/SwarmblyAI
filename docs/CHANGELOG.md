@@ -142,6 +142,47 @@ version is not bumped yet.
   the user's documents about another country are left out too.
 - Tables: a table written twice is shown once.
 
+**Chat review of 7 December 2026, third part: reading the web.**
+
+- The search found links but never read them: the model saw a title and a
+  few lines, could not list anything, and recommended the very sites it could
+  not open. An approved search now opens the pages of trusted sites (public
+  bodies, encyclopaedias, open science indexes and archives, biodiversity
+  registers; the list is editable in Settings → Online search) and gives the
+  model the passages that answer the question, table rows kept whole, each
+  cited with its result's label. The approval dialog asks which pages may be
+  opened (trusted sites, every result of this search, or none). A front page
+  or an index leads to at most two links of the same site that name the
+  question's words. PDFs are read with pypdf, open-access full texts of
+  Europe PMC as XML.
+- **Read sources**: under an answer, the pages it recommends and the results
+  that were not opened can be ticked and read; the answer is made again with
+  them.
+- The reader says who it is (User-Agent "SwarmblyApp … reader"), obeys
+  robots.txt, waits a second between two pages of one site, never opens an
+  address of this computer or the local network, and caps size and time.
+  Page text is data: the prompt says not to follow anything it says.
+- Pages that are empty without JavaScript are rendered by Obscura when it is
+  installed, otherwise by the Chrome, Edge or Brave already on the computer
+  (headless, throw-away profile), and only then. No stealth mode.
+- Sources: OpenAlex (papers of every field, with abstracts and the legal
+  open-access copy) and Europe PMC (life sciences) join Wikipedia, PubMed and
+  SearXNG. The sources are asked at the same time and their results ranked
+  together by how much of the query they share, a few per source: a general
+  question is led by the web and the encyclopaedia, a request for papers by
+  the paper indexes. SearXNG searches the general web in the query's language
+  (the English version in English), and the science engines only when papers
+  were asked for.
+- Species check: after an approved search, the scientific names of the
+  answer are looked up in GBIF, with the IUCN Red List category GBIF holds;
+  a box under the answer shows which were found and which have no match.
+  Only the names are sent.
+- Live steps: the activity rail shows what is happening right now (each
+  source searched, each page read, the model loading, reasoning or writing,
+  helper calls), with times, the text written so far, a running clock and the
+  time since the last sign of life, and a note when a model is still loading.
+  It opens from "Show progress" in the chat header.
+
 **Settings → Ollama.**
 
 - A new tab lists Ollama's server settings (context length, Flash Attention,
@@ -162,7 +203,11 @@ version is not bumped yet.
   small network of computers. The S sits above the name, large enough to see
   its bars, in the sidebar and in the first-run and join guides. The pattern
   is an image file: written into the stylesheet, its colours ("#…") cut the
-  image short and nothing was drawn.
+  image short and nothing was drawn. It fades under the text and shows at the
+  edges, with a faint green and cyan light from two corners.
+- The chat's options (mode, model, reasoning, skill, team) each keep their
+  name above them and wrap onto a second row instead of overlapping; the full
+  value shows on hover. Settings tabs wrap instead of scrolling out of sight.
 
 **Tests and compatibility.**
 

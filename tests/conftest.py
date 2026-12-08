@@ -72,6 +72,10 @@ def app_state(tmp_path: Path) -> AppState:
     # labelled sentence after the answer; tests that read the answer's call
     # (fake.calls[-1]) keep it off, and tests/test_verify.py turns it on.
     state.config.update({"compose.verify": False})
+    # Reading pages, the paper indexes and the species check go to the
+    # network after an approved search; tests that exercise them turn them on.
+    state.config.update({"web": {"read_pages": "none", "openalex": False, "europepmc": False,
+                                 "species_check": False, "js_engine": "off"}})
     yield state
     state.stop()
 

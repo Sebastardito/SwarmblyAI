@@ -91,7 +91,10 @@
    "evidence": "Evidencia pública",
    "roles": "Modelos por papel",
    "nodeRoles": "Roles del nodo",
-   "nodeExecutors": "Ejecutores de búsqueda y corpus"
+   "nodeExecutors": "Ejecutores de búsqueda y corpus",
+   "webRead": "Leer las páginas de una búsqueda aprobada",
+   "webSources": "Fuentes abiertas",
+   "webJs": "Páginas hechas con JavaScript"
   }
  },
  "node": {
@@ -108,9 +111,10 @@
  "activity": {
   "title": "Solicitud actual",
   "hide": "Ocultar",
-  "show": "Pipeline",
+  "show": "Ver proceso",
   "empty": "Envía un mensaje para verlo recorrer el pipeline.",
-  "localAnswer": "respondida por el modelo local"
+  "localAnswer": "respondida por el modelo local",
+  "pipeline": "Etapas del enjambre"
  },
  "chat": {
   "conversations": "Conversaciones",
@@ -387,7 +391,73 @@
   "agentRemember": "No volver a preguntar en este proyecto (solo herramienta MCP local)",
   "agentRun": "Ejecutar",
   "agentSkip": "Omitir",
-  "agentStop": "Detener"
+  "agentStop": "Detener",
+  "readTitle": "Swarmbly abrió esta página y pasó al modelo los fragmentos que responden a la pregunta",
+  "readN": "leída · {n}",
+  "pagesRead": "{n} páginas leídas en {s} s",
+  "webPagesOnly": "Páginas que elegiste leer",
+  "readShort": {
+   "not_trusted": "sin abrir",
+   "not_chosen": "sin abrir",
+   "over_limit": "sin abrir (límite)",
+   "timeout": "tardó demasiado",
+   "robots": "el sitio no lo permite",
+   "error": "error",
+   "private_address": "dirección privada",
+   "bad_url": "dirección no válida",
+   "nothing_relevant": "nada pertinente",
+   "needs_js": "necesita JavaScript",
+   "empty": "vacía",
+   "pending": "sin leer",
+   "read": "leída"
+  },
+  "readWhy": {
+   "not_trusted": "No es un sitio de confianza: elige «Leer fuentes» para abrirla",
+   "not_chosen": "Elegiste no abrir páginas en esta búsqueda",
+   "over_limit": "Se alcanzó el número de páginas por respuesta (Ajustes → Búsqueda en línea)",
+   "timeout": "La página no respondió a tiempo",
+   "robots": "El archivo robots.txt del sitio pide no leerla automáticamente",
+   "error": "No se pudo descargar",
+   "private_address": "Swarmbly nunca abre direcciones de tu red local o de este equipo",
+   "bad_url": "Solo se abren direcciones http(s)",
+   "nothing_relevant": "La página no tenía texto sobre la pregunta",
+   "needs_js": "La página se construye con JavaScript y no hay un motor configurado",
+   "empty": "La página no tenía texto",
+   "pending": "No se llegó a leer",
+   "read": "Leída"
+  },
+  "iucn": {
+   "EX": "Extinta",
+   "EW": "Extinta en estado silvestre",
+   "CR": "En peligro crítico",
+   "EN": "En peligro",
+   "VU": "Vulnerable",
+   "NT": "Casi amenazada",
+   "LC": "Preocupación menor",
+   "DD": "Datos insuficientes",
+   "NE": "No evaluada"
+  },
+  "speciesTitle": "Nombres científicos comprobados en GBIF: {n} de {m}",
+  "speciesMissing": "{n} sin coincidencia",
+  "speciesNotFound": "sin coincidencia en GBIF (revisa el nombre; puede ser un nombre común)",
+  "speciesError": "no se pudo comprobar",
+  "speciesNote": "Solo se enviaron los nombres. La categoría es la de la Lista Roja de la UICN según GBIF; la respuesta no se modificó.",
+  "readKind": {
+   "recommended": "recomendada en la respuesta",
+   "unread": "resultado no abierto"
+  },
+  "trustedSite": "sitio de confianza",
+  "readSources": "Leer fuentes",
+  "readSourcesN": "Leer fuentes ({n})",
+  "readSourcesTitle": "Abrir las páginas que recomienda la respuesta o los resultados no abiertos, y responder de nuevo con ellas",
+  "readSourcesAsk": "Marca las páginas que Swarmbly puede abrir. Se repite la misma búsqueda y la respuesta se escribe de nuevo con lo que digan.",
+  "readSourcesNote": "Se visita solo lo marcado, identificándose como Swarmbly y respetando robots.txt. Si una dirección es la portada de un sitio, se siguen hasta dos enlaces del mismo sitio que traten de la pregunta.",
+  "readSourcesSend": "Leer y responder de nuevo",
+  "readMode": "Páginas de los resultados",
+  "readModeHelp": "Abrir una página permite usar lo que dice (listas, tablas, cifras), no solo su título.",
+  "readTrusted": "Leer las de sitios de confianza",
+  "readAll": "Leer todas las de esta búsqueda",
+  "readNone": "No abrir páginas (solo títulos y resúmenes)"
  },
  "explore": {
   "title": "Cómo se construyó esta respuesta",
@@ -696,7 +766,8 @@
    "permissions": "Permisos",
    "system": "Sistema",
    "tools": "Herramientas",
-   "ollama": "Ollama"
+   "ollama": "Ollama",
+   "web": "Búsqueda en línea"
   },
   "noProject": "No compartir ningún proyecto",
   "sameModel": "Igual que la conversación",
@@ -1057,6 +1128,58 @@
   "model__think_budget": {
    "label": "Presupuesto de razonamiento",
    "help": "Tokens que un modelo con razonamiento puede usar para pensar antes de responder, además de los de la respuesta. Si el razonamiento se corta, súbelo."
+  },
+  "web__read_pages": {
+   "label": "Páginas que se abren",
+   "help": "Qué resultados de una búsqueda aprobada se abren para leer su texto. Se puede cambiar en cada búsqueda."
+  },
+  "web__max_pages": {
+   "label": "Páginas por respuesta",
+   "help": "Cuántas páginas se leen como máximo para una respuesta. Más páginas dan más datos y tardan más."
+  },
+  "web__passages_per_page": {
+   "label": "Fragmentos por página",
+   "help": "Fragmentos de unos 700 caracteres que se pasan al modelo de cada página (los que más se acercan a la pregunta)."
+  },
+  "web__timeout_s": {
+   "label": "Espera por página (s)",
+   "help": "Una página que no responde en este tiempo se deja sin leer."
+  },
+  "web__budget_s": {
+   "label": "Tiempo total de lectura (s)",
+   "help": "Tiempo máximo para leer todas las páginas de una respuesta; se leen hasta tres a la vez."
+  },
+  "web__max_bytes": {
+   "label": "Tamaño máximo por página (bytes)",
+   "help": "Lo que pase de este tamaño no se descarga."
+  },
+  "web__respect_robots": {
+   "label": "Respetar robots.txt",
+   "help": "Si un sitio pide que no se lea automáticamente, Swarmbly no lo lee."
+  },
+  "web__openalex": {
+   "label": "OpenAlex (artículos de toda la ciencia)",
+   "help": "Índice abierto con resúmenes y, cuando existe, la copia legal de acceso abierto. Solo recibe el texto de búsqueda aprobado."
+  },
+  "web__europepmc": {
+   "label": "Europe PMC (ciencias de la vida)",
+   "help": "Artículos con resumen; los de acceso abierto se pueden leer completos. Solo recibe el texto de búsqueda aprobado."
+  },
+  "web__species_check": {
+   "label": "Comprobar especies en GBIF",
+   "help": "Tras una búsqueda aprobada, los nombres científicos de la respuesta se buscan en GBIF con su categoría de la Lista Roja. Solo se envían los nombres."
+  },
+  "web__web_results": {
+   "label": "Resultados de SearXNG",
+   "help": "Cuántos resultados de la web general se consideran antes de ordenarlos."
+  },
+  "web__js_engine": {
+   "label": "Motor de JavaScript",
+   "help": "Solo para páginas que salen vacías sin JavaScript. «Automático» usa Obscura si está instalado; si no, el Chrome, Edge o Brave de esta computadora."
+  },
+  "web__obscura_binary": {
+   "label": "Ruta de Obscura",
+   "help": "Si instalaste Obscura (github.com/h4ckf0r0day/obscura) fuera del PATH, su ruta. Vacío = buscarlo en el PATH."
   }
  },
  "models": {
@@ -1782,5 +1905,56 @@
   "logFollow": "Seguir",
   "binaryPath": "Ruta del programa ollama",
   "binaryHelp": "Vacío: Swarmbly lo busca (PATH, /usr/local/bin, /opt/homebrew/bin, la app de Ollama)."
+ },
+ "steps": {
+  "web_source": "Buscando en {source}",
+  "web_read": "Leyendo {host}",
+  "lce_expand": "Palabras clave para tus documentos ({model})",
+  "lce_retrieve": "Buscando en tus documentos",
+  "species_check": "Comprobando {names} nombres científicos en GBIF",
+  "model_call": "Respuesta con {model}",
+  "model_helper": "Paso auxiliar con {model}",
+  "phase_waiting": "esperando al modelo (puede estar cargándose en memoria)",
+  "phase_thinking": "razonando…",
+  "phase_writing": "escribiendo…",
+  "chunks": "{n} fragmentos",
+  "tokens": "{n} tokens",
+  "loaded": "cargado en {s} s",
+  "found": "{n} útiles",
+  "dropped": "{n} descartados",
+  "passages": "{n} pasajes",
+  "withJs": "con JavaScript",
+  "speciesFound": "{n} de {m} encontrados",
+  "working": "En curso",
+  "end_completed": "Terminado",
+  "end_failed": "Falló",
+  "end_stopped": "Detenido",
+  "lastSign": "última señal hace {n} s",
+  "streamed": "{n} fragmentos escritos",
+  "reasoned": "{n} de razonamiento",
+  "modelLoading": "El modelo se está cargando en memoria o leyendo un texto largo; la primera vez puede tardar un minuto o más. Sigue funcionando.",
+  "quiet": "Trabajando sin novedades por ahora: un paso lento (una página o una fuente) sigue en curso.",
+  "longQuiet": "Sigue en curso, pero tarda más de lo normal. Puedes esperar o detenerlo con «Detener».",
+  "none": "Aún no hay pasos."
+ },
+ "webjs": {
+  "title": "Motor para páginas con JavaScript",
+  "auto": "Automático",
+  "chrome": "Chrome de esta computadora",
+  "off": "Desactivado",
+  "body": "La mayoría de las páginas se leen sin navegador. Solo una página que sale vacía sin JavaScript se pasa a un motor: Obscura (un programa ligero) o el Chrome, Edge o Brave ya instalados, con un perfil temporal que se borra al terminar.",
+  "using": "Se usará {engine}: {path}",
+  "noneFound": "No se encontró ningún motor: esas páginas quedarán sin leer",
+  "disabled": "Desactivado: las páginas que necesitan JavaScript quedan sin leer",
+  "honest": "El motor se usa tal cual: sin modo sigiloso ni trucos para parecer una persona. Un sitio que no acepta visitas automáticas queda sin leer."
+ },
+ "webtrust": {
+  "title": "Sitios de confianza",
+  "body": "Las páginas de estos sitios se abren sin preguntar cuando apruebas una búsqueda. Una línea por sitio; una regla que empieza con punto es una terminación (.gov, .gob.ec, .edu). Los demás sitios se ofrecen con «Leer fuentes».",
+  "save": "Guardar lista",
+  "reset": "Volver a la lista incluida",
+  "custom": "Lista propia",
+  "builtIn": "Lista incluida",
+  "agent": "Swarmbly se identifica así al visitar una página: {ua}"
  }
 }

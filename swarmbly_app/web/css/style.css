@@ -55,7 +55,16 @@ body.light {
 html, body { height: 100%; }
 body {
   margin: 0;
-  background: var(--abyss) var(--lattice);
+  /* the lattice shows at the edges and fades under the text, with a faint
+     green and cyan light from two corners */
+  background:
+    radial-gradient(1100px 650px at 88% -12%, color-mix(in srgb, var(--chlorophyll) 7%, transparent), transparent 70%),
+    radial-gradient(900px 600px at -12% 112%, color-mix(in srgb, var(--axon) 6%, transparent), transparent 70%),
+    radial-gradient(125% 100% at 50% 48%, color-mix(in srgb, var(--abyss) 84%, transparent) 28%,
+                    color-mix(in srgb, var(--abyss) 40%, transparent) 100%),
+    var(--lattice),
+    var(--abyss);
+  background-attachment: fixed;
   color: var(--ink);
   font: 15px/1.55 var(--sans);
   -webkit-font-smoothing: antialiased;
@@ -283,12 +292,16 @@ table.data td .chip { margin: 0 4px 4px 0; }
 .md blockquote { border-left: 2px solid var(--membrane-strong); margin: 0; padding-left: 12px; color: var(--ink-dim); }
 .composer { border-top: 1px solid var(--membrane); padding: 12px 26px 14px; background: color-mix(in srgb, var(--cell) 80%, transparent); }
 .composer-input { min-height: 54px; max-height: 240px; font-size: 15px; }
+/* the options: a grid of labelled fields that wraps instead of overlapping */
+.composer-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 6px 10px; margin-top: 8px; }
+.cfield { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.cfield.wide { grid-column: span 2; }
+.cfield-label { font: 600 10.5px/1.2 var(--mono); letter-spacing: .05em; text-transform: uppercase; color: var(--ink-faint);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cfield select { width: 100%; min-width: 0; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; font-size: 13.5px; padding-top: 6px; padding-bottom: 6px; }
 .composer-bar { display: flex; align-items: center; gap: 8px 10px; margin-top: 8px; flex-wrap: wrap; }
-.composer-bar .inline { min-width: 0; flex: 1 1 130px; display: flex; }
-.composer-bar select { width: auto; min-width: 118px; flex: 1 1 130px; }
 .composer-bar .btn { flex: none; }
-@media (max-width: 1480px) { .composer-bar .inline span { display: none; } }
-@media (max-width: 520px) { .composer-bar { flex-wrap: wrap; } }
+.composer-bar .tools-toggle { white-space: nowrap; }
 .composer-hint { color: var(--ink-faint); font-size: 12.5px; margin: 6px 0 0; }
 .attach-list { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
 
@@ -363,7 +376,7 @@ table.data td .chip { margin: 0 4px 4px 0; }
 .file-list li { display: flex; justify-content: space-between; border-bottom: 1px dashed var(--membrane); padding: 4px 0; }
 
 /* ---- settings --------------------------------------------------------------------------- */
-.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--membrane); margin-bottom: 18px; overflow-x: auto; }
+.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--membrane); margin-bottom: 18px; flex-wrap: wrap; row-gap: 0; }
 .tab { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--ink-dim); padding: 9px 12px; font: 500 13.5px var(--sans); cursor: pointer; white-space: nowrap; }
 .tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--chlorophyll); }
 .fields { display: flex; flex-direction: column; }
@@ -459,7 +472,7 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
   .conv-picker { display: block; max-width: 100%; }
   .chat-title { display: none; }
   .chat-head, .thread, .composer { padding-left: 16px; padding-right: 16px; }
-  .composer-bar .inline span { display: none; }
+  .composer-fields { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
   .field-row { grid-template-columns: 1fr; gap: 8px; }
   .field-control { justify-content: flex-start; }
   .two-col { grid-template-columns: 1fr; }
@@ -611,3 +624,51 @@ pre.code-preview {
 .ollama-log { max-height: 420px; overflow: auto; background: var(--abyss); border: 1px solid var(--membrane);
   border-radius: var(--r-m); padding: 10px 12px; font: 12px/1.45 var(--mono); white-space: pre-wrap; color: var(--ink-dim); }
 .mono { font-family: var(--mono); }
+
+/* ---- live steps of the current request (activity rail) ----------------------- */
+.activity-steps { margin-bottom: 14px; }
+.pulse { border: 1px solid var(--membrane); border-radius: var(--r-s); padding: 9px 11px; margin-bottom: 10px;
+  background: color-mix(in srgb, var(--wax) 70%, transparent); }
+.pulse-main { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
+.pulse-time { margin-left: auto; font: 600 13px var(--mono); color: var(--ink); }
+.pulse-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ink-faint); flex: none; }
+.pulse-dot.on { background: var(--chlorophyll); box-shadow: 0 0 0 0 color-mix(in srgb, var(--chlorophyll) 60%, transparent); animation: pulse 1.6s infinite; }
+.pulse-dot.bad { background: var(--venom); }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--chlorophyll) 55%, transparent); }
+  70% { box-shadow: 0 0 0 8px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+.pulse-facts { color: var(--ink-dim); font: 12px var(--mono); margin-top: 4px; }
+.pulse-note { margin: 6px 0 0; font-size: 12.5px; color: var(--ember); }
+.steplog { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.step { display: grid; grid-template-columns: 14px 1fr; gap: 8px; padding: 5px 2px; border-bottom: 1px dashed color-mix(in srgb, var(--membrane) 60%, transparent); }
+.step-dot { width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: var(--ink-faint); }
+.step.running .step-dot { background: var(--axon); animation: pulse 1.6s infinite; }
+.step.completed .step-dot { background: var(--chlorophyll); }
+.step.failed .step-dot { background: var(--venom); }
+.step.skipped .step-dot { background: var(--membrane-strong); }
+.step-head { display: flex; gap: 8px; align-items: baseline; }
+.step-title { font-size: 12.8px; color: var(--ink); overflow-wrap: anywhere; }
+.step-time { margin-left: auto; font: 11.5px var(--mono); color: var(--ink-faint); white-space: nowrap; }
+.step-detail { font: 11.5px var(--mono); color: var(--ink-dim); overflow-wrap: anywhere; }
+.helix-wrap > summary { cursor: pointer; color: var(--ink-dim); font: 600 12px var(--mono); margin: 6px 0; }
+
+/* ---- pages read, sources to read, species check ------------------------------ */
+.read-badge { display: inline-block; font: 600 10.5px var(--mono); padding: 1px 6px; border-radius: 999px;
+  border: 1px solid var(--membrane-strong); color: var(--ink-faint); vertical-align: 1px; }
+.read-badge.read { color: var(--chlorophyll); border-color: color-mix(in srgb, var(--chlorophyll) 45%, var(--membrane)); }
+.read-list { display: flex; flex-direction: column; gap: 6px; max-height: 46vh; overflow: auto; }
+.read-row { display: flex; gap: 9px; align-items: flex-start; font-size: 13.5px; }
+.read-row input { margin-top: 3px; }
+.species-check { margin-top: 10px; border: 1px solid var(--membrane); border-radius: var(--r-s); padding: 8px 10px; }
+.species-check > summary { cursor: pointer; font-size: 13px; color: var(--ink-dim); }
+.iucn { font: 700 10.5px var(--mono); padding: 1px 5px; border-radius: 3px; background: var(--membrane); color: var(--ink); }
+.iucn-CR, .iucn-EX, .iucn-EW { background: color-mix(in srgb, var(--venom) 30%, transparent); }
+.iucn-EN { background: color-mix(in srgb, var(--ember) 35%, transparent); }
+.iucn-VU, .iucn-NT { background: color-mix(in srgb, var(--ember) 18%, transparent); }
+.iucn-LC { background: color-mix(in srgb, var(--chlorophyll) 22%, transparent); }
+.note-inline { color: var(--ember); font-size: 12.5px; }
+
+/* the rail opens from the chat header (a floating button covered the Send button) */
+.activity-fab, .shell.activity-hidden ~ .activity-fab { display: none !important; }
+.rail-open { display: none; }
+.shell.activity-hidden .rail-open { display: inline-flex; }
+@media (max-width: 1180px) { .rail-open { display: inline-flex; } }

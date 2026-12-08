@@ -11,6 +11,7 @@ from __future__ import annotations
 import copy
 import ipaddress
 import json
+import os
 import re
 import threading
 from pathlib import Path
@@ -285,6 +286,28 @@ DEFAULTS: dict[str, Any] = {
         "extra_env": [],              # the user's own NAME=value lines
         "binary": "",                 # path to ollama; empty = found on PATH
     },
+    "web": {
+        # Online search (approved by the user each time). Results of trusted
+        # sites are opened and read; "all" reads every result of an approved
+        # search, "none" only shows titles and summaries.
+        "read_pages": "trusted",
+        "trusted_domains": None,      # None = the built-in list (web_reader.DEFAULT_TRUSTED)
+        "max_pages": 4,               # pages read per answer
+        "passages_per_page": 3,
+        "timeout_s": 10.0,
+        "budget_s": 45.0,             # all pages of one answer
+        "max_bytes": 3000000,
+        "respect_robots": True,
+        "web_results": 8,             # SearXNG results looked at
+        "openalex": True,             # papers of every field, with abstracts
+        "europepmc": True,            # life-science papers; open-access ones in full
+        "species_check": True,        # scientific names of an answer checked in GBIF
+        # JavaScript engine for pages that are empty without one: "auto"
+        # (Obscura if installed, else this computer's Chrome), "obscura",
+        # "chrome" or "off".
+        "js_engine": "auto",
+        "obscura_binary": "",
+    },
     "evidence": {
         # On by default since P2e round 12: with operation-aware lookups,
         # Wikidata and subject resolution it fixed what the models lacked and
@@ -468,6 +491,8 @@ _ENUMS = {
     "lce.level": {"C0", "C1", "C2", "C3", "C4"},
     "evidence.local_lang": {"es", "en", "pt", "fr"},
     "evidence.searxng_managed": {"", "docker", "native"},
+    "web.read_pages": {"trusted", "all", "none"},
+    "web.js_engine": {"auto", "obscura", "chrome", "off"},
     "results.export_format": {"markdown", "json", "html"},
     "results.report_detail": {"minimal", "standard", "full"},
 }
@@ -503,6 +528,12 @@ _RANGES = {
     "credits.receipt_ttl_days": (1, 365),
     "updates.check_interval_h": (1, 168),
     "evidence.timeout_s": (0.5, 30.0),
+    "web.max_pages": (1, 10),
+    "web.passages_per_page": (1, 8),
+    "web.timeout_s": (2.0, 60.0),
+    "web.budget_s": (5.0, 300.0),
+    "web.max_bytes": (100000, 20000000),
+    "web.web_results": (1, 20),
     "evidence.max_chars": (60, 1000),
     "evidence.max_items": (1, 100),
     "evidence.local_max_entities": (1, 6),
@@ -604,6 +635,17 @@ def validate_changes(changes: dict[str, Any]) -> dict[str, Any]:
             raise ConfigError(f"{key} must be a list")
         if key == "evidence.providers" and not set(value) <= _PROVIDERS:
             raise ConfigError(f"{key} items must be among {sorted(_PROVIDERS)}")
+        if key == "web.trusted_domains":
+            if value is not None:
+                if not isinstance(value, list):
+                    raise ConfigError(f"{key} must be a list of sites or null")
+                from .web_reader import clean_rules
+                flat[key] = clean_rules([str(v) for v in value])[:500]
+        if key == "web.obscura_binary":
+            text = str(value or "").strip()
+            if text and (len(text) > 1024 or not os.path.basename(text).lower().startswith("obscura")):
+                raise ConfigError(f"{key} must be the path of the obscura program")
+            flat[key] = text
         if key == "privacy.tool_hosts":
             flat[key] = sorted({_normalise_host(h, key) for h in value})
         if key == "updates.api_url":
