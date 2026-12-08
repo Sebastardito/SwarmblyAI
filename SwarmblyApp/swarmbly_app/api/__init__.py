@@ -160,6 +160,22 @@ def _skill_suggestions(items: list[dict[str, Any]], text: str,
 
 
 
+def _read_mode(value: Any) -> str:
+    return value if value in ("trusted", "all", "none") else ""
+
+
+def _read_urls(value: Any) -> list[str]:
+    """Pages or sites the user ticked to be read: http(s) addresses only."""
+    if not isinstance(value, list):
+        return []
+    out: list[str] = []
+    for v in value[:12]:
+        text = str(v or "").strip()
+        if len(text) <= 2000 and text.startswith(("http://", "https://")) and text not in out:
+            out.append(text)
+    return out
+
+
 def _think_switch(value: Any) -> bool | None:
     """The chat's Reasoning switch: true, false, or anything else for "auto"."""
     if value is True or str(value).lower() in ("true", "on", "1"):
@@ -526,6 +542,19 @@ def create_app(state: AppState, guard: ApiGuard | None = None) -> FastAPI:
     # ---- Settings → Ollama: the server's settings, restart and log ---------------
     def _lang() -> str:
         return str(state.config.get("language") or "en")
+
+    @app.get("/api/web/reader")
+    def web_reader_info() -> dict:
+        """Settings → Online search: the built-in trusted sites and the
+        JavaScript engine this computer has (nothing is run to find it)."""
+        from .. import js_engine, web_reader
+        cfg = state.config.get("web") or {}
+        found = js_engine.detect(cfg)
+        return {"default_trusted": web_reader.DEFAULT_TRUSTED,
+                "trusted": cfg.get("trusted_domains") if isinstance(cfg.get("trusted_domains"), list)
+                else web_reader.DEFAULT_TRUSTED,
+                "custom": isinstance(cfg.get("trusted_domains"), list),
+                "engine": found, "user_agent": web_reader.USER_AGENT}
 
     @app.get("/api/ollama/server")
     def ollama_server_status() -> dict:
@@ -1037,7 +1066,9 @@ def create_app(state: AppState, guard: ApiGuard | None = None) -> FastAPI:
                 recipe=recipe, list_job=list_job, skill=skill_obj,
                 team=team_obj,
                 use_tools=bool(body.get("use_tools")),
-                think=_think_switch(body.get("think")))
+                think=_think_switch(body.get("think")),
+                read_pages=_read_mode(body.get("read_pages")),
+                read_urls=_read_urls(body.get("read_urls")))
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         except ListJobError as exc:
@@ -1313,7 +1344,9 @@ def create_app(state: AppState, guard: ApiGuard | None = None) -> FastAPI:
         result = state.chat.retry(conv_id, message_id,
                                   allow_public=bool((body or {}).get("allow_public")),
                                   web_query=str((body or {}).get("web_query") or ""),
-                                  think=_think_switch((body or {}).get("think")))
+                                  think=_think_switch((body or {}).get("think")),
+                                  read_pages=_read_mode((body or {}).get("read_pages")),
+                                  read_urls=_read_urls((body or {}).get("read_urls")))
         if result is None:
             raise HTTPException(status_code=400, detail="nothing to retry")
         user_msg, assistant_msg = result

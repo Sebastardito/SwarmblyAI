@@ -45,6 +45,8 @@ const Chat = (() => {
       else if (els.picker.value) open(els.picker.value);
     });
     els.actions = h("div.chat-actions",
+      button(t("activity.show"), () => UI.$("#activity-open")?.click(), "ghost small rail-open",
+        { title: t("activity.title") }),
       button(t("chat.export"), exportConversation, "ghost small"),
       button(t("chat.delete"), deleteConversation, "ghost small danger"));
     els.thread = h("div.thread", { role: "log", "aria-live": "polite" });
@@ -96,15 +98,17 @@ const Chat = (() => {
       els.skillTag,
       els.skillOffer,
       els.input,
+      // every option keeps its name above it; the full value shows on hover
+      h("div.composer-fields",
+        field(t("chat.mode"), els.mode),
+        field(t("chat.model"), els.model, true),
+        field(t("chat.think"), els.think),
+        field(t("skills.pick"), els.skill),
+        field(t("chat.team"), els.team)),
       h("div.composer-bar",
         button(t("chat.attach"), () => els.file.click(), "ghost small", { title: t("chat.attachHint") }),
         els.file,
         els.author,
-        h("label.inline", h("span", t("chat.mode")), els.mode),
-        h("label.inline", h("span", t("chat.model")), els.model),
-        h("label.inline", h("span", t("skills.pick")), els.skill),
-        h("label.inline", h("span", t("chat.team")), els.team),
-        h("label.inline", h("span", t("chat.think")), els.think),
         els.useToolsRow,
         h("span.spacer"), els.stop, els.send),
       els.hint);
@@ -900,6 +904,35 @@ const Chat = (() => {
     return alt && !q.includes("|") ? `${q} | ${alt}` : q;
   }
 
+  /* One composer option: its name above, the select below at full width. */
+  function field(label, control, wide = false) {
+    const sync = () => {
+      const opt = control.options?.[control.selectedIndex];
+      control.title = opt ? opt.textContent : "";
+    };
+    control.addEventListener("change", sync);
+    control.addEventListener("mouseenter", sync);
+    control.addEventListener("focus", sync);
+    return h("label.cfield", { class: wide ? "wide" : null }, h("span.cfield-label", label), control);
+  }
+
+  /* Which pages of an approved search are opened and read: remembered on
+     this computer, the setting's value the first time. */
+  function loadReadMode() {
+    try {
+      const v = localStorage.getItem("swarmbly.readPages");
+      if (["trusted", "all", "none"].includes(v)) return v;
+    } catch (_) { /* private window */ }
+    return App.state.config?.web?.read_pages || "trusted";
+  }
+  function saveReadMode(v) { try { localStorage.setItem("swarmbly.readPages", v); } catch (_) { /* ignore */ } }
+  function readModeSelect() {
+    return select([
+      { value: "trusted", label: t("chat.readTrusted") },
+      { value: "all", label: t("chat.readAll") },
+      { value: "none", label: t("chat.readNone") }], loadReadMode(), null, { "aria-label": t("chat.readMode") });
+  }
+
   async function approveResearch(text) {
     let proposed = "", removed = [], empty = false;
     try {
@@ -921,16 +954,19 @@ const Chat = (() => {
       ? h("p.muted", t("chat.webOfferRemoved").replace("{terms}", removed.join(", ")))
       : null;
     const emptyNote = empty ? h("p.note", t("chat.webOfferEmpty")) : null;
+    const readSel = readModeSelect();
     const ok = await UI.modal(t("chat.recipeResearch"), h("div.form-stack",
       h("p", t("chat.recipeResearchAsk")),
       h("label.stack", h("span", t("chat.webQuery")), q),
       removedNote, emptyNote,
+      h("label.stack", h("span", t("chat.readMode")), readSel, h("span.muted.small", t("chat.readModeHelp"))),
       authorBox,
       h("p.muted", t("chat.webHint"))), [
       { label: t("common.cancel"), value: false, kind: "ghost" },
       { label: t("chat.recipeResearchSend"), value: true, kind: "primary" }]);
     if (!ok || !q.value.trim()) return null;
-    return { query: q.value.trim(),
+    saveReadMode(readSel.value);
+    return { query: q.value.trim(), read_pages: readSel.value,
       author: authorBox ? author.value.trim() : "" };
   }
 
@@ -1168,6 +1204,7 @@ const Chat = (() => {
       if (approved) {
         extra.allow_public = true;
         extra.web_query = approved.query;
+        extra.read_pages = approved.read_pages;
       }
     }
     if (recipe === "research") {
@@ -1175,6 +1212,7 @@ const Chat = (() => {
       if (!approved) return;
       extra.allow_public = true;
       extra.web_query = approved.query;
+      extra.read_pages = approved.read_pages;
       researchAuthor = approved.author || "";
     }
     if (!(await ensureConversation())) return;
@@ -1351,6 +1389,7 @@ const Chat = (() => {
     }
     if (!streaming) {
       if (meta.web_search?.results?.length) article.appendChild(webResults(meta.web_search));
+      if (meta.species_check?.length) article.appendChild(speciesBox(meta.species_check));
       else if (meta.web_search) article.appendChild(h("p.note.web-results",
         (meta.web_search.dropped_unrelated
           ? t("chat.webDropped").replace("{n}", meta.web_search.dropped_unrelated)
@@ -1592,6 +1631,11 @@ const Chat = (() => {
     if (meta.status === "failed" || meta.status === "stopped") {
       actions.push(button(t("chat.retry"), () => retry(m.id), "ghost small"));
     }
+    if (meta.read_offer && ((meta.read_offer.recommended || []).length || (meta.read_offer.unread || []).length)) {
+      const n = (meta.read_offer.recommended || []).length + (meta.read_offer.unread || []).length;
+      actions.push(button(t("chat.readSourcesN").replace("{n}", n), () => readSources(m), "small",
+        { title: t("chat.readSourcesTitle") }));
+    }
     if (meta.web_offer || (meta.web_search && !meta.web_search.results?.length)) {
       actions.push(button(t(meta.web_offer ? "chat.webOffer" : "chat.webAgain"), () => searchOnline(m), "small",
         { title: t("chat.webOfferTitle") }));
@@ -1658,9 +1702,11 @@ const Chat = (() => {
       ? h("p.muted", t("chat.webOfferRemoved").replace("{terms}", (offer.removed || []).join(", ")))
       : null;
     const emptyNote = offer.empty ? h("p.note", t("chat.webOfferEmpty")) : null;
+    const readSel = readModeSelect();
     const ok = await UI.modal(t("chat.webOffer"), h("div.form-stack",
       h("label.stack", h("span", t("chat.webQuery")), q),
       removedNote, emptyNote,
+      h("label.stack", h("span", t("chat.readMode")), readSel, h("span.muted.small", t("chat.readModeHelp"))),
       h("div.msg-actions", review, h("span.muted", t("chat.termsHint"))),
       termsBox, keepRow,
       h("p.muted", t("chat.webHint"))), [
@@ -1674,7 +1720,8 @@ const Chat = (() => {
           { choices: chosen.map(([word, concept]) => ({ word, concept })) });
       } catch (e) { UI.toast(e.message, "error"); }
     }
-    retry(m.id, { web_query: q.value.trim() });
+    saveReadMode(readSel.value);
+    retry(m.id, { web_query: q.value.trim(), read_pages: readSel.value });
   }
 
   /* 3.2 F3a: facts of the user's sources that bear on the request and that the
@@ -1715,12 +1762,70 @@ const Chat = (() => {
   }
 
   function webResults(found) {
-    return h("div.web-results", h("p.muted", t("chat.webResults").replace("{q}", found.query)),
+    const readWord = (r) => {
+      if (r.passages?.length) return h("span.read-badge.read", { title: t("chat.readTitle") },
+        t("chat.readN").replace("{n}", r.passages.length));
+      if (!r.read) return null;
+      return h("span.read-badge", { title: t(`chat.readWhy.${r.read}`, r.read) },
+        t(`chat.readShort.${r.read}`, r.read));
+    };
+    const pages = found.pages_read
+      ? ` · ${t("chat.pagesRead").replace("{n}", found.pages_read).replace("{s}", found.read_s ?? "")}` : "";
+    return h("div.web-results",
+      h("p.muted", t(found.query ? "chat.webResults" : "chat.webPagesOnly").replace("{q}", found.query || "") + pages),
       h("ul.sources", found.results.map((r) => h("li",
         h("strong", `[${r.label}] `),
-        h("a", { href: r.url, target: "_blank", rel: "noopener noreferrer" }, r.title),
+        h("a", { href: r.read_url || r.url, target: "_blank", rel: "noopener noreferrer" }, r.title),
         h("span.muted", [r.authors, r.year, r.source].filter(Boolean).length
-          ? ` — ${[r.authors, r.year, r.source].filter(Boolean).join(" · ")}` : "")))));
+          ? ` — ${[r.authors, r.year, r.source].filter(Boolean).join(" · ")}` : ""),
+        " ", readWord(r)))));
+  }
+
+  /* Scientific names of the answer, as GBIF knows them (only the names were
+     sent). Nothing in the answer is changed. */
+  function speciesBox(list) {
+    const found = list.filter((r) => r.found);
+    const missing = list.filter((r) => r.found === false);
+    const iucn = (code) => code ? h("span.iucn", { class: `iucn-${code}`, title: t(`chat.iucn.${code}`, code) }, code) : null;
+    return h("details.species-check", { open: missing.length ? "" : null },
+      h("summary", t("chat.speciesTitle").replace("{n}", found.length).replace("{m}", list.length)
+        + (missing.length ? ` · ${t("chat.speciesMissing").replace("{n}", missing.length)}` : "")),
+      h("ul.sources", list.map((r) => h("li",
+        h("em", r.name), " ",
+        r.found ? h("span", iucn(r.iucn), " ",
+          r.accepted && r.accepted !== r.name ? h("span.muted", `→ ${r.accepted} `) : null,
+          r.url ? h("a.muted", { href: r.url, target: "_blank", rel: "noopener noreferrer" }, "GBIF") : null)
+          : h("span.note-inline", r.found === false ? t("chat.speciesNotFound") : t("chat.speciesError"))))),
+      h("p.muted.small", t("chat.speciesNote")));
+  }
+
+  /* Pages the answer recommends and results that were not opened: the user
+     ticks what may be read, and the answer is made again with them. */
+  async function readSources(m) {
+    const offer = m.meta.read_offer || {};
+    const rows = [];
+    const boxes = [];
+    const add = (item, kind) => {
+      const box = h("input", { type: "checkbox" });
+      box.checked = !!item.trusted;
+      boxes.push({ box, url: item.url });
+      rows.push(h("label.read-row", box,
+        h("span", h("strong", item.host || item.url), " ",
+          h("span.muted.small", item.label ? `[${item.label}] ${item.title || ""}` : t(`chat.readKind.${kind}`)),
+          item.trusted ? h("span.read-badge.read", t("chat.trustedSite")) : null)));
+    };
+    (offer.recommended || []).forEach((r) => add(r, "recommended"));
+    (offer.unread || []).forEach((r) => add(r, "unread"));
+    if (!rows.length) return;
+    const ok = await UI.modal(t("chat.readSources"), h("div.form-stack",
+      h("p", t("chat.readSourcesAsk")), h("div.read-list", rows),
+      h("p.muted.small", t("chat.readSourcesNote"))), [
+      { label: t("common.cancel"), value: false, kind: "ghost" },
+      { label: t("chat.readSourcesSend"), value: true, kind: "primary" }]);
+    if (!ok) return;
+    const urls = boxes.filter((b) => b.box.checked).map((b) => b.url);
+    if (!urls.length) return;
+    retry(m.id, { read_urls: urls });
   }
 
   /* Recipe 5: the files the script produced (download through the token-aware

@@ -173,7 +173,13 @@ const App = (() => {
   // ---- activity rail ----------------------------------------------------------
   function handleLive(event) {
     const p = event.payload || {};
+    // steps and streamed text are drawn by the rail's one-second clock; a step
+    // that starts or ends is drawn at once
+    if (StepLog.onEvent(event) && event.type === "request.step") {
+      StepLog.renderInto(UI.$("#activity-steps"));
+    }
     if (event.type === "request.started") {
+      StepLog.begin(p.request_id);
       live.requestId = p.request_id;
       live.mode = p.mode;
       live.stages = { "REQUEST RECEIVED": { stage: "REQUEST RECEIVED", status: "completed" } };
@@ -205,7 +211,9 @@ const App = (() => {
       return;
     }
     sub.textContent = `${t(`mode.${live.mode}`, live.mode)} (${live.requestId.slice(0, 8)})`;
-    box.appendChild(Helix.render(Object.values(live.stages)));
+    StepLog.renderInto(UI.$("#activity-steps"));
+    box.appendChild(h("details.helix-wrap", { open: live.mode !== "local" ? "" : null },
+      h("summary", t("activity.pipeline")), Helix.render(Object.values(live.stages))));
   }
 
   function setActivity(open) {
