@@ -1388,6 +1388,7 @@ const Chat = (() => {
       requestAnimationFrame(() => markUnsupported(body, meta.citations.unsupported));
     }
     if (!streaming) {
+      if (meta.web_search?.species_query?.rows?.length) article.appendChild(speciesTable(meta.web_search.species_query));
       if (meta.web_search?.results?.length) article.appendChild(webResults(meta.web_search));
       if (meta.species_check?.length) article.appendChild(speciesBox(meta.species_check));
       else if (meta.web_search) article.appendChild(h("p.note.web-results",
@@ -1763,6 +1764,8 @@ const Chat = (() => {
 
   function webResults(found) {
     const readWord = (r) => {
+      if (r.gbif_row) return h("span.read-badge.read", { title: t("chat.gbifRowTitle") }, "GBIF");
+      if (r.used === false) return h("span.read-badge", { title: t("chat.notUsedTitle") }, t("chat.notUsed"));
       if (r.passages?.length) return h("span.read-badge.read", { title: t("chat.readTitle") },
         t("chat.readN").replace("{n}", r.passages.length));
       if (!r.read) return null;
@@ -1779,6 +1782,35 @@ const Chat = (() => {
         h("span.muted", [r.authors, r.year, r.source].filter(Boolean).length
           ? ` — ${[r.authors, r.year, r.source].filter(Boolean).join(" · ")}` : ""),
         " ", readWord(r)))));
+  }
+
+  /* The species list asked for, made by the program from GBIF records
+     filtered by group, Red List category, place and altitude (8 Dec 2026). */
+  function speciesTable(sq) {
+    const q = sq.query || {};
+    const filters = [q.taxon, (q.categories || []).length ? `UICN ${q.categories.join("/")}` : "",
+      (q.countries || []).join(", ") || (q.continent || ""),
+      !q.elevation ? "" : q.elevation[1] >= 9000 ? `≥ ${q.elevation[0]} m`
+        : q.elevation[0] <= -500 ? `≤ ${q.elevation[1]} m` : `${q.elevation[0]}–${q.elevation[1]} m`]
+      .filter(Boolean).join(" · ");
+    const iucn = (code) => code ? h("span.iucn", { class: `iucn-${code}`, title: t(`chat.iucn.${code}`, code) }, code) : "";
+    const elev = (r) => r.elev_low !== undefined && r.elev_low !== null ? `${r.elev_low}–${r.elev_high}` : "—";
+    const rows = sq.rows.map((r, i) => h("tr",
+      h("td", r.label ? `[${r.label}]` : String(i + 1)),
+      h("td", h("a", { href: r.url, target: "_blank", rel: "noopener noreferrer" }, h("em", r.name))),
+      h("td", r.vernacular || "—"), h("td", r.family || "—"), h("td", iucn(r.iucn)),
+      h("td", (r.countries || []).join(", ") || "—"), h("td.num", elev(r)), h("td.num", String(r.records ?? ""))));
+    return h("div.species-table",
+      h("p", h("strong", t("chat.speciesTableTitle").replace("{n}", sq.rows.length)), " ",
+        h("span.muted.small", filters)),
+      h("div.table-wrap", h("table",
+        h("thead", h("tr", ["#", t("chat.colSpecies"), t("chat.colCommon"), t("chat.colFamily"), "UICN",
+          t("chat.colCountries"), t("chat.colAltitude"), t("chat.colRecords")].map((x) => h("th", x)))),
+        h("tbody", rows))),
+      h("p.muted.small", t("chat.speciesTableNote")
+        + (sq.omitted_rare ? ` ${t("chat.speciesTableOmitted").replace("{n}", sq.omitted_rare)}` : ""),
+        " ", sq.gbif_search ? h("a", { href: sq.gbif_search, target: "_blank", rel: "noopener noreferrer" },
+          t("chat.speciesTableLink")) : null));
   }
 
   /* Scientific names of the answer, as GBIF knows them (only the names were

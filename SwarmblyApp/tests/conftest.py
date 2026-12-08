@@ -75,7 +75,8 @@ def app_state(tmp_path: Path) -> AppState:
     # Reading pages, the paper indexes and the species check go to the
     # network after an approved search; tests that exercise them turn them on.
     state.config.update({"web": {"read_pages": "none", "openalex": False, "europepmc": False,
-                                 "species_check": False, "js_engine": "off"}})
+                                 "species_check": False, "species_query": False,
+                                 "js_engine": "off"}})
     yield state
     state.stop()
 

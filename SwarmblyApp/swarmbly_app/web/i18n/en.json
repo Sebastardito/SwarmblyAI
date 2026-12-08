@@ -409,7 +409,8 @@
    "needs_js": "needs JavaScript",
    "empty": "empty",
    "pending": "not read",
-   "read": "read"
+   "read": "read",
+   "same_article": "same article"
   },
   "readWhy": {
    "not_trusted": "Not a trusted site: choose \"Read sources\" to open it",
@@ -424,7 +425,8 @@
    "needs_js": "The page is built with JavaScript and no engine is set up",
    "empty": "The page had no text",
    "pending": "It was not read",
-   "read": "Read"
+   "read": "Read",
+   "same_article": "Another address of the same article; it was read once"
   },
   "iucn": {
    "EX": "Extinct",
@@ -457,7 +459,20 @@
   "readModeHelp": "Opening a page lets the answer use what it says (lists, tables, figures), not only its title.",
   "readTrusted": "Read those of trusted sites",
   "readAll": "Read every one of this search",
-  "readNone": "Do not open pages (titles and summaries only)"
+  "readNone": "Do not open pages (titles and summaries only)",
+  "gbifRowTitle": "A row of the list made by the program from GBIF records",
+  "notUsed": "not used",
+  "notUsedTitle": "It names no place of the question and could not be read: it was not given to the model",
+  "speciesTableTitle": "Species according to GBIF records ({n})",
+  "colSpecies": "Species",
+  "colCommon": "Common name",
+  "colFamily": "Family",
+  "colCountries": "Countries",
+  "colAltitude": "Altitude (m)",
+  "colRecords": "Records",
+  "speciesTableNote": "Table made by the program from the GBIF records that meet the filters, ordered by number of records. Altitude runs from 5% to 95% of the records. These are records, not official range maps.",
+  "speciesTableOmitted": "{n} species with very few records were left out (possibly vagrants or captive animals).",
+  "speciesTableLink": "See the search on GBIF"
  },
  "explore": {
   "title": "How this answer was made",
@@ -1925,7 +1940,9 @@
   "modelLoading": "The model is loading into memory or reading a long text; the first time it can take a minute or more. It is still working.",
   "quiet": "Working with nothing new yet: a slow step (a page or a source) is still running.",
   "longQuiet": "Still running, but slower than usual. You can wait or press Stop.",
-  "none": "No steps yet."
+  "none": "No steps yet.",
+  "species_query": "List of {taxon} in GBIF ({places})",
+  "web_open_copy": "Looking for an open copy ({host})"
  },
  "webjs": {
   "title": "Engine for JavaScript pages",

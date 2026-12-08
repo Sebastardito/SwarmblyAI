@@ -88,6 +88,9 @@ const StepLog = (() => {
       if (row.error) bits.push(row.error);
     } else if (key === "lce.retrieve" && row.passages !== undefined) {
       bits.push(t("steps.passages").replace("{n}", row.passages));
+    } else if (key === "species.query" && row.found !== undefined) {
+      bits.push(t("steps.found").replace("{n}", row.found));
+      if (row.records) bits.push(t("chat.colRecords") + ": " + row.records);
     } else if (key === "species.check" && row.found !== undefined) {
       bits.push(t("steps.speciesFound").replace("{n}", row.found).replace("{m}", row.names));
     }

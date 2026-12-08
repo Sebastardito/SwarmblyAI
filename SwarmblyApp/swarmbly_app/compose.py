@@ -1345,12 +1345,40 @@ def relevant_sources(question: str, sources: list[dict[str, Any]]) -> list[dict[
     if not asked and not codes:
         return list(sources)
     need = 1 if len(asked) <= 2 else 2
+    anchors = _anchors(question)
     kept = []
     for s in sources:
         text = str(s.get("text", ""))
-        if {c.lower() for c in _codes(text)} & codes or len(_stems(text) & asked) >= need:
+        if {c.lower() for c in _codes(text)} & codes:
+            kept.append(s)
+        elif len(_stems(text) & asked) >= need and (not anchors or _has_anchor(text, anchors)):
             kept.append(s)
     return kept
+
+
+def _anchors(question: str) -> list[Any]:
+    """What a question is specifically about: a group of organisms or a
+    place. "Amphibians of the Andes" got a note on counting endangered
+    species and a mockingbird paper: they shared "species", "endangered" and
+    "extinction", words of any question of the kind (8 Dec 2026)."""
+    from .species_query import _TAXON_RE
+    from .web_search import _PUBLIC_PLACES, _fold as fold
+    out: list[Any] = [rx for rx, _ in _TAXON_RE if rx.search(question or "")]
+    folded = " " + " ".join(re.findall(r"[a-z]+", fold(question or ""))) + " "
+    out += [p for p in _PUBLIC_PLACES if f" {p} " in folded]
+    return out
+
+
+def _has_anchor(text: str, anchors: list[Any]) -> bool:
+    from .web_search import _fold as fold
+    folded = " " + " ".join(re.findall(r"[a-z]+", fold(text))) + " "
+    for a in anchors:
+        if isinstance(a, str):
+            if f" {a} " in folded:
+                return True
+        elif a.search(text):
+            return True
+    return False
 
 
 def conflict_block(found: list[dict[str, Any]], lang: str = "es") -> str:

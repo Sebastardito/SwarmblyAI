@@ -2018,6 +2018,31 @@ def _reachable(url: str) -> bool:
         return False
 
 
+_EUTILS_LOCK = __import__("threading").Lock()
+_EUTILS_LAST = [0.0]
+
+
+def _eutils(fetch: Fetch, url: str, timeout: float) -> Any:
+    """NCBI allows three requests a second without a key; the two versions of
+    a query asked at once went over it and PubMed answered "HTTP 429" (8 Dec
+    2026). Calls are spaced, and a refused one is tried once more."""
+    import time as _t
+    for attempt in (0, 1):
+        with _EUTILS_LOCK:
+            wait = _EUTILS_LAST[0] + 0.4 - _t.monotonic()
+            if wait > 0:
+                _t.sleep(wait)
+            _EUTILS_LAST[0] = _t.monotonic()
+        try:
+            return fetch(url, timeout, USER_AGENT)
+        except Exception as exc:
+            if attempt == 0 and getattr(exc, "code", None) in (429, 503):
+                _t.sleep(1.2)
+                continue
+            raise
+    return None
+
+
 def _pubmed(query: str, recent: bool, fetch: Fetch, timeout: float) -> list[dict[str, Any]]:
     base = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/"
     params = {"db": "pubmed", "term": query, "retmode": "json", "retmax": "6",
@@ -2028,13 +2053,13 @@ def _pubmed(query: str, recent: bool, fetch: Fetch, timeout: float) -> list[dict
         import datetime
         year = datetime.date.today().year
         params.update(datetype="pdat", mindate=str(year - 5), maxdate=str(year + 1))
-    ids = ((fetch(base + "esearch.fcgi?" + urllib.parse.urlencode(params),
-                  timeout, USER_AGENT) or {}).get("esearchresult") or {}).get("idlist") or []
+    ids = ((_eutils(fetch, base + "esearch.fcgi?" + urllib.parse.urlencode(params),
+                    timeout) or {}).get("esearchresult") or {}).get("idlist") or []
     if not ids:
         return []
-    data = fetch(base + "esummary.fcgi?" + urllib.parse.urlencode(
+    data = _eutils(fetch, base + "esummary.fcgi?" + urllib.parse.urlencode(
         {"db": "pubmed", "id": ",".join(ids), "retmode": "json", "tool": "SwarmblyApp"}),
-        timeout, USER_AGENT) or {}
+        timeout) or {}
     res = data.get("result") or {}
     out = []
     for pmid in ids:
@@ -2136,9 +2161,10 @@ def _europepmc(query: str, recent: bool, fetch: Fetch, timeout: float) -> list[d
         import datetime
         year = datetime.date.today().year
         q = f"({query}) AND PUB_YEAR:[{year - 5} TO {year + 1}]"
+    # Europe PMC is slow to answer a "core" search: 6 s timed out twice
     data = fetch("https://www.ebi.ac.uk/europepmc/webservices/rest/search?" + urllib.parse.urlencode(
         {"query": q, "format": "json", "pageSize": "5", "resultType": "core"}),
-        timeout, USER_AGENT) or {}
+        max(timeout, 12.0), USER_AGENT) or {}
     out = []
     for r in ((data.get("resultList") or {}).get("result") or []):
         title = re.sub(r"<[^>]+>", "", str(r.get("title") or "")).strip()
@@ -2294,6 +2320,7 @@ def drop_other_places(found: dict[str, Any], question: str) -> dict[str, Any]:
             if _fold(p) not in {_fold(m) for m in missing}:
                 missing.append(p)
         h["missing"] = missing
+        h["missing_place"] = places
         kept.append(h)
     if dropped:
         found["results"] = kept
@@ -2317,7 +2344,24 @@ def after_reading(found: dict[str, Any], question: str) -> dict[str, Any]:
             h["missing"] = [n for n in h["missing"] if _fold(n) not in text]
             if not h["missing"]:
                 del h["missing"]
+                h.pop("missing_place", None)
     return found
+
+
+def usable(hit: dict[str, Any]) -> bool:
+    """Whether a result goes into the prompt. A web page or encyclopaedia entry
+    that names none of the places asked about and gave no passage is left out: the model
+    listed "2019 in Mexico" and an article on axolotls one by one to say they
+    did not answer a question about the Andes (8 Dec 2026). It stays in the
+    list under the answer, marked as not used."""
+    if hit.get("gbif_row") or hit.get("passages"):
+        return True
+    if _kind(hit.get("provider", "")) in ("pubmed", "openalex", "europepmc"):
+        return True               # a paper's title seldom names the place; it keeps its note
+    if hit.get("missing_place"):
+        return False
+    # "Andes" is a region, so mark_missing (not the country filter) names it
+    return not any(_fold(n) in _PUBLIC_PLACES for n in hit.get("missing") or [])
 
 
 def results_block(found: dict[str, Any], lang: str) -> str:
@@ -2330,9 +2374,17 @@ def results_block(found: dict[str, Any], lang: str) -> str:
                    "authors, titles, journals, years or links. If they do not answer the "
                    "question, say so.")}
     lines = [head.get(lang, head["en"]).format(q=found.get("query", ""))]
+    lines.append(_ONLY_USED.get(lang, _ONLY_USED["en"]))
+    if found.get("species_note"):
+        lines.append(found["species_note"])
     if any(h.get("passages") for h in found.get("results") or []):
         lines.append(_READ_NOTE.get(lang, _READ_NOTE["en"]))
+    shown = 0
     for h in found.get("results") or []:
+        h["used"] = usable(h)
+        if not h["used"]:
+            continue
+        shown += 1
         meta = " · ".join(x for x in (h.get("authors"), h.get("year"), h.get("source")) if x)
         lines.append(f"[{h['label']}] {h['title']}" + (f" — {meta}" if meta else "")
                      + f" <{h['url']}>" + (f": {h['snippet']}" if h.get("snippet") else ""))
@@ -2343,7 +2395,7 @@ def results_block(found: dict[str, Any], lang: str) -> str:
             names = ", ".join(f"«{n}»" for n in h["missing"])
             lines.append(f"(Este resultado no menciona {names}.)" if lang == "es"
                          else f"(This result does not mention {names}.)")
-    if not found.get("results"):
+    if not shown:
         dropped = int(found.get("dropped_unrelated") or 0)
         if dropped:
             lines.append(f"(sin resultados: se descartaron {dropped} que no trataban del tema de la consulta)"
@@ -2352,6 +2404,14 @@ def results_block(found: dict[str, Any], lang: str) -> str:
         else:
             lines.append("(sin resultados)" if lang == "es" else "(no results)")
     return "\n".join(lines)
+
+
+_ONLY_USED = {
+    "es": ("Cita solo las fuentes que usas. No enumeres las que no sirven ni expliques por qué no "
+           "sirven; si nada responde a una parte de la pregunta, dilo en una frase."),
+    "en": ("Cite only the sources you use. Do not list those that do not help or explain why; if "
+           "nothing answers part of the question, say so in one sentence."),
+}
 
 
 _READ_NOTE = {
