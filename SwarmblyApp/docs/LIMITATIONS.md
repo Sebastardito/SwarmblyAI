@@ -9,7 +9,7 @@ Limitations are documented, never hidden. *[Español](#español) below.*
    an inline list the app rewrites losslessly into labelled items) or questions
    linked to the material that answers them. Free prose is answered locally,
    with the reason shown. This is deliberate: the alternative is slicing text,
-   which SPEC §14b.7 forbids (see `AUDIT_FASE0_ES.md`, H3).
+   which SPEC §14b.7 forbids (see `history/AUDIT_FASE0_ES.md`, H3).
 2. **Distributed requests are single-turn.** The last user message is
    fragmented; earlier turns are not packed into the plan.
 3. **Off-LAN is a circle relay, not an internet swarm.** A circle with a relay
@@ -63,7 +63,7 @@ Limitations are documented, never hidden. *[Español](#español) below.*
     `advertisement_update`, advertisement fields `endpoint` and
     `policy.max_concurrent`, advertisement field `roles` (node roles, D-018),
     packet fields `constraints.model_family` (SWIP draft in
-    `docs/SWIP-DRAFT-model-family-hint.md`), `constraints.role`,
+    `docs/history/SWIP-DRAFT-model-family-hint.md`), `constraints.role`,
     `constraints.think` and `constraints.carries_passages`, the signed
     `relay` field in manifests and invitations (D-016: host, port and the
     certificate SHA-256 pin; optional, ignored by older nodes), result fields

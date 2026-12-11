@@ -12,7 +12,6 @@ import pytest
 from swarmbly_app import egress
 from swarmbly_app.updates import (
     UpdateError,
-    UpdateService,
     is_newer,
     parse_checksums,
     safe_public_url,
@@ -62,6 +61,9 @@ def test_version_ordering_including_prereleases():
     assert version_tuple("v0.9.0") == (0, 9, 0, 1)
     assert version_tuple("0.9.0-beta.1")[3] == 0
     assert is_newer("0.9.0", "0.8.1") is True
+    assert version_tuple("0.9.0b1") == (0, 9, 0, 0)
+    assert is_newer("0.9.0", "0.9.0b1") is True
+    assert is_newer("0.9.0b1", "0.8.2") is True
     assert is_newer("v0.9.0-beta.1", "0.9.0") is False
     assert is_newer("0.8.1", "0.8.1") is False
     assert is_newer("not a version", "0.8.1") is False

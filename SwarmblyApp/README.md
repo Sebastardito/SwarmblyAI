@@ -194,8 +194,8 @@ never announced on your network. To test with two real computers, follow
 | [Architecture](docs/ARCHITECTURE.md) | Components, request flow, security model, decisions |
 | [Known limitations](docs/LIMITATIONS.md) | What is partial, estimated or not yet built |
 | [Changelog](docs/CHANGELOG.md) | Release notes |
-| [Phase 0 audit](docs/AUDIT_FASE0_ES.md) (Spanish) | Compatibility audit against the SwarmblyAI and SwarmblyLCE specs |
-| [SWIP draft: model-family hint](docs/SWIP-DRAFT-model-family-hint.md) | Proposed protocol extension used by the app |
+| [Phase 0 audit](docs/history/AUDIT_FASE0_ES.md) (Spanish) | Compatibility audit against the SwarmblyAI and SwarmblyLCE specs |
+| [SWIP draft: model-family hint](docs/history/SWIP-DRAFT-model-family-hint.md) | Proposed protocol extension used by the app |
 | [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) | Working on the code; reporting vulnerabilities |
 
 ## The Swarmbly ecosystem
@@ -330,7 +330,7 @@ Para la prueba con dos computadoras reales: [P2P testing](docs/P2P_TESTING.md).
 [Guía de uso](docs/USER_GUIDE.md) · [Instalación](docs/INSTALL.md) ·
 [Pruebas P2P](docs/P2P_TESTING.md) · [Arquitectura](docs/ARCHITECTURE.md) ·
 [Limitaciones](docs/LIMITATIONS.md) · [Cambios](docs/CHANGELOG.md) ·
-[Auditoría Fase 0](docs/AUDIT_FASE0_ES.md) · [Contribuir](CONTRIBUTING.md) ·
+[Auditoría Fase 0](docs/history/AUDIT_FASE0_ES.md) · [Contribuir](CONTRIBUTING.md) ·
 [Seguridad](SECURITY.md). Cada documento incluye una sección en español.
 
 ### Apoya el proyecto

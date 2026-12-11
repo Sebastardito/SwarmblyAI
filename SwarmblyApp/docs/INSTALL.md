@@ -1,5 +1,7 @@
 # Installation & first run
 
+> **To install the whole of Swarmbly AI (recommended)**, use the installer of the distribution repository: [SwarmblyAI · INSTALL](https://github.com/Sebastardito/SwarmblyAI/blob/main/docs/INSTALL.md) (`./install.sh`, then `./launch.sh`). This page installs the App on its own. · **Para instalar Swarmbly AI completo (recomendado)**, usa el instalador del repositorio de la distribución (enlace arriba); esta página instala solo la App.
+
 *[Español](#español) below.*
 
 ## Requirements
