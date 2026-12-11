@@ -24,9 +24,9 @@
       "package": "swarmbly-lce",
       "version": "0.2.1",
       "repository": "https://github.com/Sebastardito/SwarmblyLCE",
-      "ref": "v0.2.1",
-      "commit": "050d4ed0503431b1d46ba02a38997692ba0d4768",
-      "tree": "2d9fd508f8a104d87207bd733a7d9d821c8a9cbc",
+      "ref": "main",
+      "commit": "acfd5132424b98566452092aa9251c2ebb47fe56",
+      "tree": "eb21e9acf413cabda0eb1c794071abe65bdbe097",
       "doi": "10.5281/zenodo.24330449"
     },
     "SwarmblyApp": {
