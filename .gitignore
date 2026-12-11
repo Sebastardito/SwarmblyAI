@@ -18,3 +18,15 @@ bench/dev_code/ejecuciones/
 bench/bank_selftest_v4/04_SALIDAS_AUDITORIA/
 bench/dev_team/ejecuciones/
 bench/dev_node_loss/ejecuciones/
+
+# These PDFs are built from their Markdown when needed (scripts/build_pdfs.sh)
+SwarmblyCore/docs/DIVULGACION_EN.pdf
+SwarmblyCore/docs/DIVULGACION_ES.pdf
+SwarmblyCore/docs/ONEPAGER_EN.pdf
+SwarmblyCore/docs/ONEPAGER_ES.pdf
+SwarmblyCore/docs/README.pdf
+SwarmblyCore/docs/RESULTS_V0_V3C.pdf
+SwarmblyCore/docs/SPEC_EN.pdf
+SwarmblyCore/docs/SPEC_ES.pdf
+SwarmblyCore/docs/WHITEPAPER_EN.pdf
+SwarmblyCore/docs/WHITEPAPER_ES.pdf

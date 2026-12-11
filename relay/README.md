@@ -19,7 +19,7 @@ first-manifest copy for a project-hosted relay, the deploy kit adds compose,
 systemd, `init.sh` and a loopback health/status endpoint, and
 `bench/run_offlan.py` runs the off-LAN test.  SwarmblyApp 0.8.x registers,
 pairs and pushes manifests through it.  See
-[`docs/orchestration/spikes/T10.5_relay_design.md`](../docs/orchestration/spikes/T10.5_relay_design.md)
+[`docs/internal/spikes/T10.5_relay_design.md`](../docs/internal/spikes/T10.5_relay_design.md)
 for the protocol, threat model, deployment checklist and open questions.
 
 ## Roles and what the relay stores

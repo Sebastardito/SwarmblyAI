@@ -55,7 +55,7 @@ abstract: >-
   This release comprises whitepaper version 2 (English and Spanish), the
   reference implementation, the validation harness and the benchmark corpus.
 
-version: "2.0.0"
+version: "2.0.0"   # the Zenodo record's version; the Python package swarmbly-v0 is 0.1.0
 date-released: "2026-09-29"
 license: AGPL-3.0-or-later
 

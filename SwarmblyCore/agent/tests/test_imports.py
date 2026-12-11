@@ -91,7 +91,7 @@ def test_the_package_is_dependency_free() -> None:
     assert metadata["version"] == "0.1.0"
     assert metadata["requires-python"] == ">=3.11"
     assert metadata["dependencies"] == []
-    assert metadata["license"]["text"] == "AGPL-3.0-or-later"
+    assert metadata["license"] == "AGPL-3.0-or-later"          # SPDX expression (PEP 639)
     assert metadata["authors"] == [{"name": "Sebastián A. Espinoza-Ulloa"}]
 
 

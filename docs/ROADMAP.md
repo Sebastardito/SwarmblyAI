@@ -6,6 +6,8 @@
 >
 > Los criterios de salida son **objetivos**, escritos antes de medir para que la meta no se mueva; no llevan fechas. Los resultados que no alcancen un objetivo se publican tal cual.
 
+> **10 December 2026 · 10 de diciembre de 2026.** The next steps are ordered in four phases (consolidate → a fixed evaluation set of real conversations → the beta between real networks → the public beta); see [internal/STATE.md](internal/STATE.md). The sections below keep the long-term road and its exit criteria. · Los próximos pasos van en cuatro fases (consolidar → un conjunto fijo de conversaciones reales para medir → la beta entre redes reales → la beta pública); ver [internal/STATE.md](internal/STATE.md). Las secciones de abajo mantienen el camino de largo plazo y sus criterios de salida.
+
 ---
 
 ## English

@@ -90,8 +90,11 @@ what the run actually was, which is what `run_metadata.json` is for.
 
 ```bash
 ./scripts/build_pdfs.sh docs/WHITEPAPER_EN.md docs/ONEPAGER_ES.md    # selected files
-./scripts/build_pdfs.sh $(ls docs/*.pdf | sed 's/\.pdf$/.md/')        # the whole set
+./scripts/build_pdfs.sh docs/{DIVULGACION,ONEPAGER,SPEC,WHITEPAPER}_{EN,ES}.md docs/RESULTS_V0_V3C.md   # the whole set
 ```
+
+The PDFs are not kept in the repository (since December 2026): the Markdown is the
+source, and a PDF is built when one is needed, for example to attach to a release.
 
 Requires `pandoc` and `wkhtmltopdf`. One stylesheet is applied to every document
 so the set stays visually consistent; rebuild the *whole* set rather than a

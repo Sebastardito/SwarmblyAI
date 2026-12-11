@@ -6,6 +6,20 @@
 
 ## English
 
+### Since this page was written (December 2026)
+
+The layers and the request flow below still hold. What was added on top, and where it is described:
+
+| Added | Where |
+|---|---|
+| Destinations policy and privacy receipt (3.0.1), projects (3.1), roles and recipes (3.3), tools through one broker, MCP, skills, sandbox (3.4) | [App architecture](../SwarmblyApp/docs/ARCHITECTURE.md) |
+| Trusted circles, the circle relay, node roles, teams, credits (3.5) | [internal/ARCH_3.5.md](internal/ARCH_3.5.md), [relay/README.md](../relay/README.md) |
+| Internet beta: relay enrolment, connectivity panel, update notice (0.9) | [App CHANGELOG](../SwarmblyApp/docs/CHANGELOG.md) |
+| Online search that reads approved pages, open paper indexes, species lists from GBIF, live steps (0.9) | [App CHANGELOG](../SwarmblyApp/docs/CHANGELOG.md) |
+| The launcher and the installer | [INSTALL.md](INSTALL.md) |
+
+In practice every conversation tested so far was answered on the device (privacy lane, the user's documents, or not decomposable); the distributed path is exercised by the test suites and the benchmark harness, not yet by everyday use.
+
 ### Layers
 
 ```mermaid
@@ -53,6 +67,20 @@ Each layer only knows the one below. The target, which the next releases move to
 ---
 
 ## Español
+
+### Desde que se escribió esta página (diciembre de 2026)
+
+Las capas y el recorrido de una petición siguen valiendo. Lo que se añadió encima, y dónde se describe:
+
+| Añadido | Dónde |
+|---|---|
+| Política de destinos y recibo de privacidad (3.0.1), proyectos (3.1), papeles y recetas (3.3), herramientas por un único intermediario, MCP, skills, sandbox (3.4) | [Arquitectura de la App](../SwarmblyApp/docs/ARCHITECTURE.md) |
+| Círculos de confianza, el relé del círculo, papeles de nodo, equipos, créditos (3.5) | [internal/ARCH_3.5.md](internal/ARCH_3.5.md), [relay/README.md](../relay/README.md) |
+| Beta con internet: alta en el relé, panel de conectividad, aviso de versión (0.9) | [CHANGELOG de la App](../SwarmblyApp/docs/CHANGELOG.md) |
+| Búsqueda en línea que lee las páginas aprobadas, índices abiertos de artículos, listas de especies desde GBIF, pasos en vivo (0.9) | [CHANGELOG de la App](../SwarmblyApp/docs/CHANGELOG.md) |
+| El lanzador y el instalador | [INSTALL.md](INSTALL.md#español) |
+
+En la práctica, todas las conversaciones probadas hasta ahora se respondieron en el equipo (por privacidad, por los documentos del usuario o por no ser descomponibles); el camino distribuido lo ejercitan las pruebas y el arnés de medición, todavía no el uso diario.
 
 ### Capas
 
