@@ -230,12 +230,21 @@ flowchart LR
 | [`results/`](results/BENCH_REPORT.md) | Raw outputs of every run and the generated benchmark report |
 | [`swarmbly_lce/`](swarmbly_lce/) | Reference implementation of the whole specification |
 | [`lce_validation/`](lce_validation/README.md) | Harness: instrument tests, real-model runners, analyses, figure anchoring |
-| [`tests/`](tests/) | 109 tests, including one per invariant I1–I8 and the figure-anchoring test |
+| [`swarmbly_lce/c1/`](swarmbly_lce/c1/__init__.py) | Level C1: retrieval over the user's own documents, used by Swarmbly App |
+| [`tests/`](tests/) | 125 tests, including one per invariant I1–I8, the figure-anchoring test and C1 on fictitious data |
 | [`docs/REFERENCES_LCE.md`](docs/REFERENCES_LCE.md) | Annotated bibliography (68 entries) |
 | [`docs/STATUS.md`](docs/STATUS.md) | Status of every document |
 | [`docs/ARCHITECTURE_LCE.html`](docs/ARCHITECTURE_LCE.html) | Interactive architecture diagram |
 
 ### Getting started
+
+**Cloning.** The history holds about 1.2 GB of LoRA adapter weights from the R11 runs (October 2026). They are no longer in the tree: the recipe regenerates them (`python -m lce_validation.bench_r11`, from the seeds recorded in `results/bench_r11*/`), and the history is kept as it is because pre-registrations, results and DOIs cite its commits. To clone without them:
+
+```bash
+git clone --filter=blob:limit=1m https://github.com/Sebastardito/SwarmblyLCE.git   # a few MB; a large file downloads only if checked out
+```
+
+The [Swarmbly AI](https://github.com/Sebastardito/SwarmblyAI) distribution carries LCE without its history, so installing Swarmbly needs none of this.
 
 Python 3.10 or later; numpy is the only required dependency.
 
@@ -264,6 +273,8 @@ The `swarmbly-lce` command covers the local cycle:
 Real-model runs: `python -m lce_validation.run_real --models qwen2.5:3b,llama3.2:3b,gemma2:2b` against Ollama or any OpenAI-compatible server. The charts in this README are regenerated from the stored results with `python -m lce_validation.readme_figures` (needs matplotlib).
 
 ### Next steps
+
+None of these runs has been made yet (December 2026): since v0.2.0 the work has gone into level C1, which Swarmbly App uses for projects, citations and the glossary.
 
 | Priority | Step | What it would decide |
 |---|---|---|
@@ -509,12 +520,21 @@ flowchart LR
 | [`results/`](results/BENCH_REPORT.md) | Salidas crudas de cada corrida y el reporte de benchmarks generado |
 | [`swarmbly_lce/`](swarmbly_lce/) | Implementación de referencia de toda la especificación |
 | [`lce_validation/`](lce_validation/README.md) | Arnés: pruebas de instrumento, corredores con modelos reales, análisis y anclaje de cifras |
-| [`tests/`](tests/) | 109 pruebas, incluida una por invariante I1–I8 y la de anclaje de cifras |
+| [`swarmbly_lce/c1/`](swarmbly_lce/c1/__init__.py) | Nivel C1: recuperación sobre los documentos propios del usuario, la que usa Swarmbly App |
+| [`tests/`](tests/) | 125 pruebas, incluidas una por invariante I1–I8, la de anclaje de cifras y C1 con datos ficticios |
 | [`docs/REFERENCES_LCE.md`](docs/REFERENCES_LCE.md) | Bibliografía anotada (68 entradas) |
 | [`docs/STATUS.md`](docs/STATUS.md) | Estado de cada documento |
 | [`docs/ARCHITECTURE_LCE.html`](docs/ARCHITECTURE_LCE.html) | Diagrama interactivo de la arquitectura |
 
 ### Primeros pasos
+
+**Clonar.** El historial guarda unos 1,2 GB de pesos de adaptadores LoRA de las corridas R11 (octubre de 2026). Ya no están en el árbol: la receta los regenera (`python -m lce_validation.bench_r11`, con las semillas registradas en `results/bench_r11*/`), y el historial se conserva tal cual porque los preregistros, los resultados y los DOI citan sus commits. Para clonar sin ellos:
+
+```bash
+git clone --filter=blob:limit=1m https://github.com/Sebastardito/SwarmblyLCE.git   # pocos MB; un archivo grande se descarga solo si se abre su versión
+```
+
+La distribución [Swarmbly AI](https://github.com/Sebastardito/SwarmblyAI) lleva LCE sin su historial, así que instalar Swarmbly no necesita nada de esto.
 
 Requiere Python 3.10 o superior; la única dependencia obligatoria es numpy.
 
@@ -543,6 +563,8 @@ La orden `swarmbly-lce` cubre el ciclo local:
 Corridas con modelos reales: `python -m lce_validation.run_real --models qwen2.5:3b,llama3.2:3b,gemma2:2b` contra Ollama o cualquier servidor compatible con OpenAI. Las figuras de este README se regeneran desde los resultados guardados con `python -m lce_validation.readme_figures` (requiere matplotlib).
 
 ### Próximos pasos
+
+Ninguna de estas corridas se ha hecho todavía (diciembre de 2026): desde la v0.2.0 el trabajo se ha centrado en el nivel C1, que Swarmbly App usa para proyectos, citas y glosario.
 
 | Prioridad | Paso | Qué decidiría |
 |---|---|---|

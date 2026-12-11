@@ -5,6 +5,7 @@ Earlier versions are described in their release notes (v0.1.0, v0.1.1) and in `d
 ## Unreleased
 
 - Packaging: the licence is declared as an SPDX expression (`license = "AGPL-3.0-or-later"`, PEP 639) instead of a table plus a classifier, which newer setuptools reports as deprecated; `setuptools>=77` is required to build.
+- README: how to clone without the R11 adapter weights that remain in the history (`--filter=blob:limit=1m`), why the history is kept, the C1 package in the repository map, and the test count (125).
 - Recorded results no longer carry absolute paths of the machine that produced them (`results/**/*.json`): paths are relative to the repository.
 
 ## 0.2.1 — Glossaries as people write them (2026-11-17)
