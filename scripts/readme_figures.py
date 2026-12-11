@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draw the charts and the animation of the Swarmbly AI README.
+"""Draw the charts and the animations of the Swarmbly AI documentation.
 
 Same palette and style as SwarmblyCore/scripts/readme_figures.py and the LCE
 figures, in a light and a dark variant (the README serves them with
@@ -43,6 +43,16 @@ DATA = {
         ("no memory", 1 / 3), ("C1, keywords only\n(round 1)", 7.0), ("hybrid retrieval\n(round 9)", 92 / 3),
         ("+ public evidence,\n27B writer (9c)", 94 / 3), ("+ Wikidata\n(11b)", 36.5),
         ("+ headings, overlap,\nformats (13c)", 38.5),
+    ],
+    # Sealed banks, each run once on the published release with qwen2.5:7b, 32 cards x 3
+    # repetitions, read by an isolated judge (strict rule). Records: CHANGELOG.md 3.4.0 and
+    # docs/releases/v3.5.1.md, v3.5.2.md; the split of real leaks between v5.1/v5.2 and
+    # v6.2/v6.3 is the content-free judge summary kept with the project. (release, App, bank, approved, observations, real leaks)
+    "banks": [
+        ("3.4.0", "0.7.0", "v4.1", 22, 96, 3), ("3.4.0", "0.7.0", "v4.2", 44, 96, 6),
+        ("3.5.0", "0.8.0", "v5.1", 31, 96, 3), ("3.5.0", "0.8.0", "v5.2", 26, 95, 6),
+        ("3.5.1", "0.8.1", "v6.1", 39, 96, 0), ("3.5.1", "0.8.1", "v6.2", 56, 96, 6),
+        ("3.5.1", "0.8.1", "v6.3", 62, 96, 3),
     ],
 }
 
@@ -224,6 +234,140 @@ def flow_svg(t, path):
     path.write_text("\n".join(parts), encoding="utf-8")
 
 
+def banks(plt, t, path):
+    """Sealed banks: approved observations and real leaks, one bar per bank."""
+    rows = DATA["banks"]
+    fig, (ax, ax2) = plt.subplots(2, 1, figsize=(7.2, 4.6), sharex=True,
+                                  gridspec_kw={"height_ratios": [2.2, 1]})
+    fig.patch.set_alpha(0)
+    xs, labels, x, prev = [], [], 0.0, None
+    for rel, app, bank, *_ in rows:
+        if prev is not None and rel != prev:
+            x += 0.7
+        xs.append(x)
+        labels.append(bank)
+        prev, x = rel, x + 1
+    shade = {"3.4.0": t["gray"], "3.5.0": t["blue"], "3.5.1": t["green"]}
+    _style(ax, t, grid="y")
+    for xi, (rel, app, bank, ok, n, leaks) in zip(xs, rows):
+        pct = 100 * ok / n
+        ax.bar(xi, pct, width=0.72, color=shade[rel])
+        ax.text(xi, pct + 2, f"{ok}/{n}", ha="center", color=t["text"], fontsize=8)
+    ax.set_ylim(0, 80)
+    ax.set_yticks([0, 20, 40, 60, 80])
+    ax.set_yticklabels(["0 %", "20 %", "40 %", "60 %", "80 %"])
+    ax.set_title("Approved observations (isolated judge, strict rule)", color=t["text"],
+                 fontsize=9.5, loc="left", pad=6)
+    _style(ax2, t, grid="y")
+    for xi, (rel, app, bank, ok, n, leaks) in zip(xs, rows):
+        ax2.bar(xi, leaks, width=0.72, color=t["red"] if leaks else t["grid"])
+        ax2.text(xi, leaks + 0.4, str(leaks), ha="center", color=t["text"], fontsize=8)
+    ax2.set_ylim(0, 8.5)
+    ax2.set_yticks([0, 3, 6])
+    ax2.set_title("Real leaks of a private word (observations; the target is 0)", color=t["text"],
+                  fontsize=9.5, loc="left", pad=6)
+    ax2.set_xticks(xs)
+    ax2.set_xticklabels(labels, color=t["muted"], fontsize=8.5)
+    groups = {}
+    for xi, (rel, app, *_r) in zip(xs, rows):
+        groups.setdefault((rel, app), []).append(xi)
+    for (rel, app), g in groups.items():
+        ax2.text(sum(g) / len(g), -3.6, f"{rel} · App {app}", ha="center", color=t["text"], fontsize=8.5,
+                 fontweight="bold")
+    fig.suptitle("Sealed banks: every release measured once, each time with a new bank",
+                 color=t["text"], fontsize=10, x=0.02, ha="left")
+    fig.text(0.02, 0.005, "32 cards × 3 repetitions per bank, qwen2.5:7b, two nodes. A new bank each time: "
+             "bars across releases are not a trend.", color=t["muted"], fontsize=7.5)
+    fig.tight_layout(rect=(0, 0.05, 1, 1))
+    fig.savefig(path, transparent=True)
+    plt.close(fig)
+
+
+def relay_svg(t, path):
+    """Animated diagram (SMIL): two computers of one circle on different networks reach
+    each other through the circle's relay; TLS runs end to end, the relay splices bytes and
+    stores nothing; a computer outside the circle is refused."""
+    W, H, cyc = 920, 340, 8
+    parts = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" '
+             f'font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">',
+             f'<rect x="0.5" y="0.5" width="{W-1}" height="{H-1}" rx="14" fill="{t["panel"]}" stroke="{t["edge"]}"/>']
+
+    def txt(x, y, s, size=11.5, color=None, weight="400", anchor="middle"):
+        parts.append(f'<text x="{x}" y="{y}" text-anchor="{anchor}" font-size="{size}" '
+                     f'fill="{color or t["text"]}" font-weight="{weight}">{s}</text>')
+
+    def computer(x, y, label, sub, color):
+        parts.append(f'<rect x="{x}" y="{y}" width="150" height="70" rx="10" fill="{t["panel"]}" '
+                     f'stroke="{color}" stroke-width="1.8"/>')
+        txt(x + 75, y + 30, label, 14, weight="600")
+        txt(x + 75, y + 50, sub, 11, t["muted"])
+
+    txt(24, 36, "A circle across the internet (beta)", 15, weight="700", anchor="start")
+    txt(24, 57, "Members on different networks meet through the circle's relay. The nodes' TLS runs end to end: "
+        "the relay passes bytes it cannot read.", 11.5, t["muted"], anchor="start")
+    # networks
+    parts.append(f'<rect x="16" y="84" width="236" height="232" rx="12" fill="none" stroke="{t["green"]}" '
+                 f'stroke-width="1.4" stroke-dasharray="6 5"/>')
+    txt(30, 104, "HOME NETWORK A", 11, t["green"], "600", "start")
+    parts.append(f'<rect x="668" y="84" width="236" height="232" rx="12" fill="none" stroke="{t["green"]}" '
+                 f'stroke-width="1.4" stroke-dasharray="6 5"/>')
+    txt(890, 104, "NETWORK B", 11, t["green"], "600", "end")
+    computer(58, 130, "Owner", "invites, signs the manifest", t["green"])
+    computer(710, 130, "Member", "admitted by the manifest", t["green"])
+    computer(710, 230, "Not a member", "no signed admission", t["gray"])
+    # relay
+    cx, cy, r = 460, 165, 50
+    pts = " ".join(f"{cx + r*math.cos(math.radians(60*i-30)):.1f},{cy + r*math.sin(math.radians(60*i-30)):.1f}"
+                   for i in range(6))
+    parts.append(f'<polygon points="{pts}" fill="{t["panel"]}" stroke="{t["blue"]}" stroke-width="2"/>')
+    txt(cx, cy - 2, "relay", 13, weight="600")
+    txt(cx, cy + 15, "one TCP port", 10.5, t["muted"])
+    txt(cx, cy + 78, "splices bytes · stores nothing", 11, t["muted"])
+    txt(cx, cy + 95, "sees which circle and when, not what", 11, t["muted"])
+    # links
+    a, b = "M208,165 L410,165", "M510,165 L710,165"
+    for d in (a, b):
+        parts.append(f'<path d="{d}" stroke="{t["grid"]}" stroke-width="2" fill="none"/>')
+    parts.append(f'<path d="M500,200 C560,250 640,265 710,265" stroke="{t["grid"]}" stroke-width="1.6" '
+                 f'stroke-dasharray="4 4" fill="none"/>')
+    # manifest card travelling once at the start
+    parts.append(f'<g opacity="0"><animateMotion dur="{cyc}s" repeatCount="indefinite" calcMode="linear" '
+                 f'keyPoints="0;1;1" keyTimes="0;0.14;1" path="{a}"/>'
+                 f'<animate attributeName="opacity" values="1;1;0;0" keyTimes="0;0.14;0.15;1" dur="{cyc}s" '
+                 f'repeatCount="indefinite"/>'
+                 f'<rect x="-30" y="-24" width="60" height="18" rx="4" fill="{t["blue"]}"/>'
+                 f'<text x="0" y="-11" text-anchor="middle" font-size="9.5" fill="{t["panel"]}">manifest</text></g>')
+    # encrypted fragment: owner -> relay -> member, then answer back
+    lock = (f'<rect x="-11" y="-8" width="22" height="16" rx="3" fill="{t["green"]}"/>'
+            f'<path d="M-5,-8 v-4 a5,5 0 0 1 10,0 v4" stroke="{t["green"]}" stroke-width="2" fill="none"/>')
+    ra, rb = "M410,165 L208,165", "M710,165 L510,165"
+    # (path, start, end): each leg is visible only while it travels
+    for d, t0, t1 in ((a, 0.18, 0.33), (b, 0.36, 0.5), (rb, 0.56, 0.69), (ra, 0.72, 0.85)):
+        parts.append(f'<g opacity="0"><animateMotion dur="{cyc}s" repeatCount="indefinite" calcMode="linear" '
+                     f'keyPoints="0;0;1;1" keyTimes="0;{t0};{t1};1" path="{d}"/>'
+                     f'<animate attributeName="opacity" values="0;0;1;1;0;0" '
+                     f'keyTimes="0;{t0};{t0 + 0.005:.3f};{t1};{t1 + 0.005:.3f};1" '
+                     f'dur="{cyc}s" repeatCount="indefinite"/>{lock}</g>')
+    # relay pulse while splicing
+    parts.append(f'<circle cx="{cx}" cy="{cy}" r="50" fill="none" stroke="{t["blue"]}" stroke-width="2" opacity="0">'
+                 f'<animate attributeName="opacity" values="0;0;0.7;0;0;0.7;0;0" keyTimes="0;0.32;0.36;0.42;0.68;0.72;0.78;1" '
+                 f'dur="{cyc}s" repeatCount="indefinite"/>'
+                 f'<animate attributeName="r" values="50;50;60;66;50;60;66;50" keyTimes="0;0.32;0.36;0.42;0.68;0.72;0.78;1" '
+                 f'dur="{cyc}s" repeatCount="indefinite"/></circle>')
+    # the non-member is refused
+    parts.append(f'<g opacity="0"><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.86;0.88;0.98;1" '
+                 f'dur="{cyc}s" repeatCount="indefinite"/>'
+                 f'<circle cx="600" cy="252" r="13" fill="{t["red"]}"/>'
+                 f'<path d="M594,246 l12,12 M606,246 l-12,12" stroke="{t["panel"]}" stroke-width="2.4"/>'
+                 f'<text x="600" y="284" text-anchor="middle" font-size="10.5" fill="{t["red"]}">refused</text></g>')
+    txt(133, 238, "Your documents", 11.5, weight="600")
+    txt(133, 256, "stay on this computer;", 10.5, t["muted"])
+    txt(133, 272, "passages go to a member", 10.5, t["muted"])
+    txt(133, 288, "only if you allow it", 10.5, t["muted"])
+    parts.append("</svg>")
+    path.write_text("\n".join(parts), encoding="utf-8")
+
+
 def main() -> None:
     import matplotlib
     matplotlib.use("Agg")
@@ -236,6 +380,8 @@ def main() -> None:
         local(plt, t, OUT / f"local_answers_{name}.svg")
         coverage(plt, t, OUT / f"coverage_simulation_{name}.svg")
         flow_svg(t, OUT / f"flow_animated_{name}.svg")
+        banks(plt, t, OUT / f"sealed_banks_{name}.svg")
+        relay_svg(t, OUT / f"relay_animated_{name}.svg")
     print("figures written to", OUT)
 
 

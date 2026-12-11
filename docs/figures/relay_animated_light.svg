@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 340" width="920" height="340" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+<rect x="0.5" y="0.5" width="919" height="339" rx="14" fill="#f6f5f1" stroke="#d6d4cc"/>
+<text x="24" y="36" text-anchor="start" font-size="15" fill="#0b0b0b" font-weight="700">A circle across the internet (beta)</text>
+<text x="24" y="57" text-anchor="start" font-size="11.5" fill="#52514e" font-weight="400">Members on different networks meet through the circle's relay. The nodes' TLS runs end to end: the relay passes bytes it cannot read.</text>
+<rect x="16" y="84" width="236" height="232" rx="12" fill="none" stroke="#1f9d6b" stroke-width="1.4" stroke-dasharray="6 5"/>
+<text x="30" y="104" text-anchor="start" font-size="11" fill="#1f9d6b" font-weight="600">HOME NETWORK A</text>
+<rect x="668" y="84" width="236" height="232" rx="12" fill="none" stroke="#1f9d6b" stroke-width="1.4" stroke-dasharray="6 5"/>
+<text x="890" y="104" text-anchor="end" font-size="11" fill="#1f9d6b" font-weight="600">NETWORK B</text>
+<rect x="58" y="130" width="150" height="70" rx="10" fill="#f6f5f1" stroke="#1f9d6b" stroke-width="1.8"/>
+<text x="133" y="160" text-anchor="middle" font-size="14" fill="#0b0b0b" font-weight="600">Owner</text>
+<text x="133" y="180" text-anchor="middle" font-size="11" fill="#52514e" font-weight="400">invites, signs the manifest</text>
+<rect x="710" y="130" width="150" height="70" rx="10" fill="#f6f5f1" stroke="#1f9d6b" stroke-width="1.8"/>
+<text x="785" y="160" text-anchor="middle" font-size="14" fill="#0b0b0b" font-weight="600">Member</text>
+<text x="785" y="180" text-anchor="middle" font-size="11" fill="#52514e" font-weight="400">admitted by the manifest</text>
+<rect x="710" y="230" width="150" height="70" rx="10" fill="#f6f5f1" stroke="#a3a29c" stroke-width="1.8"/>
+<text x="785" y="260" text-anchor="middle" font-size="14" fill="#0b0b0b" font-weight="600">Not a member</text>
+<text x="785" y="280" text-anchor="middle" font-size="11" fill="#52514e" font-weight="400">no signed admission</text>
+<polygon points="503.3,140.0 503.3,190.0 460.0,215.0 416.7,190.0 416.7,140.0 460.0,115.0" fill="#f6f5f1" stroke="#2a78d6" stroke-width="2"/>
+<text x="460" y="163" text-anchor="middle" font-size="13" fill="#0b0b0b" font-weight="600">relay</text>
+<text x="460" y="180" text-anchor="middle" font-size="10.5" fill="#52514e" font-weight="400">one TCP port</text>
+<text x="460" y="243" text-anchor="middle" font-size="11" fill="#52514e" font-weight="400">splices bytes · stores nothing</text>
+<text x="460" y="260" text-anchor="middle" font-size="11" fill="#52514e" font-weight="400">sees which circle and when, not what</text>
+<path d="M208,165 L410,165" stroke="#e4e3de" stroke-width="2" fill="none"/>
+<path d="M510,165 L710,165" stroke="#e4e3de" stroke-width="2" fill="none"/>
+<path d="M500,200 C560,250 640,265 710,265" stroke="#e4e3de" stroke-width="1.6" stroke-dasharray="4 4" fill="none"/>
+<g opacity="0"><animateMotion dur="8s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0;0.14;1" path="M208,165 L410,165"/><animate attributeName="opacity" values="1;1;0;0" keyTimes="0;0.14;0.15;1" dur="8s" repeatCount="indefinite"/><rect x="-30" y="-24" width="60" height="18" rx="4" fill="#2a78d6"/><text x="0" y="-11" text-anchor="middle" font-size="9.5" fill="#f6f5f1">manifest</text></g>
+<g opacity="0"><animateMotion dur="8s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.18;0.33;1" path="M208,165 L410,165"/><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.18;0.185;0.33;0.335;1" dur="8s" repeatCount="indefinite"/><rect x="-11" y="-8" width="22" height="16" rx="3" fill="#1f9d6b"/><path d="M-5,-8 v-4 a5,5 0 0 1 10,0 v4" stroke="#1f9d6b" stroke-width="2" fill="none"/></g>
+<g opacity="0"><animateMotion dur="8s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.36;0.5;1" path="M510,165 L710,165"/><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.36;0.365;0.5;0.505;1" dur="8s" repeatCount="indefinite"/><rect x="-11" y="-8" width="22" height="16" rx="3" fill="#1f9d6b"/><path d="M-5,-8 v-4 a5,5 0 0 1 10,0 v4" stroke="#1f9d6b" stroke-width="2" fill="none"/></g>
+<g opacity="0"><animateMotion dur="8s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.56;0.69;1" path="M710,165 L510,165"/><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.56;0.565;0.69;0.695;1" dur="8s" repeatCount="indefinite"/><rect x="-11" y="-8" width="22" height="16" rx="3" fill="#1f9d6b"/><path d="M-5,-8 v-4 a5,5 0 0 1 10,0 v4" stroke="#1f9d6b" stroke-width="2" fill="none"/></g>
+<g opacity="0"><animateMotion dur="8s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.72;0.85;1" path="M410,165 L208,165"/><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.72;0.725;0.85;0.855;1" dur="8s" repeatCount="indefinite"/><rect x="-11" y="-8" width="22" height="16" rx="3" fill="#1f9d6b"/><path d="M-5,-8 v-4 a5,5 0 0 1 10,0 v4" stroke="#1f9d6b" stroke-width="2" fill="none"/></g>
+<circle cx="460" cy="165" r="50" fill="none" stroke="#2a78d6" stroke-width="2" opacity="0"><animate attributeName="opacity" values="0;0;0.7;0;0;0.7;0;0" keyTimes="0;0.32;0.36;0.42;0.68;0.72;0.78;1" dur="8s" repeatCount="indefinite"/><animate attributeName="r" values="50;50;60;66;50;60;66;50" keyTimes="0;0.32;0.36;0.42;0.68;0.72;0.78;1" dur="8s" repeatCount="indefinite"/></circle>
+<g opacity="0"><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.86;0.88;0.98;1" dur="8s" repeatCount="indefinite"/><circle cx="600" cy="252" r="13" fill="#e34948"/><path d="M594,246 l12,12 M606,246 l-12,12" stroke="#f6f5f1" stroke-width="2.4"/><text x="600" y="284" text-anchor="middle" font-size="10.5" fill="#e34948">refused</text></g>
+<text x="133" y="238" text-anchor="middle" font-size="11.5" fill="#0b0b0b" font-weight="600">Your documents</text>
+<text x="133" y="256" text-anchor="middle" font-size="10.5" fill="#52514e" font-weight="400">stay on this computer;</text>
+<text x="133" y="272" text-anchor="middle" font-size="10.5" fill="#52514e" font-weight="400">passages go to a member</text>
+<text x="133" y="288" text-anchor="middle" font-size="10.5" fill="#52514e" font-weight="400">only if you allow it</text>
+</svg>
