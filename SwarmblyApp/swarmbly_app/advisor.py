@@ -17,7 +17,6 @@ profile and say *why* for every parameter. Rules:
 
 from __future__ import annotations
 
-import math
 from typing import Any
 
 from .catalog import CATALOG, estimated_memory_gb

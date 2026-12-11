@@ -31,7 +31,7 @@ from ..db import Database
 from ..events import EventBus
 from ..identity import IdentityManager
 from .discovery import DiscoveredNode, DiscoveryService
-from .circles import CONTROL_TYPES, CircleError
+from .circles import CONTROL_TYPES, E_CIRCLE_REQUIRED, CircleError
 from .handshake import (Handshake, HandshakeResult, sign_advertisement_update,
                         validate_advertisement, verify_advertisement_update)
 from ..node_roles import normalise_advertisement

@@ -28,7 +28,6 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import NameOID
 
-from ..identity import IdentityManager
 from .messages import (HELLO_TIMEOUT_S, encode_frame, decode_frame, WireError)
 
 FrameHandler = Callable[[dict[str, Any]], Awaitable[dict[str, Any] | None]]

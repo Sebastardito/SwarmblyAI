@@ -37,7 +37,7 @@ from typing import Any, Iterable
 
 from .. import egress, qr
 from ..identity import IdentityManager, b64url, b64url_decode
-from .messages import WIRE_VERSION, canonical_bytes, error, verify_signed
+from .messages import WIRE_VERSION, canonical_bytes, verify_signed
 
 # Error codes of the circle layer. They are stable and shown by the API/UI.
 E_CIRCLE_REQUIRED = "E_CIRCLE_REQUIRED"

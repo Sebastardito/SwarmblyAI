@@ -30,6 +30,13 @@ class EventBus:
         self._lock = threading.Lock()
         self._history: deque[dict[str, Any]] = deque(maxlen=history)
         self._loop: asyncio.AbstractEventLoop | None = None
+        # tasks scheduled on the UI loop: asyncio keeps only a weak reference,
+        # so an unreferenced task can be collected before it sends its event
+        self._tasks: set[asyncio.Future] = set()
+
+    def _keep(self, task: asyncio.Future) -> None:
+        self._tasks.add(task)
+        task.add_done_callback(self._tasks.discard)
 
     def set_loop(self, loop: asyncio.AbstractEventLoop) -> None:
         """Capture the main asyncio loop (uvicorn) for cross-thread dispatch."""
@@ -92,11 +99,11 @@ class EventBus:
         try:
             if loop is not None and not loop.is_closed():
                 if current is loop:
-                    asyncio.ensure_future(coro)
+                    self._keep(asyncio.ensure_future(coro))
                 else:
                     asyncio.run_coroutine_threadsafe(coro, loop)
             elif current is not None:
-                asyncio.ensure_future(coro)
+                self._keep(asyncio.ensure_future(coro))
             else:
                 coro.close()  # no loop to deliver to (headless, no UI yet)
         except Exception:
