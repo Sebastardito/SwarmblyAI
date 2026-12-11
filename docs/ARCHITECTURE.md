@@ -1,6 +1,6 @@
-# Swarmbly App — Architecture
+# Swarmbly App — Architecture · Arquitectura
 
-*[Español](#español) below.*
+> **Updated for 0.9.0b1** (December 2026) · **[English](#1-positioning)** · **[Español](#español)** · The module map is in [section 7](#7-module-map-090b1); how the App fits in the distribution, in [Swarmbly AI → Architecture](https://github.com/Sebastardito/SwarmblyAI/blob/main/docs/ARCHITECTURE.md).
 
 ## 1. Positioning
 
@@ -27,6 +27,9 @@ not contain.
 | Recommended configuration (`advisor.py`, `catalog.py`), system check and consented installs (`doctor.py`), Ollama downloads (`model_manager.py`) | **new** |
 | mDNS discovery, TLS 1.3 + channel-bound Ed25519 handshake, node manager, worker | **new** — `swarmbly_app/p2p/` |
 | Local API (REST + WS), security guard, UI, SQLite, hardware/model detection | **new** |
+| Trusted circles, the relay client and per-member connectivity | **new** — `swarmbly_app/p2p/circles.py`, `relay_client.py`, `connectivity.py` |
+| Approved online search, page reading, GBIF species, egress receipts | **new** — `web_search.py`, `web_reader.py`, `species_*.py`, `egress.py` |
+| Tools (MCP, skills, author search), the recipe-5 sandbox, teams, credits | **new** — `swarmbly_app/tools/`, `sandbox/`, `teams.py`, `p2p/credits.py` |
 
 ## 2. Processes and boundaries
 
@@ -314,6 +317,9 @@ output/   exports/ reports/             logical default output location
 identity/ node_key (0600)               cache/tls/ node.crt, node.key (0600)
 circles/ manifests, invitations, joins  api_token (0600)   logs/   app.db (SQLite)
 circles/relay-publish/  signed manifests: operator bootstrap copy and fallback
+circles/settings/relay-enrolment.json (0600, owner only, cleared after the relay's ack)
+logs/ollama-serve.log   Ollama started by the App (Settings → Ollama)
+downloads/              update files saved after their SHA-256 matched (never run)
 credits/ wallet.json, issued.json (0600)  teams.json (0600)
 <project>/teams.json (0600)
 ```
@@ -336,12 +342,51 @@ macOS `~/Library/Application Support/Swarmbly` · Linux `~/.local/share/swarmbly
 | D4 | Channel-bound handshake (SSH host-key model) | 2026-10-12 |
 | D5 | API guard (Host/Origin/token/CSP) | 2026-10-12 |
 | D11 | `constraints.model_family` extension + SWIP draft | 2026-10-12 |
-| D8 | Rendezvous: VPS primary + Raspberry Pi secondary (Phase 3) | 2026-10-12 |
+| D8 | Rendezvous: VPS primary + Raspberry Pi secondary (Phase 3). Superseded for the beta by the circle relay (D-016, D-023): a relay per circle, chosen by its owner | 2026-10-12 |
+| D-016 | Off-LAN through the circle's relay: address and certificate pin signed into the manifest; end-to-end TLS through a byte splice | 2026-11-21 |
+| D-023 | The owner pushes every signed manifest version to the relay; the relay operator sees metadata only | 2026-11-21 |
 | D13 | Recommendations never enable the network, sharing or a tier; applying keeps a backup | 2026-10-12 |
 | D14 | Installer limited to known Python packages in the app venv | 2026-10-12 |
 | D-018 | Node roles (`large_model`, `reasoner`, `search`, `corpus`) are self-declared in the signed advertisement with validated metadata; placement tracks per-role success and roles never widen permissions | 2026-11-21 |
 | D-020 | Credits are signed, non-transferable, expiring task receipts spent only by the named worker in the same circle; double spending is detected at the issuer, never prevented by a global ledger | 2026-11-21 |
 | D-021 | Task plane stays wire 0.2; control and role extensions are MINOR-safe and ignored by older nodes | 2026-11-21 |
+
+## 7. Module map (0.9.0b1)
+
+```mermaid
+flowchart LR
+  UI["web/ (UI)"] <--> API["api/ (REST + WS)"]
+  API --> ST["state.py<br/>composition root"]
+  ST --> CH["chat.py<br/>conversations"]
+  CH --> RC["recipes · tables · compose · verify"]
+  CH --> LC["lce_adapter · local_context<br/>(your documents, C1)"]
+  CH --> WS["web_search · web_reader<br/>species_check · species_query"]
+  CH --> OR["engine/orchestrator<br/>(distributed path)"]
+  OR --> SC["engine/scheduler"] --> P2P["p2p/node · worker<br/>circles · relay_client"]
+  CH --> TL["tools/ broker · MCP · sandbox/"]
+  WS --> EG["egress.py<br/>gate + receipt"]
+  P2P --> EG
+  TL --> EG
+  ST --> INF["inference/<br/>ollama · openai_compat · anthropic"]
+  ST --> OS["ollama_server · updates · doctor_export"]
+```
+
+| Area | Modules | What they do |
+|---|---|---|
+| Composition and API | `state.py`, `api/`, `cli.py`, `config.py`, `db.py`, `events.py`, `progress.py` | Wire every module together; the protected local API; persistent configuration; SQLite; the event bus and the live steps of the activity rail |
+| Chat | `chat.py`, `lang.py`, `memory_capture.py`, `terms.py`, `projects.py` | Conversations, language, what the user asks to remember, search terms, project folders |
+| Your documents | `lce_adapter.py`, `local_context.py` (C1 from `swarmbly_lce.c1`) | Retrieval over the user's sources with stable citations; context for answers made on this device |
+| Recipes | `recipes.py`, `tables.py`, `compose.py`, `verify.py`, `teams.py` | The five recipes; tables built by code; grounded composition; the claim verifier; stored team plans |
+| Online search | `web_search.py`, `web_reader.py`, `js_engine.py`, `searxng.py`, `species_check.py`, `species_query.py`, `engine/evidence.py`, `engine/providers.py` | The approved query and its privacy guard; reading pages; a JavaScript engine for empty pages; optional SearXNG; GBIF checks and species lists; public evidence for batches |
+| Distributed path | `engine/` (admission, packets, contract, directory, scheduler, orchestrator, composer, followup, lane, capability) | Plan admission, wire packets from fields, Γ, the worker directory, the asynchronous scheduler, the pipeline of SwarmblyCore |
+| Network | `p2p/` (transport, handshake, messages, discovery, node, worker, circles, relay_client, connectivity, credits), `identity.py`, `node_roles.py`, `qr.py` | TLS 1.3 transport and the channel-bound handshake, mDNS, the node manager and worker, trusted circles and invitations, the relay client, connectivity metadata, reciprocity credits, node roles |
+| Egress and privacy | `egress.py`, `keystore.py`, `recent_errors.py`, `doctor_export.py` | The gate every send passes and the receipt of what left; secrets outside the configuration; the allow-listed doctor export |
+| Tools | `tools/` (broker, approvals, standing, MCP, MCP registry, schema, author), `skills.py`, `author_search.py`, `agent_adapter.py`, `sandbox/` | One broker for every tool call; MCP servers; skills as instructions; author search; the agent runtime; the recipe-5 WebAssembly sandbox |
+| Models and the computer | `inference/`, `models.py`, `roles.py`, `model_manager.py`, `ollama_server.py`, `hardware.py`, `advisor.py`, `catalog.py`, `doctor.py` | Backends with streaming and reasoning text; models by role; consented downloads; Ollama started with visible settings; hardware detection and the recommended configuration |
+| Updates and diagnostics | `updates.py`, `reports.py`, `monitor.py`, `console.py`, `logging_setup.py` | The opt-in update notice; processing reports; swarm health; terminal output |
+| Test seam | `test_hosts.py` | For the benchmark harness only (D-013): a declared host is connected to a loopback stand-in while policy and receipts keep the declared host; active only with `serve --test-host-map`, with a persistent *Test mode* banner |
+
+**Outbound calls** all go through `egress.py`: model services (third party), public search and page reading (third party, only after approval or the public-evidence setting), GBIF (names or filters only), the update check (off by default), and peers (`CIRCLE` or `OWN_NETWORK`, otherwise refused). Each call is recorded in the receipt of the answer, or in `GET /api/updates` for the update check.
 
 ---
 
@@ -506,3 +551,24 @@ elemento; una ola fallida marca sus elementos como `failed` con la razón y las
 olas siguientes siguen. Una parada del usuario cancela la ejecución y queda
 `stopped`, nunca una respuesta parcial. El solicitante es el coordinador: si
 desaparece, la ejecución termina; no hay migración de plan en 3.5.
+
+### Mapa de módulos (0.9.0b1)
+
+El diagrama de la [sección 7](#7-module-map-090b1) vale para ambos idiomas. Por áreas:
+
+| Área | Módulos | Qué hacen |
+|---|---|---|
+| Composición y API | `state.py`, `api/`, `cli.py`, `config.py`, `db.py`, `events.py`, `progress.py` | Conectan todos los módulos; la API local protegida; la configuración; SQLite; el bus de eventos y los pasos en vivo del carril de actividad |
+| Chat | `chat.py`, `lang.py`, `memory_capture.py`, `terms.py`, `projects.py` | Conversaciones, idioma, lo que se pide recordar, términos de búsqueda, carpetas de proyecto |
+| Tus documentos | `lce_adapter.py`, `local_context.py` (C1 de `swarmbly_lce.c1`) | Recuperación sobre las fuentes con citas estables; contexto para las respuestas hechas en este dispositivo |
+| Recetas | `recipes.py`, `tables.py`, `compose.py`, `verify.py`, `teams.py` | Las cinco recetas; tablas hechas por código; redacción fundamentada; el verificador; los equipos |
+| Búsqueda en línea | `web_search.py`, `web_reader.py`, `js_engine.py`, `searxng.py`, `species_check.py`, `species_query.py`, `engine/evidence.py`, `engine/providers.py` | La consulta aprobada y su guardia de privacidad; la lectura de páginas; un motor de JavaScript para páginas vacías; SearXNG opcional; comprobaciones y listas de especies en GBIF; evidencia pública para lotes |
+| Ruta distribuida | `engine/` | Admisión del plan, paquetes desde campos, Γ, el directorio de trabajadores, el planificador asíncrono y el pipeline de SwarmblyCore |
+| Red | `p2p/`, `identity.py`, `node_roles.py`, `qr.py` | Transporte TLS 1.3 y saludo ligado al canal, mDNS, gestor de nodo y trabajador, círculos e invitaciones, cliente del relé, conectividad, créditos, roles del nodo |
+| Salida y privacidad | `egress.py`, `keystore.py`, `recent_errors.py`, `doctor_export.py` | La compuerta por la que pasa cada envío y el recibo de lo que salió; secretos fuera de la configuración; la exportación de diagnóstico |
+| Herramientas | `tools/`, `skills.py`, `author_search.py`, `agent_adapter.py`, `sandbox/` | Un único intermediario para cada llamada; servidores MCP; skills como instrucciones; búsqueda de autores; el agente; el entorno WebAssembly de la receta 5 |
+| Modelos y computadora | `inference/`, `models.py`, `roles.py`, `model_manager.py`, `ollama_server.py`, `hardware.py`, `advisor.py`, `catalog.py`, `doctor.py` | Servidores de modelos con texto de razonamiento; modelos por rol; descargas consentidas; Ollama con ajustes visibles; detección de hardware y configuración recomendada |
+| Actualizaciones y diagnóstico | `updates.py`, `reports.py`, `monitor.py`, `console.py`, `logging_setup.py` | El aviso de actualizaciones opcional; informes del procesamiento; salud del enjambre; salida de la terminal |
+
+**Llamadas hacia fuera:** todas pasan por `egress.py`: servicios de modelos (terceros), búsqueda pública y lectura de páginas (terceros, solo tras la aprobación o con la evidencia pública activada), GBIF (solo nombres o filtros), la comprobación de actualizaciones (apagada por defecto) y los pares (`CIRCLE` u `OWN_NETWORK`; si no, se rechaza). Cada llamada queda en el recibo de la respuesta, o en `GET /api/updates` en el caso de las actualizaciones.
+
