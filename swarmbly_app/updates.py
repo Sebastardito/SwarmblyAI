@@ -42,7 +42,9 @@ MAX_CHECKSUM_BYTES = 256 * 1024
 MAX_DOWNLOAD_BYTES = 2 * 1024 ** 3
 _RECEIPT_LIMIT = 20
 
-_VERSION_RE = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)(?:[-+]([0-9A-Za-z.-]+))?$")
+# "0.9.0-beta.1" (SemVer) and "0.9.0b1" (PEP 440, the package version)
+_VERSION_RE = re.compile(
+    r"^v?(\d+)\.(\d+)\.(\d+)(?:[-+]([0-9A-Za-z.-]+)|([A-Za-z][0-9A-Za-z.-]*))?$")
 _CHECKSUM_RE = re.compile(r"^([0-9a-fA-F]{64})\s+\*?(\S.*?)\s*$")
 _CHECKSUM_PAREN_RE = re.compile(r"^SHA256\s*\((.+)\)\s*=\s*([0-9a-fA-F]{64})\s*$")
 
@@ -61,8 +63,8 @@ def version_tuple(text: Any) -> tuple[int, int, int, int] | None:
     match = _VERSION_RE.match(str(text or "").strip())
     if not match:
         return None
-    major, minor, patch, suffix = match.groups()
-    return int(major), int(minor), int(patch), 0 if suffix else 1
+    major, minor, patch, suffix, pep440 = match.groups()
+    return int(major), int(minor), int(patch), 0 if (suffix or pep440) else 1
 
 
 def is_newer(latest: Any, current: Any) -> bool:

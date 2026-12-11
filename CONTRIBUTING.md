@@ -28,7 +28,7 @@ These keep the app honest; pull requests are reviewed against them.
    [SwarmblyAI](https://github.com/Sebastardito/SwarmblyAI) and
    [SwarmblyLCE](https://github.com/Sebastardito/SwarmblyLCE), installed as
    pinned packages. If the app needs a protocol change, propose it upstream
-   (a SWIP), as in `docs/SWIP-DRAFT-model-family-hint.md`.
+   (a SWIP), as in `docs/history/SWIP-DRAFT-model-family-hint.md`.
 4. **Privacy first.** Nothing leaves the device without the user's permission
    and a privacy tier that allows it. Packets never carry the session id or
    the complete request. New network features ask before acting.
