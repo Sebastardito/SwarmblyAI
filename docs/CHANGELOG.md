@@ -213,6 +213,16 @@ version is not bumped yet.
   place the question is about ("species", "endangered" and "extinction" alone
   brought a mockingbird paper into a question about amphibians).
 
+**Code review of 10 December 2026.**
+
+- P2P: asking for a peer's destination class without a circle service raised
+  `NameError` (`E_CIRCLE_REQUIRED` was used but not imported) instead of the
+  intended circle error.
+- Events: coroutines scheduled on the UI loop are kept referenced until they
+  finish (asyncio holds tasks weakly, so an event could be dropped).
+- `swarmbly-app serve` opens the browser once the server answers, not before.
+- Unused imports and placeholder-free f-strings removed (static check).
+
 **Settings → Ollama.**
 
 - A new tab lists Ollama's server settings (context length, Flash Attention,

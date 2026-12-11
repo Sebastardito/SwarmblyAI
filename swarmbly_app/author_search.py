@@ -23,8 +23,8 @@ from dataclasses import dataclass
 from typing import Any, Iterable
 
 from . import egress
-from .tools import (AUTHOR_HOSTS, AUTHOR_SERVICES, ToolCall, ToolDenied,
-                    author_enabled, normalise_works, register_author_tools)
+from .tools import (AUTHOR_HOSTS, AUTHOR_SERVICES, ToolCall, author_enabled,
+                    normalise_works, register_author_tools)
 
 NAME_LIMIT = 200
 DEFAULT_RESULTS = 10

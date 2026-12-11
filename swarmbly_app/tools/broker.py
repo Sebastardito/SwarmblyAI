@@ -31,7 +31,7 @@ import httpx
 
 from .. import egress, test_hosts
 from .approvals import ApprovalError, ApprovalStore
-from .schema import (SchemaError, canonical_json, date_format_warnings,
+from .schema import (SchemaError, date_format_warnings,
                      sha256_canonical, validate_arguments, validate_schema)
 
 PROVIDER_KINDS = frozenset({"builtin", "mcp_local", "mcp_remote", "author", "sandbox"})

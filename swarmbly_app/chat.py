@@ -1200,7 +1200,6 @@ class ChatService:
                     if provider is None:
                         from .engine.evidence import WikipediaEvidence
                         from .engine.providers import build
-                        from .lang import detect_language
                         wiki = WikipediaEvidence(
                             lang=str(ev_cfg.get("local_lang", "en")),
                             timeout_s=float(ev_cfg.get("timeout_s", 4.0)))
@@ -1218,7 +1217,6 @@ class ChatService:
             if (routing_info.get("lane") == "PUBLIC" and routing_info.get("remote_allowed")
                     and not public_hits):
                 from .engine.evidence import local_batch
-                from .lang import detect_language
                 try:
                     block, batch_report = local_batch(user_text, cfg, _lang(user_text))
                 except Exception:
@@ -1395,7 +1393,6 @@ class ChatService:
                 # P2e fusion template: both kinds of source in the user's turn,
                 # labelled, with the answer's structure; a 3B model mixed them up
                 # when they came as system blocks (round 3).
-                from .lang import detect_language
                 from .local_context import fusion_prompt
                 public_labeled = [
                     {**hit, "text": label_foreign_entities(
@@ -2378,8 +2375,7 @@ class ChatService:
                      question: str = "", files: Any = None, model: str = "",
                      mode: str = "", correction_of: str = "") -> dict[str, Any]:
         """Ask the writer for one script. Nothing is run and no token is issued."""
-        from .recipes import (CodeRecipeError as RecipeError, CodeUnavailableError,
-                              build_code_prompt, parse_code_script)
+        from .recipes import (CodeRecipeError as RecipeError, build_code_prompt, parse_code_script)
         question = " ".join(str(question or "").split())
         prior_hint = (self._code_proposals.get(str(correction_of))
                       if correction_of else None)
@@ -2504,7 +2500,6 @@ class ChatService:
 
     def approve_code(self, proposal_id: str) -> dict[str, Any]:
         """The user's yes: one token, one broker call, one answer. Never auto-run."""
-        from .recipes import CodeUnavailableError
         status = self.code_status()
         if not status["available"]:
             raise CodeUnavailableError(status["reason"] or "the isolated environment is not available")
@@ -2715,12 +2710,12 @@ class ChatService:
                 lines.append("El script terminó sin imprimir un resultado." if es
                              else "The script finished without printing a result.")
         lines += ["", f"### {'Script aprobado' if es else 'Approved script'}", "```python",
-                  script, "```", "", f"### stdout"]
+                  script, "```", "", "### stdout"]
         lines.append("```text")
         lines.append(self._code_clip(stdout, 6000, lang) if stdout else
                      ("(vacío)" if es else "(empty)"))
         lines.append("```")
-        lines += ["", f"### stderr"]
+        lines += ["", "### stderr"]
         lines.append("```text")
         lines.append(self._code_clip(stderr, 4000, lang) if stderr else
                      ("(vacío)" if es else "(empty)"))

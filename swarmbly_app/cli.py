@@ -64,7 +64,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "init":
         state = AppState(args.data_dir)
-        print(f"Swarmbly App initialized.")
+        print("Swarmbly App initialized.")
         print(f"  data directory: {state.dirs.root}")
         print(f"  node id:        {state.identity.node_id}")
         print(f"  config:         {state.dirs.config_path()}")
@@ -116,8 +116,21 @@ def main(argv: list[str] | None = None) -> int:
     app = create_app(state)
 
     if args.command == "serve":
+        # open the browser once the server answers: opened before, it showed
+        # "cannot connect" while the App was still starting
         url = f"http://{host}:{port}/"
-        webbrowser.open(url)
+
+        def _open_when_ready() -> None:
+            import time
+            import urllib.request
+            for _ in range(120):
+                try:
+                    with urllib.request.urlopen(f"{url}api/health", timeout=1):  # noqa: S310
+                        break
+                except Exception:
+                    time.sleep(0.5)
+            webbrowser.open(url)
+        threading.Thread(target=_open_when_ready, daemon=True, name="swarmbly-open-ui").start()
 
     import uvicorn
     print(f"Swarmbly App {__import__('swarmbly_app').__version__} "
