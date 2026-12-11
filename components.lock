@@ -36,8 +36,8 @@
       "version": "0.8.2",
       "repository": "https://github.com/Sebastardito/SwarmblyApp",
       "ref": "main",
-      "commit": "39ff559c230826547822333d4749610c2753dda2",
-      "tree": "b32843e255cbc4a082d04be7133a5eccc6470cce",
+      "commit": "6066f92ce34023f611186d2e02064a4078e3b21e",
+      "tree": "974b5b533d63496920557bd8eef0c618487dbec4",
       "doi": "10.5281/zenodo.24617539"
     }
   }
