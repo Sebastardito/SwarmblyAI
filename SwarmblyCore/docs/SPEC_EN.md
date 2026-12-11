@@ -11,6 +11,8 @@ Companion documents: `WHITEPAPER_V2_EN.md` (rationale and evidence; Section 9 de
 
 The key words MUST, MUST NOT, REQUIRED, SHALL, SHOULD, SHOULD NOT, MAY and OPTIONAL are to be interpreted as described in RFC 2119.
 
+> **Note, December 2026.** This text is unchanged. Swarmbly App implements MINOR-safe extensions on top of it (circle manifests and invitations, the relay field, node roles, credit control messages, the `circle_probe` message); they are listed in SwarmblyApp `docs/LIMITATIONS.md`, item 16 and its appendix. The roadmap folds them into protocol 1.0-rc with conformance tests, for the public network.
+
 ---
 
 ## 1. Scope and non-goals

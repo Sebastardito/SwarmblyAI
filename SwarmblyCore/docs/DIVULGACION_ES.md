@@ -288,6 +288,22 @@ Si no funciona, se sabrá, porque el proyecto publicó de antemano cómo comprob
 
 Vale la pena intentarlo aun sabiendo que puede fracasar. Y vale la pena intentarlo a la vista de todos, donde cualquiera pueda revisarlo.
 
+## 14. Qué existe hoy (diciembre de 2026)
+
+Todo lo anterior se escribió mientras la idea se estaba midiendo. Desde entonces se convirtió en algo que se puede instalar.
+
+**Una descarga, tres partes.** Swarmbly AI junta el protocolo descrito aquí, una memoria privada que lee tus propios documentos sin que salgan de tu computadora y una aplicación de escritorio. Preguntas en una ventana de chat; la aplicación decide qué se puede compartir y qué se queda contigo, y muestra, bajo cada respuesta, qué salió de tu computadora y por qué.
+
+**Qué cambiaron las mediciones.** Como repartir solo compensó en el trabajo con una estructura clara, la aplicación comparte listas y trabajo de extracción, y responde la redacción libre en tu propia computadora. Como el acuerdo de varios modelos no significaba que acertaran (sección 7), el acuerdo se muestra como acuerdo y nada más. Como repartir no es cifrar, todo lo que trata de ti se queda en local.
+
+**Círculos de confianza.** En lugar de una red abierta de desconocidos, el primer paso son grupos pequeños que se conocen: una familia, un laboratorio, una clase. El dueño de un círculo firma la lista de miembros, y solo los miembros pueden recibir trabajo. En la versión que se prepara, la **3.6.0b1**, los miembros en redes distintas se alcanzan a través de un relé, un servicio pequeño que reenvía tráfico cifrado que no puede leer:
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/figures/relay_animated_dark.svg"><img alt="Diagrama animado: el dueño de un círculo, en casa, y un miembro en otra red intercambian un trabajo cifrado a través de un relé que no puede leerlo; una computadora que no es miembro se rechaza." src="../../docs/figures/relay_animated_light.svg" width="760"></picture></p>
+
+**Cómo se comprueba.** Cada versión se prueba una vez, a ciegas, con un conjunto nuevo de preguntas selladas para las que nadie la ajustó, y un juez independiente lee cada respuesta. La última prueba encontró que ningún dato podía ampliar un permiso y que los círculos se sostuvieron, y también que una palabra privada todavía se coló en una búsqueda pública en 9 de 288 observaciones. Esos resultados se publican tal como salieron.
+
+**Qué viene.** No más funciones. Primero, un conjunto fijo de conversaciones reales, para comparar cada versión con la anterior. Luego, el primer círculo entre dos casas en redes distintas. Luego, una beta abierta para voluntarios. El plan, con sus pruebas, está en `docs/ROADMAP.md` en la raíz del repositorio.
+
 ---
 
 ## Glosario mínimo

@@ -1,4 +1,6 @@
-# Swarmbly relay (beta)
+# Swarmbly relay (beta) · Relé de Swarmbly
+
+**Language / Idioma:** English · [Español (resumen)](#español-resumen) · Operators: [hosting guide](deploy/HOSTING.md) · Operadores: [guía de alojamiento](deploy/HOSTING.md#español)
 
 A small rendezvous and byte-splicing service for a Swarmbly trusted circle.
 One member (usually the circle owner) runs it on a host with a public address;
@@ -17,10 +19,15 @@ sees plaintext and it never stores payload.
 Status: **beta-ready** (T13.2): operator enrolment codes replace the manual
 first-manifest copy for a project-hosted relay, the deploy kit adds compose,
 systemd, `init.sh` and a loopback health/status endpoint, and
-`bench/run_offlan.py` runs the off-LAN test.  SwarmblyApp 0.8.x registers,
-pairs and pushes manifests through it.  See
+`bench/run_offlan.py` runs the off-LAN test.  SwarmblyApp 0.9.0b1 sets it up
+from the circle card (**Set relay…**, **Test and save…**), registers, pairs and
+pushes manifests through it.  A relay is deployed on a Raspberry Pi; the first
+circle between two real networks is still to be run (roadmap, phase 2).  See
 [`docs/internal/spikes/T10.5_relay_design.md`](../docs/internal/spikes/T10.5_relay_design.md)
 for the protocol, threat model, deployment checklist and open questions.
+
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="../docs/figures/relay_animated_dark.svg"><img alt="Animated diagram: the owner's signed manifest reaches the relay; an encrypted fragment goes from the owner through the relay to a member on another network and back; the relay splices bytes and stores nothing; a non-member is refused." src="../docs/figures/relay_animated_light.svg" width="820"></picture></p>
 
 ## Roles and what the relay stores
 
@@ -302,3 +309,19 @@ covered by `tests/test_offlan.py` in CI with canned answers.
 ## License
 
 AGPL-3.0-only, the same licence as the umbrella.  See `../LICENSE`.
+
+---
+
+## Español (resumen)
+
+Un servicio pequeño de encuentro y empalme de bytes para un círculo de confianza de Swarmbly. Lo ejecuta un miembro (normalmente el dueño del círculo) o el proyecto durante la beta, en un host con una dirección pública; los demás miembros mantienen una conexión TLS saliente hacia él. El relé:
+
+| Hace | No hace |
+|---|---|
+| Comprueba la clave Ed25519 de cada nodo con un desafío firmado nuevo | Leer el contenido: el TLS 1.3 de los nodos va de punta a punta a través del empalme |
+| Comprueba ambos lados de un par contra el manifiesto firmado del círculo | Crear un círculo desde un mensaje de red sin firmar |
+| Acepta cada versión nueva del manifiesto que envía el dueño (D-023), así una revocación vale al instante | Guardar contenido: solo el manifiesto firmado y contadores en memoria |
+| Da de alta un círculo con un código de un solo uso del operador (`python -m relay.admin issue-code`) | Registrar más que metadatos: prefijos de ids, versión, bytes, tiempos |
+
+**Estado:** listo para la beta (T13.2). SwarmblyApp 0.9.0b1 lo configura desde la tarjeta del círculo (**Configurar relay…**, **Probar y guardar…**). Hay un relé desplegado en una Raspberry Pi; el primer círculo entre dos redes reales es la fase 2 de la [hoja de ruta](../docs/ROADMAP.md#ahora-cuatro-fases-hasta-la-beta-pública). Para operarlo: [guía de alojamiento](deploy/HOSTING.md#español). Para probarlo con dos computadoras: [pruebas P2P, prueba C](../SwarmblyApp/docs/P2P_TESTING.md#5-prueba-c-dos-redes-a-través-del-relé-de-un-círculo). El protocolo, el modelo de amenazas y las preguntas abiertas están en [`docs/internal/spikes/T10.5_relay_design.md`](../docs/internal/spikes/T10.5_relay_design.md) (en inglés).
+

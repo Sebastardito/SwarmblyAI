@@ -1,8 +1,8 @@
 # swarmbly-agent
 
-Local, dependency-free agent runtime for Swarmbly AI 3.4.
+Local, dependency-free agent runtime for Swarmbly AI (added in 3.4; unchanged in 3.6.0b1). · Runtime de agentes local y sin dependencias para Swarmbly AI (añadido en 3.4; sin cambios en 3.6.0b1).
 
-[English](#english) · [Español](#español)
+> **[English](#english)** · **[Español](#español)** · Licence declared as the SPDX expression `AGPL-3.0-or-later` (PEP 639).
 
 ---
 

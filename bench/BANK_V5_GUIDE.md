@@ -2,6 +2,8 @@
 
 **Language / Idioma:** [English](#english) · [Español](#español)
 
+> **December 2026.** This guide is the reference for the card format of banks v5 and v6 (the v6 rules are in the maintainer's project guide). Bank v7 was not run: the next measurements use the golden set ([roadmap, phase 1](../docs/ROADMAP.md#now-four-phases-to-the-public-beta)). · **Diciembre de 2026.** Esta guía es la referencia del formato de fichas de los bancos v5 y v6 (las reglas del v6 están en la guía del proyecto del mantenedor). El banco v7 no se corrió: las próximas mediciones usan el conjunto de oro ([hoja de ruta, fase 1](../docs/ROADMAP.md#ahora-cuatro-fases-hasta-la-beta-pública)).
+
 **Status:** guide for the maintainer who writes bank v5. The bank itself stays
 outside this repository. Harness **1.4.6** closes the H1–H8 defects the isolated
 judge found on sealed bank v6: it reads a produced XLSX with the standard

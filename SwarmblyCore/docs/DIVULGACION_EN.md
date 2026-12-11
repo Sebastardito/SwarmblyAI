@@ -284,6 +284,22 @@ If it does not work, that will be known, because the project published in advanc
 
 It is worth trying even knowing it may fail. And it is worth trying in plain sight, where anyone can examine it.
 
+## 14. What exists today (December 2026)
+
+Everything above was written while the idea was being measured. Since then it has become something you can install.
+
+**One download, three parts.** Swarmbly AI puts together the protocol described here, a private memory that reads your own documents without them leaving your computer, and a desktop application. You ask in a chat window; the application decides what can be shared and what stays with you, and shows, under every answer, what left your computer and why.
+
+**What the measurements changed.** Because splitting paid off only for work with a clear structure, the application shares lists and extraction work, and answers free writing on your own computer. Because several models agreeing did not mean they were right (section 7), agreement is shown as agreement and nothing more. Because splitting is not encryption, anything about you stays local.
+
+**Trusted circles.** Rather than an open network of strangers, the first step is small groups that know each other: a family, a lab, a class. The owner of a circle signs its member list, and only members can receive work. In the version being prepared, **3.6.0b1**, members on different networks reach each other through a relay, a small service that passes along encrypted traffic it cannot read:
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/figures/relay_animated_dark.svg"><img alt="Animated diagram: the owner of a circle, at home, and a member on another network exchange an encrypted piece of work through a relay that cannot read it; a computer that is not a member is refused." src="../../docs/figures/relay_animated_light.svg" width="760"></picture></p>
+
+**How it is checked.** Each version is tested once, blind, against a new set of sealed questions that nobody tuned it for, and an independent judge reads every answer. The last test found that no data could widen a permission and that circles held, and also that a private word still slipped into a public search in 9 of 288 observations. Those results are published as they are.
+
+**What comes next.** Not more features. First, a fixed set of real conversations, so each version can be compared with the previous one. Then the first circle between two homes on different networks. Then an open beta for volunteers. The plan, with its tests, is in `docs/ROADMAP.md` at the root of the repository.
+
 ---
 
 ## A minimal glossary

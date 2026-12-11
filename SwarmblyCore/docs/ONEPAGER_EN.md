@@ -8,7 +8,7 @@ lang: en
 
 **Sebastián A. Espinoza-Ulloa, Ph.D.** · Independent researcher
 Whitepaper v2.0 (doi:10.5281/zenodo.23031305) · specification v0.2 · reference implementations, validation harness and measurements published
-AGPL-3.0-or-later (software) · CC BY 4.0 (text) · `github.com/Sebastardito/Swarmbly-AI`
+AGPL-3.0-or-later (software) · CC BY 4.0 (text) · `github.com/Sebastardito/SwarmblyAI`
 
 ---
 
@@ -80,6 +80,19 @@ Published and public as of September 2026: whitepaper version 2 in English and S
 **What it needs next is a team and the means to run it at scale.** The next questions — where the extraction threshold sits for each class of node, and whether a context budget exists that satisfies coherence, privacy, verifiability and worker capability at once — need more than one person's hardware. And the likeliest way this fails is not an engineering fault; it is that nobody connects. Volunteer computing has been declining for twenty years, and the best protocol in the world is worth nothing to an empty network.
 
 The knowledge is already public. The hardware is already built. What remains is the protocol, and it is now on the table where anyone can check it.
+
+## December 2026: from protocol to product
+
+Since this page was written the protocol became software people can install. **Swarmbly AI** is one download with three components: this protocol (SwarmblyCore), a private memory over the user's own documents (SwarmblyLCE), and a desktop App with a peer-to-peer node. The findings above decided what it does:
+
+| Measured here | What the App does |
+|---|---|
+| Extraction by small models with aggregation by code wins | Lists are shared with the swarm item by item; tables and calculations are made by code, not by the model |
+| Agreement between models does not predict correctness | Agreement is shown as agreement; public evidence is looked up per item instead |
+| Distributed long-form writing did not pay | Free prose is answered on the user's computer |
+| Fragmentation is not encryption | Personal and sensitive requests stay local; only trusted circles, signed by their owner, can receive work |
+
+The version in preparation, **3.6.0b1**, lets the computers of a trusted circle reach each other across the internet through a relay that cannot read what it forwards. Each release has been measured once, blind, by an isolated judge on a new sealed bank; on the last one (157 of 288 observations approved) no permission was widened by data and the circle held, while a private word still leaked in 9 observations. The next step is not a new feature: it is a fixed set of real conversations to compare versions, then the first circle between two real networks, then the public beta. The project page has the rest: `README.md` and `docs/ROADMAP.md` at the root of the repository.
 
 ---
 

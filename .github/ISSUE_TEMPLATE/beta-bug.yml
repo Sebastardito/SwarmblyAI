@@ -1,5 +1,5 @@
 name: Beta bug report
-description: Report a problem in the 3.5 private beta without personal data
+description: Report a problem in the private beta (3.6.0b1) without personal data
 title: "[beta] "
 labels: ["beta"]
 assignees: []
@@ -11,9 +11,10 @@ body:
         addresses, home-folder paths, documents, chats, prompts, answers, API
         keys, node keys, invitations or member ids.
 
-        The doctor export helps: run `swarmbly doctor`, copy the report, and
-        remove your username and home-folder path before pasting it.
-        `install.log` helps too. The maintainer will add the `severe` label if
+        The App's doctor export helps (Settings → System → Doctor export): it
+        shows exactly what it contains and has no personal data. For an install
+        problem, `swarmbly doctor` and `install.log` help too; remove your
+        username and home-folder path from them before pasting. The maintainer will add the `severe` label if
         the bug meets the beta definition.
 
   - type: input
@@ -28,7 +29,7 @@ body:
     id: version
     attributes:
       label: Swarmbly release
-      placeholder: "e.g. v3.5.0"
+      placeholder: "e.g. v3.6.0b1"
     validations:
       required: true
 

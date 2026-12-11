@@ -13,6 +13,14 @@ no prior discussion is usually a proposal for something already ruled out.
 One SWIP per pull request, with no implementation in the same diff, so the
 design can be argued without the code in the way.
 
+### Proposals so far · Propuestas hasta ahora
+
+| SWIP | Where | State · Estado |
+|---|---|---|
+| [SWIP-0001: first-mention position instrument](SWIP-0001-instrumento-posicion-primera-mencion.md) | SwarmblyCore | Draft (2026-09-28) · Borrador |
+| SWIP-XXXX: local cognitive extension | [SwarmblyLCE `swips/`](https://github.com/Sebastardito/SwarmblyLCE/tree/main/swips) | revision 3, validation status in the file · revisión 3, estado de validación en el archivo |
+| Draft: model-family hint (`constraints.model_family`) | [SwarmblyApp `docs/history/`](../../SwarmblyApp/docs/history/SWIP-DRAFT-model-family-hint.md) | used by the App as a MINOR-safe extension; not yet opened as an issue · usado por la App como extensión compatible MINOR; aún sin issue |
+
 ---
 
 *Una SWIP es la forma de discutir un cambio al protocolo, al algoritmo de

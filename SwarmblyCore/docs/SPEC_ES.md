@@ -11,6 +11,8 @@ Documentos complementarios: `WHITEPAPER_V2_ES.md` (fundamento y evidencia; la se
 
 Las palabras clave MUST, MUST NOT, REQUIRED, SHALL, SHOULD, SHOULD NOT, MAY y OPTIONAL deben interpretarse tal como se describe en RFC 2119. Se conservan deliberadamente en inglés y en mayúsculas, conforme a la práctica habitual en las especificaciones técnicas redactadas en español, para que su fuerza normativa sea inequívoca y coincida exactamente con la del texto de RFC 2119.
 
+> **Nota, diciembre de 2026.** Este texto no cambia. Swarmbly App implementa extensiones compatibles MINOR sobre él (manifiestos e invitaciones de círculos, el campo del relé, roles de nodo, mensajes de control de créditos, el mensaje `circle_probe`); están en `docs/LIMITATIONS.md` de SwarmblyApp, punto 16 y su apéndice. La hoja de ruta las incorpora al protocolo 1.0-rc con pruebas de conformidad, para la red pública.
+
 ---
 
 ## 1. Alcance y no objetivos

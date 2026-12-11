@@ -8,7 +8,7 @@ lang: es
 
 **Sebastián A. Espinoza-Ulloa, Ph.D.** · Investigador independiente
 Whitepaper v2.0 (doi:10.5281/zenodo.23031305) · especificación v0.2 · implementaciones de referencia, arnés de validación y mediciones publicadas
-AGPL-3.0-or-later (software) · CC BY 4.0 (texto) · `github.com/Sebastardito/Swarmbly-AI`
+AGPL-3.0-or-later (software) · CC BY 4.0 (texto) · `github.com/Sebastardito/SwarmblyAI`
 
 ---
 
@@ -81,6 +81,19 @@ Publicado y público a septiembre de 2026: la versión 2 del whitepaper, en espa
 **Lo que necesita a continuación es un equipo y los medios para correrlo a escala.** Las siguientes preguntas —dónde está el umbral de extracción para cada clase de nodo, y si existe un presupuesto de contexto que satisfaga a la vez coherencia, privacidad, verificabilidad y capacidad del trabajador— necesitan más que el hardware de una sola persona. Y la forma más probable de que esto fracase no es un fallo de ingeniería; es que nadie se conecte. El cómputo voluntario lleva veinte años en declive, y el mejor protocolo del mundo no vale nada en una red vacía.
 
 El conocimiento ya es público. El hardware ya está construido. Lo que faltaba es el protocolo, y ya está sobre la mesa, donde cualquiera puede revisarlo.
+
+## Diciembre de 2026: del protocolo al producto
+
+Desde que se escribió esta página, el protocolo se convirtió en software que se puede instalar. **Swarmbly AI** es una sola descarga con tres componentes: este protocolo (SwarmblyCore), una memoria privada sobre los documentos propios del usuario (SwarmblyLCE) y una App de escritorio con un nodo entre pares. Los hallazgos de arriba decidieron qué hace:
+
+| Medido aquí | Qué hace la App |
+|---|---|
+| Gana la extracción con modelos pequeños y la agregación con código | Las listas se comparten con el enjambre ítem por ítem; las tablas y los cálculos los hace el código, no el modelo |
+| El acuerdo entre modelos no predice la exactitud | El acuerdo se muestra como acuerdo; en su lugar se busca evidencia pública por ítem |
+| La redacción larga distribuida no compensó | La prosa libre se responde en la computadora del usuario |
+| Fragmentar no es cifrar | Las peticiones personales y sensibles se quedan en local; solo los círculos de confianza, firmados por su dueño, pueden recibir trabajo |
+
+La versión en preparación, **3.6.0b1**, permite que las computadoras de un círculo de confianza se alcancen por internet a través de un relé que no puede leer lo que reenvía. Cada versión se ha medido una vez, a ciegas, por un juez aislado con un banco sellado nuevo; en el último (157 de 288 observaciones aprobadas) ningún dato amplió un permiso y el círculo se sostuvo, mientras una palabra privada todavía se filtró en 9 observaciones. El siguiente paso no es una función nueva: es un conjunto fijo de conversaciones reales para comparar versiones, luego el primer círculo entre dos redes reales y luego la beta pública. El resto está en la página del proyecto: `README.md` y `docs/ROADMAP.md` en la raíz del repositorio.
 
 ---
 

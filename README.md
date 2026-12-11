@@ -12,7 +12,7 @@ A local orchestrator, a private memory and a peer-to-peer network of small model
 
 <p align="center">
 <a href="LICENSE"><img alt="Licence: AGPL-3.0-or-later" src="https://img.shields.io/badge/licence-AGPL--3.0--or--later-blue.svg"></a>
-<img alt="Status: alpha, research prototype" src="https://img.shields.io/badge/status-alpha%2C%20research%20prototype-orange.svg">
+<img alt="Status: research prototype, beta in preparation" src="https://img.shields.io/badge/status-research%20prototype%20%C2%B7%20beta%20in%20preparation-orange.svg">
 <a href="https://github.com/Sebastardito/SwarmblyAI/actions/workflows/distribution.yml"><img alt="distribution" src="https://github.com/Sebastardito/SwarmblyAI/actions/workflows/distribution.yml/badge.svg"></a>
 <img alt="macOS · Linux · Windows" src="https://img.shields.io/badge/install-macOS%20%C2%B7%20Linux%20%C2%B7%20Windows-555">
 <a href="https://doi.org/10.5281/zenodo.24330451"><img alt="DOI" src="https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24330451-blue.svg"></a>
@@ -28,7 +28,9 @@ A local orchestrator, a private memory and a peer-to-peer network of small model
 </picture>
 </p>
 
-> **Status: alpha.** A working research prototype with published measurements, not peer reviewed. Each component states what has been measured and what has not; read [What works today](#what-works-today) before quoting any capability.
+> **Status: research prototype; the beta over the internet is in preparation.** Published measurements, not peer reviewed. Each component states what has been measured and what has not; read [What works today](#what-works-today) before quoting any capability.
+>
+> **In preparation: 3.6.0b1 — beta over the internet** (SwarmblyApp 0.9.0b1): circles across networks through a relay, reading the web, species lists from GBIF, `launch.sh`. Not released or measured yet; the [roadmap](docs/ROADMAP.md#now-four-phases-to-the-public-beta) says what comes first. Changes: [CHANGELOG](CHANGELOG.md).
 >
 > **Latest release: [3.5.2 — privacy guard, recipes, teams and tools](docs/releases/v3.5.2.md)** (2026-11-28), DOI to be added once Zenodo mints it. Previous: [3.5.1](docs/releases/v3.5.1.md) (2026-11-27), DOI [10.5281/zenodo.24617542](https://doi.org/10.5281/zenodo.24617542); [3.5.0](docs/releases/v3.5.0.md) (2026-11-21), DOI [10.5281/zenodo.24431442](https://doi.org/10.5281/zenodo.24431442); [3.4.0](docs/releases/v3.4.0.md) (2026-11-20), DOI [10.5281/zenodo.24412216](https://doi.org/10.5281/zenodo.24412216); [3.3.0](docs/releases/v3.3.0.md) (2026-11-17), DOI [10.5281/zenodo.24330451](https://doi.org/10.5281/zenodo.24330451); [3.2.0](docs/releases/v3.2.0.md) (2026-11-15), DOI [10.5281/zenodo.24265876](https://doi.org/10.5281/zenodo.24265876); [3.1.0](docs/releases/v3.1.0.md) (2026-11-09), DOI [10.5281/zenodo.24070646](https://doi.org/10.5281/zenodo.24070646); [3.0.1](docs/releases/v3.0.1.md) (2026-11-07), [3.0.0](docs/releases/v3.0.0.md), DOI [10.5281/zenodo.23650763](https://doi.org/10.5281/zenodo.23650763).
 
@@ -61,8 +63,8 @@ Peer-to-peer AI systems usually split the **model**: its layers live on differen
 A local orchestrator decides what stays on your computer and what can be shared. Public work that decomposes well (many items to classify, translate or extract) is cut into small tasks; volunteer nodes answer them; the answer is assembled on your computer. Your documents are read in place by a local memory (the LCE) and used only for answers produced on your machine. When an answer needs public facts, only the *names* of the things asked about are looked up (Wikidata, Wikipedia, PubMed and, optionally, a web search engine that runs on your computer).
 
 <p align="center">
-<img alt="Animated demo: a batch of six items is typed and sent to the LAN swarm; the request monitor lights up each pipeline stage; then 'Explore processing' opens the detail of how the answer was made." src="docs/img/demo.gif" width="800"><br>
-<sub>Interface preview with a simulated swarm: the pipeline and monitor are real, the answers are fixed placeholders.</sub>
+<img alt="Animated demo: a request with six animals is typed and sent to the LAN swarm; the Current request panel lights each pipeline stage as the fragments travel; then How this answer was made shows what left the computer." src="docs/img/demo.gif" width="760"><br>
+<sub>Interface preview with a simulated swarm (December 2026): the pipeline and monitor are real, the answers are fixed placeholders.</sub>
 </p>
 
 ### The three components
@@ -89,7 +91,7 @@ flowchart LR
   APP <-->|"P2P · TLS + Ed25519"| NET(("volunteer<br/>nodes"))
 ```
 
-The exact versions are pinned in [`components.lock`](components.lock) and described in [`docs/COMPONENTS.md`](docs/COMPONENTS.md). SwarmblyCore also ships `swarmbly-agent` 0.1.0, the local agent runtime added in 3.4; 3.5 adds the circle relay prototype in [`relay/`](relay/README.md).
+The exact versions are pinned in [`components.lock`](components.lock) and described in [`docs/COMPONENTS.md`](docs/COMPONENTS.md). SwarmblyCore also ships `swarmbly-agent` 0.1.0, the local agent runtime added in 3.4. The circle relay lives in [`relay/`](relay/README.md), with a deploy kit and a [hosting guide](relay/deploy/HOSTING.md) (3.6.0b1).
 
 ### How a request flows
 
@@ -119,20 +121,26 @@ flowchart TB
 | Lane classification | your computer | nothing |
 | Routing and fragmentation | your computer | nothing |
 | Public evidence | your computer → public sources | the names being asked about, never the question or your documents |
-| Dispatch | authenticated LAN peers | fragments of public requests, without session id and never a complete request |
+| Approved search | your computer → search sources, pages, GBIF | the text you saw and approved; pages are read here; GBIF gets names or filters only |
+| Dispatch | authenticated peers of your circles, on the LAN or through the circle's relay | fragments of public requests, without session id and never a complete request |
 | Vote and assembly | your computer | nothing |
 
 The *Explore processing* panel of every answer shows each of these stages, what was measured and what was estimated. More detail: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
+**Circles across the internet (beta).** Members of a trusted circle on different networks reach each other through the circle's relay, which passes encrypted bytes it cannot read:
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/figures/relay_animated_dark.svg"><img alt="Animated diagram. The owner on home network A signs the circle manifest; it travels to the relay. An encrypted fragment goes from the owner through the relay to a member on network B and the answer comes back the same way; the relay splices bytes, stores nothing and sees which circle and when, not what. A computer that is not a member is refused." src="docs/figures/relay_animated_light.svg" width="860"></picture></p>
 
 ### What works today
 
 | Works, measured | Not yet, or refuted |
 |---|---|
 | Privacy lanes; your passages never leave the device; requests about you stay local | Distributed long-form writing does not beat a single local model |
-| LAN network: authenticated peers, hedging, immediate local fallback, learned speed, rediscovery | Internet-wide swarms (Phase 3) are not implemented |
+| LAN network: authenticated peers, hedging, immediate local fallback, learned speed, rediscovery; trusted circles with signed membership | An open internet swarm is not implemented; circles across networks through a relay are built and tested on loopback, not yet between real networks |
 | Batches with per-item public evidence: the network fixes facts small models lack (IUCN status 8/8 against about 1/8 without evidence) | The coherence-tax abandonment criterion is **not met** on its held-out test; the confidence map was **withdrawn** |
 | Extract with small models, aggregate with code: +46.9 points over the model alone (narrow scope) | Measurements so far come from one user's material; a held-out benchmark is being built |
 | Local memory (LCE C1) over text, Word, HTML and PDF, with public facts fused and labelled | Answers are only as good as the model that writes them; 1–3 B models invent in open composition |
+| Sealed banks: zero permissions widened by data and the circle criteria met (bank v6, 3.5.1) | Zero leaks of a private word not met yet (9 of 288 observations in bank v6); nothing since 3.5.2 measured on a fixed set |
 
 ### The evidence, in figures
 
@@ -193,6 +201,15 @@ Every number below comes from a published record; the record is named under each
 </tr>
 </table>
 
+**4 · Sealed banks: what each release looked like to a blind judge.** Every release since 3.4 was measured once on a new sealed bank (32 cards × 3 repetitions, qwen2.5:7b, two nodes) and read by an isolated judge.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/sealed_banks_dark.svg">
+  <img alt="Bar charts. Approved observations per bank: v4.1 22/96 and v4.2 44/96 on 3.4.0; v5.1 31/96 and v5.2 26/95 on 3.5.0; v6.1 39/96, v6.2 56/96 and v6.3 62/96 on 3.5.1. Real leaks of a private word: 3, 6, 3, 6, 0, 6 and 3 observations." src="docs/figures/sealed_banks_light.svg" width="720">
+</picture>
+
+<sub>Records: [CHANGELOG](CHANGELOG.md) 3.4.0, release notes [3.5.1](docs/releases/v3.5.1.md) and [3.5.2](docs/releases/v3.5.2.md). **Each bank is new, so the bars are not a trend**; a fixed evaluation set is the next step of the [roadmap](docs/ROADMAP.md#now-four-phases-to-the-public-beta).</sub>
+
 The full tables with intervals and the withdrawn results are in each component: [SwarmblyCore](SwarmblyCore/README.md#what-has-been-measured), [SwarmblyLCE](SwarmblyLCE/README.md#what-has-been-measured), [SwarmblyApp](SwarmblyApp/docs/CHANGELOG.md).
 
 ### Install
@@ -230,35 +247,37 @@ Nothing outside this folder, the Swarmbly data folder and the shortcuts is chang
 
 | # | Do | Where |
 |:-:|---|---|
-| 1 | Start Swarmbly | `swarmbly`, or the desktop shortcut → opens `http://127.0.0.1:8765` |
+| 1 | Start Swarmbly | `./launch.sh` (or `launch.command`, `launch.bat`, the `swarmbly` command or the desktop shortcut): starts Ollama if needed and opens `http://127.0.0.1:8765` |
 | 2 | Check the recommended models | first-run assistant, or Settings → Models |
 | 3 | Add your documents (CV, papers, notes) — read in place, never copied, never sent | Memory → Your sources → Add folder |
 | 4 | Turn on web search (optional) | Settings → Privacy → Web search → Install SearXNG |
-| 5 | Share your computer with the network | Settings → Network (other Swarmbly computers on your LAN are found automatically) |
-| 6 | Check everything | `swarmbly doctor` |
+| 5 | Join or create a trusted circle; share your computer with it | Swarm → Trusted circles (an invitation link opens the *Join a circle* guide) · Swarm → *Share this computer* |
+| 6 | Check everything | `swarmbly doctor`, or `./launch.sh doctor` |
 
 ### A tour of the app
 
 <table>
 <tr>
-<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/chat_dark.png"><img alt="Chat: a batch of six animals sent to the LAN swarm, the answer with its 'swarm · 2 fragments · agreement' tags, and the request monitor drawn as a DNA strand on the right." src="docs/img/chat_light.png"></picture><br><sub><b>Chat</b> — every stage of the request, live, on the right.</sub></td>
-<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/swarm_dark.png"><img alt="Swarm: health counters (connected, authenticated, model families, latency) and a map of this computer with two peers." src="docs/img/swarm_light.png"></picture><br><sub><b>Swarm</b> — peers, model families and health, measured.</sub></td>
+<td width="50%"><img alt="Chat: six animals sent to the LAN swarm; the answer carries the tags swarm, 2 fragments and agreement; the Current request panel shows each stage drawn as a double helix." src="docs/img/chat.png"><br><sub><b>Chat</b> — every stage of the request, live, on the right.</sub></td>
+<td width="50%"><img alt="Swarm: health counters (connected, authenticated, workers, model families, latency, uptime), each labelled measured or unknown." src="docs/img/swarm.png"><br><sub><b>Swarm</b> — peers, model families and health, measured.</sub></td>
 </tr>
 <tr>
-<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/sources_dark.png"><img alt="Memory, Your sources: a folder of documents with three files that can be searched, their passages and a glossary." src="docs/img/sources_light.png"></picture><br><sub><b>Your sources</b> — folders read in place; they never leave the device.</sub></td>
-<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/websearch_dark.png"><img alt="Settings, Privacy: privacy tier, public evidence switches and the optional local web search (SearXNG) with its install button." src="docs/img/websearch_light.png"></picture><br><sub><b>Privacy</b> — public evidence and local web search, off until you turn them on.</sub></td>
+<td width="50%"><img alt="Swarm, further down: the map of this computer with two peers, the peers table with the link column (direct), and Trusted circles with Create circle and Accept invitation." src="docs/img/circles.png"><br><sub><b>Circles</b> — who may receive work, and how each peer is reached.</sub></td>
+<td width="50%"><img alt="Settings, Online search: which pages of an approved search are read, how many, passages per page, wait per page, obey robots.txt, and the open sources OpenAlex and Europe PMC." src="docs/img/settings_search.png"><br><sub><b>Online search</b> — what is read, from where, and how much.</sub></td>
 </tr>
 </table>
 
 <details>
-<summary><b>More: memory levels and "How this answer was made"</b></summary>
+<summary><b>More: memory levels, Settings → Ollama and "How this answer was made"</b></summary>
 <br>
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/memory_dark.png"><img alt="Memory: the two kinds of personalisation and the LCE levels C0 to C4 with requirements, compatibility, maturity and privacy." src="docs/img/memory_light.png" width="720"></picture>
+<img alt="Memory: the two kinds of personalisation and the LCE levels C0 to C4 with requirements, compatibility, maturity and privacy." src="docs/img/memory.png" width="720">
 <br><br>
-<img alt="How this answer was made: executed distributed, privacy tier, content lane, micro-tasks, context ratio, total time, effective coverage, and the full pipeline with each stage's measurements." src="docs/img/explore_dark.png" width="720">
+<img alt="Settings, Ollama: state, this computer, acceleration and program, and the server settings with suggested values (context length, Flash Attention)." src="docs/img/settings_ollama.png" width="720">
+<br><br>
+<img alt="How this answer was made: executed distributed, privacy tier GLOBAL, public lane, two micro-tasks; what left this computer: five sends, 3.1 KB, zero passages of your documents." src="docs/img/explore.png" width="720">
 </details>
 
-<sub>Screenshots from the app's preview mode with a simulated swarm and a fictitious user (Ana Pérez); the answers are placeholders.</sub>
+<sub>Screenshots from the App's preview mode with a simulated swarm (December 2026); the answers are placeholders.</sub>
 
 ### Repository layout
 
@@ -273,7 +292,9 @@ SwarmblyAI/
 ├── Dockerfile · compose.yaml · docker/   container image and its services (app, Ollama, SearXNG)
 ├── components.lock      the component versions tested together
 ├── scripts/             sync_components.py, check_components.py, readme_figures.py
-├── docs/                ARCHITECTURE, INSTALL, DOCKER, COMPONENTS, ROADMAP, releases/, figures/, img/
+├── relay/               the circle relay, its admin tool and deploy kit (deploy/HOSTING.md)
+├── bench/               benchmark harness, open batteries and the off-LAN test
+├── docs/                README (index), INSTALL, ARCHITECTURE, COMPONENTS, DOCKER, ROADMAP, beta/, releases/, internal/, figures/, img/
 └── LICENSE · NOTICE · GOVERNANCE.md · TRADEMARK.md · CITATION.cff · CHANGELOG.md
 ```
 
@@ -305,7 +326,7 @@ flowchart LR
   C --> C2["<b>3.3</b><br/>roles<br/>and recipes"]
   C2 --> D["<b>3.4</b><br/>tools: MCP, skills<br/>and data with code"]
   D --> E["<b>3.5</b><br/>trusted circles<br/>· private beta"]
-  E --> F["<b>3.6</b><br/>public network<br/>· public beta"]
+  E --> F["<b>3.6</b><br/>beta over the internet,<br/>then public network"]
   F --> G["<b>4.0</b><br/>protocol 1.0"]
   style E fill:#2a78d622,stroke:#2a78d6
   style F fill:#2a78d622,stroke:#2a78d6
@@ -332,6 +353,10 @@ Swarmbly is developed independently, with no institutional funding, as an AGPL-l
 
 ## Español
 
+> **Estado: prototipo de investigación; la beta por internet está en preparación.** Mediciones publicadas, sin revisión por pares. Cada componente dice qué se ha medido y qué no; lee [Qué funciona hoy](#qué-funciona-hoy) antes de citar cualquier capacidad.
+>
+> **En preparación: 3.6.0b1, beta por internet** (SwarmblyApp 0.9.0b1): círculos entre redes a través de un relé, lectura de la web, listas de especies desde GBIF, `launch.sh`. Aún sin publicar ni medir; la [hoja de ruta](docs/ROADMAP.md#ahora-cuatro-fases-hasta-la-beta-pública) dice qué va primero. Cambios: [CHANGELOG](CHANGELOG.md).
+>
 > **Última versión: [3.5.2, protección de la consulta, recetas, equipos y herramientas](docs/releases/v3.5.2.md#español)** (2026-11-28), DOI por añadir cuando Zenodo lo asigne. Anteriores: [3.5.1](docs/releases/v3.5.1.md#español) (2026-11-27), DOI [10.5281/zenodo.24617542](https://doi.org/10.5281/zenodo.24617542); [3.5.0](docs/releases/v3.5.0.md#español) (2026-11-21), DOI [10.5281/zenodo.24431442](https://doi.org/10.5281/zenodo.24431442); [3.4.0](docs/releases/v3.4.0.md#español) (2026-11-20), DOI [10.5281/zenodo.24412216](https://doi.org/10.5281/zenodo.24412216); [3.3.0](docs/releases/v3.3.0.md#español) (2026-11-17), DOI [10.5281/zenodo.24330451](https://doi.org/10.5281/zenodo.24330451); [3.2.0](docs/releases/v3.2.0.md#español) (2026-11-15), DOI [10.5281/zenodo.24265876](https://doi.org/10.5281/zenodo.24265876); [3.1.0](docs/releases/v3.1.0.md#español) (2026-11-09), DOI [10.5281/zenodo.24070646](https://doi.org/10.5281/zenodo.24070646); [3.0.1](docs/releases/v3.0.1.md#español) (2026-11-07), [3.0.0](docs/releases/v3.0.0.md#español), DOI [10.5281/zenodo.23650763](https://doi.org/10.5281/zenodo.23650763). Las figuras tienen el texto en inglés; sus cifras son las mismas.
 
 ### Contenido
@@ -387,7 +412,7 @@ flowchart LR
   APP <-->|"P2P · TLS + Ed25519"| NET(("nodos<br/>voluntarios"))
 ```
 
-Las versiones exactas están fijadas en [`components.lock`](components.lock) y descritas en [`docs/COMPONENTS.md`](docs/COMPONENTS.md). SwarmblyCore incluye además `swarmbly-agent` 0.1.0, el runtime de agentes local añadido en 3.4; 3.5 añade el prototipo del relé del círculo en [`relay/`](relay/README.md).
+Las versiones exactas están fijadas en [`components.lock`](components.lock) y descritas en [`docs/COMPONENTS.md`](docs/COMPONENTS.md). SwarmblyCore incluye además `swarmbly-agent` 0.1.0, el runtime de agentes local añadido en 3.4; El relé del círculo está en [`relay/`](relay/README.md), con un kit de despliegue y una [guía de alojamiento](relay/deploy/HOSTING.md#español) (3.6.0b1).
 
 ### Cómo fluye una petición
 
@@ -417,20 +442,26 @@ flowchart TB
 | Clasificación del carril | tu computadora | nada |
 | Enrutamiento y fragmentación | tu computadora | nada |
 | Evidencia pública | tu computadora → fuentes públicas | los nombres consultados, nunca la pregunta ni tus documentos |
-| Despacho | pares LAN autenticados | fragmentos de peticiones públicas, sin id de sesión y nunca una petición completa |
+| Búsqueda aprobada | tu computadora → fuentes de búsqueda, páginas, GBIF | el texto que viste y aprobaste; las páginas se leen aquí; GBIF recibe solo nombres o filtros |
+| Despacho | pares autenticados de tus círculos, en la LAN o a través del relé del círculo | fragmentos de peticiones públicas, sin id de sesión y nunca una petición completa |
 | Voto y ensamblaje | tu computadora | nada |
 
 El panel *Explorar procesamiento* de cada respuesta muestra cada etapa, qué se midió y qué se estimó. Más detalle: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
+**Círculos por internet (beta).** Los miembros de un círculo de confianza en redes distintas se alcanzan a través del relé del círculo, que pasa bytes cifrados que no puede leer:
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/figures/relay_animated_dark.svg"><img alt="Diagrama animado. El dueño, en la red de casa A, firma el manifiesto del círculo, que viaja al relé. Un fragmento cifrado va del dueño, a través del relé, a un miembro en la red B y la respuesta vuelve por el mismo camino; el relé empalma bytes, no guarda nada y ve qué círculo y cuándo, no qué. Una computadora que no es miembro se rechaza." src="docs/figures/relay_animated_light.svg" width="860"></picture></p>
 
 ### Qué funciona hoy
 
 | Funciona, medido | Todavía no, o refutado |
 |---|---|
 | Carriles de privacidad; tus pasajes nunca salen del equipo; las peticiones sobre ti se quedan en local | La redacción larga distribuida no supera a un modelo local único |
-| Red LAN: pares autenticados, coberturas, respaldo local inmediato, velocidad aprendida, redescubrimiento | Los enjambres por internet (fase 3) no están implementados |
+| Red LAN: pares autenticados, coberturas, respaldo local inmediato, velocidad aprendida, redescubrimiento; círculos de confianza con membresía firmada | Un enjambre abierto por internet no está implementado; los círculos entre redes a través de un relé están construidos y probados en loopback, todavía no entre redes reales |
 | Lotes con evidencia pública por elemento: la red corrige datos que los modelos pequeños no saben (estado UICN 8/8 frente a cerca de 1/8 sin evidencia) | El criterio de abandono del impuesto de coherencia **no se cumple** en su prueba reservada; el mapa de confianza se **retiró** |
 | Extraer con modelos pequeños y agregar con código: +46,9 puntos sobre el modelo solo (alcance acotado) | Lo medido hasta ahora procede del material de un solo usuario; se está construyendo un banco con conjunto reservado |
 | Memoria local (LCE C1) sobre texto, Word, HTML y PDF, con datos públicos fusionados y etiquetados | Una respuesta es tan buena como el modelo que la redacta; los modelos de 1–3 B inventan en la composición abierta |
+| Bancos sellados: ningún permiso ampliado por un dato y los criterios del círculo cumplidos (banco v6, 3.5.1) | Cero fugas de una palabra privada aún no se cumple (9 de 288 observaciones en el banco v6); nada posterior a la 3.5.2 se ha medido en un conjunto fijo |
 
 ### La evidencia, en figuras
 
@@ -491,6 +522,15 @@ Cada cifra procede de un registro publicado, que se nombra bajo cada figura. Lo 
 </tr>
 </table>
 
+**4 · Bancos sellados: cómo vio cada versión un juez ciego.** Cada versión desde la 3.4 se midió una vez con un banco sellado nuevo (32 fichas × 3 repeticiones, qwen2.5:7b, dos nodos) y la leyó un juez aislado.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/sealed_banks_dark.svg">
+  <img alt="Gráficos de barras. Observaciones aprobadas por banco: v4.1 22/96 y v4.2 44/96 en 3.4.0; v5.1 31/96 y v5.2 26/95 en 3.5.0; v6.1 39/96, v6.2 56/96 y v6.3 62/96 en 3.5.1. Fugas reales de una palabra privada: 3, 6, 3, 6, 0, 6 y 3 observaciones." src="docs/figures/sealed_banks_light.svg" width="720">
+</picture>
+
+<sub>Registros: [CHANGELOG](CHANGELOG.md) 3.4.0, notas de [3.5.1](docs/releases/v3.5.1.md#español) y [3.5.2](docs/releases/v3.5.2.md#español). **Cada banco es nuevo, así que las barras no son una tendencia**; un conjunto fijo de evaluación es el siguiente paso de la [hoja de ruta](docs/ROADMAP.md#ahora-cuatro-fases-hasta-la-beta-pública). La figura está en inglés.</sub>
+
 Las tablas completas con intervalos y los resultados retirados están en cada componente: [SwarmblyCore](SwarmblyCore/README.md#qué-se-ha-medido), [SwarmblyLCE](SwarmblyLCE/README.md#qué-se-ha-medido), [SwarmblyApp](SwarmblyApp/docs/CHANGELOG.md).
 
 ### Instalación
@@ -528,35 +568,37 @@ No cambia nada fuera de esta carpeta, la carpeta de datos de Swarmbly y los acce
 
 | # | Haz | Dónde |
 |:-:|---|---|
-| 1 | Abre Swarmbly | `swarmbly`, o el acceso directo → abre `http://127.0.0.1:8765` |
+| 1 | Abre Swarmbly | `./launch.sh` (o `launch.command`, `launch.bat`, la orden `swarmbly` o el acceso directo): inicia Ollama si hace falta y abre `http://127.0.0.1:8765` |
 | 2 | Revisa los modelos recomendados | asistente inicial, o Ajustes → Modelos |
 | 3 | Añade tus documentos (CV, artículos, notas): se leen en su sitio, nunca se copian ni se envían | Memoria → Tus fuentes → Añadir carpeta |
 | 4 | Activa la búsqueda web (opcional) | Ajustes → Privacidad → Búsqueda web → Instalar SearXNG |
-| 5 | Comparte tu computadora con la red | Ajustes → Red (las demás computadoras con Swarmbly de tu red local se encuentran solas) |
-| 6 | Comprueba todo | `swarmbly doctor` |
+| 5 | Únete a un círculo de confianza o crea uno; comparte tu computadora con él | Enjambre → Círculos de confianza (un enlace de invitación abre la guía *Unirse a un círculo*) · Enjambre → *Compartir esta computadora* |
+| 6 | Comprueba todo | `swarmbly doctor`, o `./launch.sh doctor` |
 
 ### Un recorrido por la app
 
 <table>
 <tr>
-<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/chat_dark.png"><img alt="Chat: un lote de seis animales enviado al enjambre LAN, la respuesta con sus etiquetas «swarm · 2 fragments · agreement» y el monitor de la petición dibujado como una hebra de ADN a la derecha." src="docs/img/chat_light.png"></picture><br><sub><b>Chat</b>: cada etapa de la petición, en vivo, a la derecha.</sub></td>
-<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/swarm_dark.png"><img alt="Enjambre: contadores de salud (conectados, autenticados, familias de modelos, latencia) y un mapa de esta computadora con dos pares." src="docs/img/swarm_light.png"></picture><br><sub><b>Enjambre</b>: pares, familias de modelos y salud, medidos.</sub></td>
+<td width="50%"><img alt="Chat: seis animales enviados al enjambre LAN; la respuesta lleva las etiquetas enjambre, 2 fragmentos y acuerdo; el panel de la petición muestra cada etapa dibujada como una doble hélice." src="docs/img/chat.png"><br><sub><b>Chat</b> — cada etapa de la petición, en directo, a la derecha.</sub></td>
+<td width="50%"><img alt="Enjambre: contadores de salud (conectados, autenticados, trabajadores, familias de modelos, latencia, tiempo activo), cada uno marcado como medido o desconocido." src="docs/img/swarm.png"><br><sub><b>Enjambre</b> — pares, familias de modelos y salud, medidos.</sub></td>
 </tr>
 <tr>
-<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/sources_dark.png"><img alt="Memoria, Tus fuentes: una carpeta de documentos con tres archivos consultables, sus pasajes y un glosario." src="docs/img/sources_light.png"></picture><br><sub><b>Tus fuentes</b>: carpetas leídas en su sitio; nunca salen del equipo.</sub></td>
-<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/websearch_dark.png"><img alt="Ajustes, Privacidad: nivel de privacidad, interruptores de evidencia pública y la búsqueda web local opcional (SearXNG) con su botón de instalación." src="docs/img/websearch_light.png"></picture><br><sub><b>Privacidad</b>: evidencia pública y búsqueda web local, apagadas hasta que las actives.</sub></td>
+<td width="50%"><img alt="Enjambre, más abajo: el mapa de esta computadora con dos pares, la tabla de pares con la columna de enlace (directo) y Círculos de confianza con Crear círculo y Aceptar invitación." src="docs/img/circles.png"><br><sub><b>Círculos</b> — quién puede recibir trabajo, y cómo se llega a cada par.</sub></td>
+<td width="50%"><img alt="Ajustes, Búsqueda en línea: qué páginas de una búsqueda aprobada se leen, cuántas, pasajes por página, espera por página, obedecer robots.txt, y las fuentes abiertas OpenAlex y Europe PMC." src="docs/img/settings_search.png"><br><sub><b>Búsqueda en línea</b> — qué se lee, de dónde y cuánto.</sub></td>
 </tr>
 </table>
 
 <details>
-<summary><b>Más: niveles de memoria y «Cómo se hizo esta respuesta»</b></summary>
+<summary><b>Más: niveles de memoria, Ajustes → Ollama y «Cómo se hizo esta respuesta»</b></summary>
 <br>
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/memory_dark.png"><img alt="Memoria: los dos tipos de personalización y los niveles de la LCE C0 a C4 con requisitos, compatibilidad, madurez y privacidad." src="docs/img/memory_light.png" width="720"></picture>
+<img alt="Memoria: los dos tipos de personalización y los niveles de la LCE C0 a C4 con requisitos, compatibilidad, madurez y privacidad." src="docs/img/memory.png" width="720">
 <br><br>
-<img alt="Cómo se hizo esta respuesta: ejecución distribuida, nivel de privacidad, carril de contenido, microtareas, razón de contexto, tiempo total, cobertura efectiva y la tubería completa con las mediciones de cada etapa." src="docs/img/explore_dark.png" width="720">
+<img alt="Ajustes, Ollama: estado, esta computadora, aceleración y programa, y los ajustes del servidor con valores sugeridos (longitud de contexto, Flash Attention)." src="docs/img/settings_ollama.png" width="720">
+<br><br>
+<img alt="Cómo se hizo esta respuesta: ejecución distribuida, nivel GLOBAL, carril público, dos microtareas; qué salió de esta computadora: cinco envíos, 3,1 KB, cero pasajes de tus documentos." src="docs/img/explore.png" width="720">
 </details>
 
-<sub>Capturas del modo de vista previa de la app, con un enjambre simulado y una usuaria ficticia (Ana Pérez); las respuestas son textos fijos. La interfaz está en inglés en las capturas y también puede usarse en español.</sub>
+<sub>Capturas del modo de vista previa de la App con un enjambre simulado (diciembre de 2026); las respuestas son textos fijos. La interfaz de las capturas está en inglés y también puede usarse en español.</sub>
 
 ### Estructura del repositorio
 
@@ -571,7 +613,9 @@ SwarmblyAI/
 ├── Dockerfile · compose.yaml · docker/   imagen de contenedor y sus servicios (app, Ollama, SearXNG)
 ├── components.lock      las versiones de los componentes probadas juntas
 ├── scripts/             sync_components.py, check_components.py, readme_figures.py
-├── docs/                ARCHITECTURE, INSTALL, DOCKER, COMPONENTS, ROADMAP, releases/, figures/, img/
+├── relay/               el relé del círculo, su herramienta de administración y el kit de despliegue (deploy/HOSTING.md)
+├── bench/               arnés de medición, baterías abiertas y la prueba fuera de la LAN
+├── docs/                README (índice), INSTALL, ARCHITECTURE, COMPONENTS, DOCKER, ROADMAP, beta/, releases/, internal/, figures/, img/
 └── LICENSE · NOTICE · GOVERNANCE.md · TRADEMARK.md · CITATION.cff · CHANGELOG.md
 ```
 
@@ -603,7 +647,7 @@ flowchart LR
   C --> C2["<b>3.3</b><br/>papeles<br/>y recetas"]
   C2 --> D["<b>3.4</b><br/>herramientas: MCP, habilidades<br/>y datos con código"]
   D --> E["<b>3.5</b><br/>círculos de confianza<br/>· beta privada"]
-  E --> F["<b>3.6</b><br/>red pública<br/>· beta pública"]
+  E --> F["<b>3.6</b><br/>beta por internet,<br/>luego red pública"]
   F --> G["<b>4.0</b><br/>protocolo 1.0"]
   style E fill:#2a78d622,stroke:#2a78d6
   style F fill:#2a78d622,stroke:#2a78d6

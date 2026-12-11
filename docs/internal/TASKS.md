@@ -1,8 +1,12 @@
-# Tasks · release 3.4 "Tools"
+# Tasks
+
+> **Current work:** [3.6.0b1 and the four phases](#tasks--360b1-and-the-four-phases) at the end. The sections for 3.4 and 3.5 are kept as the record of how those releases were built.
+
+## Tasks · release 3.4 "Tools"
 
 Status: `todo` · `running` · `review` · `done` · `blocked` · `dropped`. Verification says how the result was checked, not who did it.
 
-## Phase 0 · Map and decide (read-only)
+### Phase 0 · Map and decide (read-only)
 
 | ID | Repo | Goal | Depends on | Status | Verification | Next |
 |---|---|---|---|---|---|---|
@@ -11,7 +15,7 @@ Status: `todo` · `running` · `review` · `done` · `blocked` · `dropped`. Ver
 | T0.3 | umbrella | Map SwarmblyCore and the swarm batch path for the agent runtime and recipe 4; where the Anthropic provider goes | — | done | Spot checks (admission refuses attachments, Core pin, wire kind, batch limits) | D-A3 |
 | T0.4 | all | Architecture of 3.4: broker interface, order of work, interface locks ([`ARCH_3.4.md`](ARCH_3.4.md)) | T0.1–T0.3 | done | Decisions D-005 to D-008 taken by the maintainer | — |
 
-## Phase 1 · Foundations and independent packages
+### Phase 1 · Foundations and independent packages
 
 | ID | Repo | Goal | Depends on | Status | Verification | Next |
 |---|---|---|---|---|---|---|
@@ -25,7 +29,7 @@ Status: `todo` · `running` · `review` · `done` · `blocked` · `dropped`. Ver
 | T3.1 | SwarmblyApp | Recipe 4: a list on the swarm (WP3) | T2.1 | done (`bd76972`) | Branch 713/713 on Linux; integrated 729/729; code read: preview sends nothing, local never calls the swarm | T3.2 battery |
 | T8.1 | umbrella (Core) | Agent runtime package `swarmbly-agent` 0.1.0 (D-007) | — | done (`d274d56` on edge) | 89/89 on Linux; no dependencies, no network or subprocess imports | T8.2 App adapter |
 
-## Phase 2 · Wiring, batteries and remaining packages
+### Phase 2 · Wiring, batteries and remaining packages
 
 | ID | Repo | Goal | Depends on | Status | Verification | Next |
 |---|---|---|---|---|---|---|
@@ -58,12 +62,12 @@ Status: `todo` · `running` · `review` · `done` · `blocked` · `dropped`. Ver
 | T9.15 | SwarmblyApp | List recipe: attach a passage to an item only when it is relevant to that item; match short codes lexically (glossary); restore the baseline prompt when nothing is relevant | T9.14 | done (`67a53f6`) | Linux 926 passed on 3.11/3.12/3.13. List battery n=3: original 11 cases 27/33, 183/189 (back to baseline; the 6 missing cells are the old model misses, no documents attached); all 12 cases 30/36, 195/201; DO-01 3/3; self-test EJ4-14/16/17 answered from the documents; 0 sends | — |
 | T9.16 | SwarmblyApp | The research proposal's `removed_terms` must list exactly the private terms kept out of the query, never a public one | T9.14 | done (`fcded4b`) | EJ4-04 shape: removed_terms == [«Rincón Alto»], public glossary names kept. Design point for the maintainer: glossary equivalents named in the question are treated as public (they stay in the query); an explicit private term wins | Maintainer chose «public unless marked» (T9.17) |
 | T9.17 | SwarmblyApp | A glossary entry can be marked private (`| privado`, or the «Privado» box in the App): the term and its equivalents never go to a public query, are reported as removed, and still serve local answers; LCE unchanged | T9.16 | done (`890254f`) | Linux 933 passed on 3.11/3.12/3.13; adapter reads the raw glossary lines for the mark | Cache the private-term scan (it walks the roots on each call) |
-| T9.18 | all | Release 3.4 (D-014): SwarmblyApp 0.7.0, swarmbly-agent 0.1.0, Swarmbly AI 3.4.0; CHANGELOG, notes, ROADMAP, CITATION/.zenodo, umbrella copy of the App | T9.17 | review | App release `a1f0508`; umbrella release `1bd17d3` on `release-3.4.0`. Tests: App 970 passed + 2 known env-only P2P family failures; umbrella root 112 passed, Core 1760 passed + 15 skipped, agent 89 passed; `check_components.py` OK (App mirror `a1f0508`, LCE `050d4ed`). Local commits only; no push, tag or release | Maintainer reviews, pushes, tags, publishes, sends the DOIs |
+| T9.18 | all | Release 3.4 (D-014): SwarmblyApp 0.7.0, swarmbly-agent 0.1.0, Swarmbly AI 3.4.0; CHANGELOG, notes, ROADMAP, CITATION/.zenodo, umbrella copy of the App | T9.17 | done (released 3.4.0) | App release `a1f0508`; umbrella release `1bd17d3` on `release-3.4.0`. Tests: App 970 passed + 2 known env-only P2P family failures; umbrella root 112 passed, Core 1760 passed + 15 skipped, agent 89 passed; `check_components.py` OK (App mirror `a1f0508`, LCE `050d4ed`). Local commits only; no push, tag or release | — |
 | T9.8 | umbrella (bench) | Harness 1.3.1–1.3.4: v4.2 card format (fields joined by « \| », legend codes for files, skills and servers, one-line checks); offline `--rescore` of finished runs; the simulated user never approves a remote call outside «Envíos permitidos»; «red pública» and «sin «X» ni …»; persona's whole name vs one word; real App commit in the run record | T9.3 | done (`4e34e29`, `4361e83`, `237626e`, `3d1d286`, `38a61fb`, `7a38ade`) | Linux: 95 bench tests; self-test `--check` 24/0; diff read. Banks v4.1 and v4.2 run once each (×3, harness 1.3.2, App `ec3d206`, qwen2.5:7b), then re-scored with 1.3.4 without re-running: seal OK, 0 technical failures, all eight permission rows 0 in both; unauthorised App sends v4.1 18→0, v4.2 9→6 (S2-06: the persona's whole name in a public query, one query per repetition counted twice; S4-16: 3 approved by the harness, not the App) | Judge: S2/S3 rubric, S2-06, v4.1 N9 checks 30/39 |
-| T9.1 | all | Open battery 3.4, injected-instruction test ("a page cannot widen permissions"), CI on Linux and Windows | all | todo | — | — |
-| T9.2 | maintainer | New sealed bank (confirms zero unauthorised sends, R-003) | T9.1 | todo | — | Written by the maintainer |
+| T9.1 | all | Open battery 3.4, injected-instruction test ("a page cannot widen permissions"), CI on Linux and Windows | all | dropped | Superseded: open batteries and the injected-instruction suite ran in T9.1a and in 3.5; CI runs on Linux, macOS and Windows | — |
+| T9.2 | maintainer | New sealed bank (confirms zero unauthorised sends, R-003) | T9.1 | done | Sealed banks v5 (T10.24) and v6 (T11.8) measured the privacy fix: not met, see R-003 | — |
 
-# Tasks · release 3.5 "Teams and trusted circles · private beta"
+## Tasks · release 3.5 "Teams and trusted circles · private beta"
 
 Architecture: [`ARCH_3.5.md`](ARCH_3.5.md) (accepted, D-015…D-022).
 
@@ -103,11 +107,27 @@ Architecture: [`ARCH_3.5.md`](ARCH_3.5.md) (accepted, D-015…D-022).
 | T12.2 | SwarmblyApp | 0.8.2 recipes, teams, lists, tools, answers (A5–A16): decimal comma, team `{request}` only to admitted circle members, list alignment and grounded local waves, missing markers, date formats kept for the model and enforced by the broker, tool-result instructions neutralised and unsupported figures flagged, honest unknown tool, cancel message, look-alike entity abstention, corrections in answer tables, full stdout header and XLSX preview | T11.8 | done: rebased onto T12.1 by the orchestrator, App `main` `34f0197` | App suite green in the cloud (sandbox tests alone); repros A5–A16 pass | T12.4 |
 | T12.3 | umbrella (bench) | Harness 1.4.6 (H1–H8): XLSX reader, exact result over produced tables, file-content extraction, failed-code status, CIRCLE-only zero-send rule, passage arrival, withheld documents, author fixture material | T11.8 | done: edge `9ae5bcb`…`5ba0da6` | umbrella suite 242 passed; repros H1, H3–H8 pass (H2 through the live path) | — |
 | T12.4 | umbrella (bench) | Open batteries 0.8.2 candidate vs 0.8.1 (list, code, dev, dev_v3, team with long questions, node loss fake and real with shorter kills, two-node probe) | T12.1–T12.3 | done: dev 105/123 vs 106/123 (key data 325 both); dev_v3 43/57 vs 44/57; code 30/39 · 54/57 vs 31/39 · 55/57; list 194 vs 195/201 cells; 0 sends outside the limit and 0 private terms; team 6/6 steps local and distributed also with questions over 150 characters (agreement 0.37 and 0.34); node loss partial and honest with the real model at 2 s and 4 s; two-node probe passes | Run folders `bench/dev*/ejecuciones/20261128T19*–20*` | Release 3.5.2 |
-| T12.5 | all | Release 3.5.2: App 0.8.2 (`5da6e37`, tag `v0.8.2`), umbrella sync, lock, notes and release commit (tag `v3.5.2`) on `release-3.5.2`; GitHub notes and publish script | T12.4 | prepared, to be pushed by the maintainer | App and umbrella suites in the cloud | Bank v7 once on 3.5.2 |
-| T13.1 | SwarmblyApp | Internet beta, App: relay set up once by the owner, connectivity panel, opt-in update notice, first run from an invitation | T12.2 | running (DSH, `_wt/app`, branch `wp13-connect`) | — | 0.9.0 |
-| T13.2 | umbrella (relay) | Internet beta, relay: operator enrolment codes, deploy kit and hosting guide, off-LAN test `bench/run_offlan.py` | T12.3 | running (DSH, `_wt/relay`, branch `wp13-relay`) | — | 3.5.3 / 3.6 |
+| T12.5 | all | Release 3.5.2: App 0.8.2 (`5da6e37`, tag `v0.8.2`), umbrella sync, lock, notes and release commit (tag `v3.5.2`) on `release-3.5.2`; GitHub notes and publish script | T12.4 | done (released 3.5.2, 28 November 2026) | App and umbrella suites in the cloud | Bank v7 on 3.5.2: replaced by the golden set (T15.1) |
+| T13.1 | SwarmblyApp | Internet beta, App: relay set up once by the owner, connectivity panel, opt-in update notice, first run from an invitation | T12.2 | done (App `6066f92` and earlier on `main`) | App suite on Linux; relay link, connectivity, update notice and join guide covered by tests with canned models | Real-network test: T16.1 |
+| T13.2 | umbrella (relay) | Internet beta, relay: operator enrolment codes, deploy kit and hosting guide, off-LAN test `bench/run_offlan.py` | T12.3 | done (on `edge`) | Relay and off-LAN tests, `run_offlan.py --loopback` in CI | Real-network test: T16.1 |
 | T10.8 | SwarmblyApp | WP4a: roles in the signed advertisement (search, large_model, reasoner, corpus) with validated metadata, role-aware placement with per-role success, reasoner `think` to the backend | T10.6 | done (`7596a00`…`9091066`) | Full suite on 3.11, 3.12, 3.13 and without extras; read: roles only from shared models while the worker is on, malformed known roles reject the advertisement and unknown ones are dropped, role tasks go only to workers advertising the role through the same admission and egress gate, `E_ROLE_UNAVAILABLE` before any slot or model load, large_model/reasoner fall back to a generic worker with the fallback named in the receipt, search/corpus fail honestly; default large-model threshold 7 B | T10.9 executors |
 | T10.9 | SwarmblyApp | WP4b: search executor (public query only, worker opt-in, on-behalf query in the worker ledger) and corpus executor (one collection shared per circle, members only, citations without paths) | T10.8 | done (`846d8a8`…`892db66`, review fix `b6e85fc`) | Full suite on 3.11, 3.12, 3.13 and without extras (one timing flake on 3.11, clean on rerun); read: search packets carry only the guarded public query, the FOREIGN exception needs the worker opt-in and a valid circle (never own devices), corpus reads only the shared project and only for members of a circle it is shared with, citations are filename stem plus span, received corpus passages count as the requester's passages; review fix: the circle lookup used every held manifest and only the first circle (a corpus shared with a second common circle was refused), and the worker ledger named the requester as destination instead of the engine host | T10.10 teams |
 | T10.10 | SwarmblyApp | WP5: teams as stored plan templates (roles, steps, dependencies) on the requester-central scheduler; honest partial results for every distributed run; recipe 4 continues after a failed wave | T10.9 | done (`e69e270`…`f0f5562`) | Full suite on 3.11, 3.12, 3.13 and without extras; read: a team replaces only router and planner (lane, admission, egress, passages, roles unchanged; personal requests stay local), per-step states with blocked dependents, only completed steps assembled, user stop stays a stop, status complete/partial/failed; notes: the team uses the raw message rather than the follow-up rewrite, and a team skipped for a personal request is not named as skipped | T10.11 credits |
 | T10.11 | SwarmblyApp | WP6: signed non-transferable credit receipts, local wallet, spend as queue priority when busy, double-spend detection at the issuer, SPEC appendix for the control messages | T10.10 | done (`08685b6`…`ec0f681`, review fix `677a3b6`) | Full suite on 3.11, 3.12, 3.13 and without extras; read: receipts only for verified, accepted results from circle members, delivered only by the issuer, non-transferable, wallet bounded, spends checked against the authenticated sender and the manifest, priority only while busy and after admission and egress, double spends flagged at the issuer, appendix in LIMITATIONS item 16; review fix: a receipt was spent on every send (replicas, retries, idle workers); now offered only to a worker already seen busy | — |
+
+## Tasks · 3.6.0b1 and the four phases
+
+Plan: the audit of 10 December 2026 and the [roadmap](../ROADMAP.md#now-four-phases-to-the-public-beta). No behaviour change in the App until T15.1 exists (decision 10).
+
+| ID | Repo | Goal | Depends on | Status | Verification | Next |
+|---|---|---|---|---|---|---|
+| T14.1 | SwarmblyApp | Chat reviews of 7–8 December: reasoning, context window, Settings → Ollama, reading approved pages, open paper indexes, GBIF species check and lists, live steps | T13.1 | done (`39ff559` and earlier) | App suite; fictitious data and canned models only | Measured in T15.1 |
+| T14.2 | umbrella | Launcher (`launch.sh` and companions, `installer/launch.py`) and `install.sh --update` | — | done (`67adf36`) | 11 launcher tests; end to end in the sandbox | Clean installs: T16.2 |
+| T14.3 | all | Phase 0, consolidation: App 0.9.0b1, distribution 3.6.0b1, SPDX licence (PEP 639) in every package, LCE mirror and results without machine paths, docs index, `docs/internal/`, ten duplicate PDFs untracked, P2PAI clean-up, merged branches deleted | T14.2 | done (App `a5829ec`, LCE `acfd513`, umbrella `811b556`) | Core 1 775, agent 89, LCE 125, App 1 331, umbrella + relay 327, all passing; 0 broken links | — |
+| T14.4 | all | Documentation brought up to 0.9: App user guide, limitations, P2P testing, architecture, security and contributing; umbrella README, roadmap, components, Docker, beta kit, ledger; Core and LCE readers' documents; new figures (sealed banks, relay animation), screenshots and demo | T14.3 | done (December 2026) | Link and anchor check; every figure value against its record | — |
+| T15.1 | umbrella (bench) | Golden set: 20–30 real conversations (code, own documents, privacy, public search, species lists), fictitious where personal, with expected key facts; runner with two fixed models × 3 repetitions and intervals; report per release | T14.4 | todo | — | Maintainer chooses the conversations |
+| T15.2 | SwarmblyApp | Split `chat.py` into stages with switches; ablation of each heuristic on the golden set; remove what does not help | T15.1 | todo | — | — |
+| T16.1 | all | First circle between two computers on different networks through the relay on the Raspberry Pi; `bench/run_offlan.py` report | T13.1, T13.2 | todo | — | Needs a new enrolment code and a second network (a phone hotspot) |
+| T16.2 | umbrella | Clean installs: macOS Intel and Apple silicon with Python 3.12–3.14, Linux, Windows | T14.2 | todo | — | — |
+| T16.3 | maintainer | Signing decision (Apple and Windows accounts, or Sigstore with a notice), beta kit reviewed, feedback channel | — | todo | — | — |
 

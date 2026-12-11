@@ -26,9 +26,10 @@ error text, never a document or a chat.
 | Field | Value |
 |---|---|
 | macOS version | |
-| Swarmbly release | `v` |
+| Swarmbly release | `v` (for the beta: `v3.6.0b1`) |
 | Python version found | |
 | Outcome | success / failed |
+| `./launch.sh` (or `launch.command`, `launch.bat`) opened the App | yes / no |
 | Failed at step N | |
 | Error shown (no personal data) | |
 | Sandbox prepared at install? | yes / no / left to first launch |
@@ -40,9 +41,10 @@ error text, never a document or a chat.
 | Field | Value |
 |---|---|
 | Distribution and version | |
-| Swarmbly release | `v` |
+| Swarmbly release | `v` (for the beta: `v3.6.0b1`) |
 | Python version found | |
 | Outcome | success / failed |
+| `./launch.sh` (or `launch.command`, `launch.bat`) opened the App | yes / no |
 | Failed at step N | |
 | Error shown (no personal data) | |
 | Sandbox prepared at install? | yes / no / left to first launch |
@@ -54,9 +56,10 @@ error text, never a document or a chat.
 | Field | Value |
 |---|---|
 | Windows version | |
-| Swarmbly release | `v` |
+| Swarmbly release | `v` (for the beta: `v3.6.0b1`) |
 | Python version found | |
 | Outcome | success / failed |
+| `./launch.sh` (or `launch.command`, `launch.bat`) opened the App | yes / no |
 | Failed at step N | |
 | Error shown (no personal data) | |
 | Sandbox prepared at install? | yes / no / left to first launch |
@@ -89,9 +92,10 @@ texto del error, nunca un documento ni una conversación.
 | Campo | Valor |
 |---|---|
 | Versión de macOS | |
-| Versión de Swarmbly | `v` |
+| Versión de Swarmbly | `v` (para la beta: `v3.6.0b1`) |
 | Versión de Python encontrada | |
 | Resultado | correcta / falló |
+| `./launch.sh` (o `launch.command`, `launch.bat`) abrió la App | sí / no |
 | Falló en el paso N | |
 | Error mostrado (sin datos personales) | |
 | ¿Caja preparada al instalar? | sí / no / al primer arranque |
@@ -103,9 +107,10 @@ texto del error, nunca un documento ni una conversación.
 | Campo | Valor |
 |---|---|
 | Distribución y versión | |
-| Versión de Swarmbly | `v` |
+| Versión de Swarmbly | `v` (para la beta: `v3.6.0b1`) |
 | Versión de Python encontrada | |
 | Resultado | correcta / falló |
+| `./launch.sh` (o `launch.command`, `launch.bat`) abrió la App | sí / no |
 | Falló en el paso N | |
 | Error mostrado (sin datos personales) | |
 | ¿Caja preparada al instalar? | sí / no / al primer arranque |
@@ -117,9 +122,10 @@ texto del error, nunca un documento ni una conversación.
 | Campo | Valor |
 |---|---|
 | Versión de Windows | |
-| Versión de Swarmbly | `v` |
+| Versión de Swarmbly | `v` (para la beta: `v3.6.0b1`) |
 | Versión de Python encontrada | |
 | Resultado | correcta / falló |
+| `./launch.sh` (o `launch.command`, `launch.bat`) abrió la App | sí / no |
 | Falló en el paso N | |
 | Error mostrado (sin datos personales) | |
 | ¿Caja preparada al instalar? | sí / no / al primer arranque |

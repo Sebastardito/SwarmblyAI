@@ -146,7 +146,25 @@ def _document_exists(name: str, citing: Path) -> bool:
         return True
     # A bare basename may name a tracked file anywhere -- .github templates are
     # cited as `swip.md` from three different directories.
-    return any(p.name == name for p in _tracked())
+    if any(p.name == name for p in _tracked()):
+        return True
+    # Inside the Swarmbly AI distribution, SwarmblyCore's readers' documents
+    # also point at the distribution's own documents (docs/ROADMAP.md) and at
+    # the App's (LIMITATIONS.md): those are in the same published tree.
+    return name in _distribution_names()
+
+
+def _distribution_names() -> set[str]:
+    if not hasattr(_distribution_names, "cache"):
+        try:
+            out = subprocess.run(
+                ["git", "ls-files", "*.md"], cwd=ROOT.parent,
+                capture_output=True, text=True, check=True,
+            ).stdout.split()
+        except (OSError, subprocess.CalledProcessError):
+            out = []
+        _distribution_names.cache = {Path(p).name for p in out}
+    return _distribution_names.cache
 
 
 @pytest.mark.parametrize(

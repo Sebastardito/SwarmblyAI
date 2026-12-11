@@ -56,11 +56,14 @@ Swarmbly's own; only the shape is borrowed.
 
 - The word mark **Swarmbly**
 - The word mark **Swarmbly AI**
-- The Swarmbly logo, once one exists *(no logo currently exists; when one is
-  adopted it will be listed here together with its license)*
+- The Swarmbly logo and the lockups of Swarmbly AI, SwarmblyCore, SwarmblyLCE
+  and SwarmblyApp, adopted in December 2026 (the files are in
+  [`SwarmblyApp/docs/brand/`](SwarmblyApp/docs/brand/README.md)). Their license
+  is to be decided by the maintainer and will be listed here; until then,
+  Section 4.4 applies to every use of the logo.
 
 The protocol is named **Swarmbly**. The project as published is **Swarmbly AI**.
-The repository is `Swarmbly-AI`.
+The repository is `SwarmblyAI` (published earlier as `Swarmbly-AI`).
 
 ## 3. Uses permitted without asking
 
@@ -252,6 +255,8 @@ Stated explicitly so nobody relies on something that was not checked:
 > inglés es la de referencia.
 >
 > **Contacto:** `sebas_saeu@hotmail.com` (marcador de posición).
+
+Desde diciembre de 2026 existen el logotipo de Swarmbly y los lockups de Swarmbly AI, SwarmblyCore, SwarmblyLCE y SwarmblyApp ([`SwarmblyApp/docs/brand/`](SwarmblyApp/docs/brand/README.md)). Su licencia la decidirá el mantenedor y se añadirá aquí; mientras tanto, todo uso del logotipo sigue la sección 4.4. El repositorio se llama `SwarmblyAI` (antes `Swarmbly-AI`).
 
 **Por qué existe.** La AGPL regula el código y lo abre al máximo; no regula el
 nombre. El proyecto quiere que bifurcar sea fácil —la opción de salida real es

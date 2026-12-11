@@ -26,14 +26,15 @@
 2. [How a request flows](#how-a-request-flows)
 3. [What has been measured](#what-has-been-measured)
 4. [What was withdrawn](#what-was-withdrawn)
-5. [What Swarmbly claims, and what it does not](#what-swarmbly-claims-and-what-it-does-not)
-6. [V0: the coherence-tax harness](#v0-the-coherence-tax-harness)
-7. [Two levels of assembly](#two-levels-of-assembly)
-8. [Three privacy tiers](#three-privacy-tiers)
-9. [Design commitments the code enforces](#design-commitments-the-code-enforces)
-10. [Limitations](#limitations--read-before-quoting-any-number)
-11. [Repository map](#repository-map)
-12. [Prior art, contributing, governance, citation](#prior-art-and-patents)
+5. [Where the research led (December 2026)](#where-the-research-led-december-2026)
+6. [What Swarmbly claims, and what it does not](#what-swarmbly-claims-and-what-it-does-not)
+7. [V0: the coherence-tax harness](#v0-the-coherence-tax-harness)
+8. [Two levels of assembly](#two-levels-of-assembly)
+9. [Three privacy tiers](#three-privacy-tiers)
+10. [Design commitments the code enforces](#design-commitments-the-code-enforces)
+11. [Limitations](#limitations--read-before-quoting-any-number)
+12. [Repository map](#repository-map)
+13. [Prior art, contributing, governance, citation](#prior-art-and-patents)
 
 ### The idea in one minute
 
@@ -195,6 +196,20 @@ A withdrawn result stays in the repository with its arithmetic; [`docs/STATUS.md
 
 Both instrument defects are fixed and regression-tested, and the harness now refuses to publish a below-floor cell rather than flagging it.
 
+### Where the research led (December 2026)
+
+The measurements above decided what the product does. The research campaign is closed; what continues is the distribution's own evaluation ([roadmap](../docs/ROADMAP.md#now-four-phases-to-the-public-beta)).
+
+| Finding here | What it became in Swarmbly AI |
+|---|---|
+| Extract with small models, aggregate with code: +46.9 points [+33.3, +59.4] over the model alone (narrow scope) | Batches and lists shared on the swarm (recipe 4), tables and comparisons built by code (recipe 2), data with code in a sandbox (recipe 5) |
+| Agreement between replicas does not predict correctness; the confidence map was withdrawn | Agreement is labelled agreement in every answer; public evidence per item is fetched instead |
+| The coherence-tax criterion was not met; distributed long-form writing lost to one model | Free prose is answered on the user's computer; only structured work is fragmented |
+| Three privacy tiers and lanes | The App's lanes, the egress gate and a privacy receipt per answer; trusted circles decide who may receive work |
+| Correlated errors across model families | Family diversity is used for coverage, never as proof |
+
+In everyday use so far every conversation was answered on the user's computer (privacy lane, the user's documents, or not decomposable): the swarm is exercised by tests and the benchmark harness, and the beta between real networks is the next step.
+
 ### What Swarmbly claims, and what it does not
 
 **What it claims:** **access to capacity you do not own**, for workloads that are decomposable, latency-tolerant and token-intensive — bulk document processing, synthetic data generation, code-migration sweeps, evaluation at scale — bought at a **measurable price in coherence**, which the protocol is designed to report rather than hide. That price is what this repository measures first.
@@ -346,6 +361,8 @@ A trusted swarm relocates trust to whoever holds the whitelist; it does not remo
 | `tests/` | pytest suite, including tests that every published figure is one the harness still produces, in both languages |
 | `prompts/`, `data/` | Labelled prompt sets and the L-curve records |
 | [`swips/`](swips/README.md) | Swarmbly Improvement Proposals |
+| [`agent/`](agent/README.md) | `swarmbly-agent` 0.1.0: the local agent runtime used by the App's tools (a separate, dependency-free package) |
+| [`scripts/`](scripts/README.md) | Corpus generation, figures, the document index (`make_status.py`) and PDF builds |
 | `docs/figures/` | The charts in this README, drawn by `scripts/readme_figures.py` from the harness output |
 
 The last two code directories are what make the claims in whitepaper v2 checkable rather than assertable:
@@ -397,14 +414,15 @@ Cite the artifact as [`10.5281/zenodo.21956743`](https://doi.org/10.5281/zenodo.
 2. [Cómo fluye una petición](#cómo-fluye-una-petición)
 3. [Qué se ha medido](#qué-se-ha-medido)
 4. [Qué se retiró](#qué-se-retiró)
-5. [Qué afirma Swarmbly y qué no](#qué-afirma-swarmbly-y-qué-no)
-6. [V0: el banco del impuesto de coherencia](#v0-el-banco-del-impuesto-de-coherencia)
-7. [Dos niveles de ensamblado](#dos-niveles-de-ensamblado)
-8. [Tres niveles de privacidad](#tres-niveles-de-privacidad)
-9. [Compromisos de diseño que el código impone](#compromisos-de-diseño-que-el-código-impone)
-10. [Limitaciones](#limitaciones--leer-antes-de-citar-cualquier-cifra)
-11. [Mapa del repositorio](#mapa-del-repositorio)
-12. [Arte previo, contribuir, gobernanza, cita](#arte-previo-y-patentes)
+5. [Adónde llevó la investigación (diciembre de 2026)](#adónde-llevó-la-investigación-diciembre-de-2026)
+6. [Qué afirma Swarmbly y qué no](#qué-afirma-swarmbly-y-qué-no)
+7. [V0: el banco del impuesto de coherencia](#v0-el-banco-del-impuesto-de-coherencia)
+8. [Dos niveles de ensamblado](#dos-niveles-de-ensamblado)
+9. [Tres niveles de privacidad](#tres-niveles-de-privacidad)
+10. [Compromisos de diseño que el código impone](#compromisos-de-diseño-que-el-código-impone)
+11. [Limitaciones](#limitaciones--leer-antes-de-citar-cualquier-cifra)
+12. [Mapa del repositorio](#mapa-del-repositorio)
+13. [Arte previo, contribuir, gobernanza, cita](#arte-previo-y-patentes)
 
 ### La idea en un minuto
 
@@ -566,6 +584,20 @@ Un resultado retirado se queda en el repositorio con su aritmética; [`docs/STAT
 
 Los dos defectos de instrumento están corregidos y tienen pruebas de regresión, y el arnés ahora se niega a publicar una celda bajo el piso en lugar de marcarla.
 
+### Adónde llevó la investigación (diciembre de 2026)
+
+Las mediciones de arriba decidieron qué hace el producto. La campaña de investigación está cerrada; lo que sigue es la evaluación propia de la distribución ([hoja de ruta](../docs/ROADMAP.md#ahora-cuatro-fases-hasta-la-beta-pública)).
+
+| Hallazgo aquí | En qué se convirtió en Swarmbly AI |
+|---|---|
+| Extraer con modelos pequeños y agregar con código: +46.9 puntos [+33.3, +59.4] sobre el modelo solo (alcance estrecho) | Lotes y listas compartidos en el enjambre (receta 4), tablas y comparaciones hechas por código (receta 2), datos con código en un entorno aislado (receta 5) |
+| El acuerdo entre réplicas no predice la exactitud; el mapa de confianza se retiró | El acuerdo se llama acuerdo en cada respuesta; en su lugar se busca evidencia pública por elemento |
+| El criterio del impuesto de coherencia no se cumplió; la redacción larga distribuida perdió frente a un modelo | La prosa libre se responde en la computadora del usuario; solo se fragmenta el trabajo con estructura |
+| Tres niveles de privacidad y carriles | Los carriles de la App, la compuerta de salida y un recibo de privacidad por respuesta; los círculos de confianza deciden quién puede recibir trabajo |
+| Errores correlacionados entre familias de modelos | La diversidad de familias se usa para cubrir, nunca como prueba |
+
+Hasta ahora, en el uso diario cada conversación se respondió en la computadora del usuario (carril de privacidad, documentos del usuario o petición no descomponible): el enjambre lo ejercitan las pruebas y el arnés de medición, y la beta entre redes reales es el siguiente paso.
+
 ### Qué afirma Swarmbly y qué no
 
 **Lo que afirma:** **acceso a capacidad que no se posee**, para cargas descomponibles, tolerantes a la latencia e intensivas en tokens —procesamiento masivo de documentos, generación de datos sintéticos, migraciones de código, evaluación a escala—, a un **precio medible en coherencia** que el protocolo está diseñado para informar y no para ocultar. Ese precio es lo primero que mide este repositorio.
@@ -717,6 +749,8 @@ Un enjambre de confianza traslada la confianza a quien tiene la lista blanca; no
 | `tests/` | Suite de pytest, incluidas pruebas de que cada cifra publicada es una que el arnés sigue produciendo, en ambos idiomas |
 | `prompts/`, `data/` | Conjuntos de prompts etiquetados y los registros de la curva L |
 | [`swips/`](swips/README.md) | Propuestas de mejora de Swarmbly (SWIP) |
+| [`agent/`](agent/README.md) | `swarmbly-agent` 0.1.0: el runtime de agentes local que usan las herramientas de la App (un paquete aparte, sin dependencias) |
+| [`scripts/`](scripts/README.md) | Generación de corpus, figuras, el índice de documentos (`make_status.py`) y la construcción de PDF |
 | `docs/figures/` | Las figuras de este README, dibujadas por `scripts/readme_figures.py` a partir de la salida del arnés |
 
 Los dos últimos directorios de código son lo que hace que las afirmaciones del whitepaper v2 sean comprobables y no solo afirmables:

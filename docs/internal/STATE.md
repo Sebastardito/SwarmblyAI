@@ -1,6 +1,6 @@
 # State
 
-**Last updated:** 2026-12-10
+**Last updated:** 2026-12-11
 
 **Current objective:** consolidate and prepare the internet beta (App 0.9.0b1, distribution 3.6.0b1). The plan, in four phases, is in the audit of 10 December 2026 (project document `AUDITORIA_2026-12-10`): consolidate → a fixed evaluation set → the beta between real networks → the public beta.
 
@@ -9,8 +9,8 @@
 | Repository | Local folder | Branch | Head |
 |---|---|---|---|
 | SwarmblyAI (umbrella) | `Swarmbly-AI_Clean` | `edge` (`main` = last release, 3.5.2) | see `git log` |
-| SwarmblyApp | `SwarmblyApp` | `main` | 0.9.0b1, unreleased |
-| SwarmblyLCE | `LCE` | `main` | `acfd513` (0.2.1 + packaging) |
+| SwarmblyApp | `SwarmblyApp` | `main` | 0.9.0b1, unreleased (`3d40799`) |
+| SwarmblyLCE | `LCE` | `main` | `25d4da5` (0.2.1 + packaging and README) |
 
 **Last releases:** Swarmbly AI 3.5.2 and SwarmblyApp 0.8.2 (28 Nov; DOIs pending), SwarmblyLCE 0.2.1 (10.5281/zenodo.24330449).
 
@@ -20,7 +20,9 @@
 - the relay deployed on a Raspberry Pi;
 - the chat reviews of 7–8 December: reasoning models, context window, Settings → Ollama, pages of an approved search read, open paper indexes, species lists from GBIF, live steps in the activity rail;
 - the brand;
-- the launcher (`launch.sh`) and `install.sh --update`.
+- the launcher (`launch.sh`) and `install.sh --update`;
+- phase 0, consolidation (10 December): versions, SPDX licences, LCE mirror, docs index, clean-up;
+- documentation brought up to 3.6.0b1 in one bilingual format, with new figures (sealed banks, relay animation), screenshots and demo (T14.4).
 
 **Verified:** all suites pass on Python 3.13:
 
@@ -42,4 +44,4 @@ Nothing since 3.5.2 has been measured with real models on a fixed set.
 - user documentation for 0.9;
 - a feedback channel.
 
-**Next action:** the maintainer pushes App `main` and umbrella `edge`; then the fixed evaluation set (20–30 real conversations, two models, three repetitions) before any further behaviour change.
+**Next action:** the maintainer pushes App `main`, LCE `main` and umbrella `edge`; then phase 1, the golden set (T15.1: 20–30 real conversations, two models, three repetitions) before any further behaviour change. Tasks: [TASKS.md](TASKS.md#tasks--360b1-and-the-four-phases); risks: [RISKS.md](RISKS.md).

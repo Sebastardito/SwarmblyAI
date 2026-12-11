@@ -3,10 +3,12 @@
 **Language / Idioma:** [English](#english) · [Español](#español)
 
 > **DRAFT — to be reviewed by the maintainer.** These documents are drafts for
-> the 3.5 private beta. They are not legal advice and make no legal claim.
+> the private beta, updated for 3.6.0b1 (December 2026): circles across networks
+> through a relay. They are not legal advice and make no legal claim.
 >
 > **BORRADOR — pendiente de revisión por el mantenedor.** Estos documentos son
-> borradores para la beta privada de 3.5. No son asesoría legal ni hacen
+> borradores para la beta privada, actualizados para la 3.6.0b1 (diciembre de 2026):
+> círculos entre redes a través de un relé. No son asesoría legal ni hacen
 > afirmaciones legales.
 
 ---
@@ -56,6 +58,8 @@ creates them once.
 
 - Install and verification: [`../INSTALL.md`](../INSTALL.md)
 - Signing and OS warnings: [`../releases/SIGNING.md`](../releases/SIGNING.md)
+- Running the beta relay: [`../../relay/deploy/HOSTING.md`](../../relay/deploy/HOSTING.md); testing a circle between two networks: [P2P testing, test C](../../SwarmblyApp/docs/P2P_TESTING.md#5-test-c-two-networks-through-a-circle-relay)
+- The plan and exit tests of the beta: [roadmap, phases 2–3](../ROADMAP.md#now-four-phases-to-the-public-beta)
 - Security reports that should not be public: [`../../SECURITY.md`](../../SECURITY.md)
 
 ---
@@ -107,4 +111,6 @@ las crea una vez.
 
 - Instalación y verificación: [`../INSTALL.md`](../INSTALL.md)
 - Firma y avisos del sistema: [`../releases/SIGNING.md`](../releases/SIGNING.md)
+- Operar el relé de la beta: [`../../relay/deploy/HOSTING.md`](../../relay/deploy/HOSTING.md#español); probar un círculo entre dos redes: [pruebas P2P, prueba C](../../SwarmblyApp/docs/P2P_TESTING.md#5-prueba-c-dos-redes-a-través-del-relé-de-un-círculo)
+- El plan y las pruebas de salida de la beta: [hoja de ruta, fases 2–3](../ROADMAP.md#ahora-cuatro-fases-hasta-la-beta-pública)
 - Informes de seguridad que no deben ser públicos: [`../../SECURITY.md`](../../SECURITY.md)

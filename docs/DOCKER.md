@@ -61,7 +61,7 @@ Set them in the shell or in a `.env` file next to `compose.yaml`.
 | `SWARMBLY_MODEL` | `qwen2.5:3b` | Chat model downloaded and selected on the first start. `qwen2.5:1.5b` for 4–8 GB of RAM; `qwen2.5:7b` for 16 GB or more |
 | `SWARMBLY_DOCUMENTS` | `./docker/documents` | Folder read as your sources |
 | `SWARMBLY_PORT` | `8765` | Port of the interface on this computer |
-| `SWARMBLY_IMAGE` | `ghcr.io/sebastardito/swarmbly:latest` | Image to run. `latest` is the last release; `edge` follows `main`; `3.1.0` and so on pin a release. Also on Docker Hub as `sebastardito/swarmbly` when it is published there |
+| `SWARMBLY_IMAGE` | `ghcr.io/sebastardito/swarmbly:latest` | Image to run. `latest` is the last release; `edge` is built from every push to this repository's `main` branch (not from the `edge` git branch); `3.1.0` and so on pin a release. Also on Docker Hub as `sebastardito/swarmbly` when it is published there |
 | `SWARMBLY_OLLAMA_URL` | `auto` | `auto` uses the bundled Ollama if it runs, otherwise the one on this computer; or any address, e.g. `http://192.168.1.20:11434` |
 
 Only the server addresses are reapplied on every start; everything else you change in the interface is kept in the `swarmbly-data` volume.
@@ -119,7 +119,7 @@ Pull the models where Ollama runs (`ollama pull qwen2.5:3b` and `ollama pull nom
 ### Privacy and limits
 
 - The interface is published on **127.0.0.1 only**; inside the container it listens on all interfaces so Docker can reach it, which is why the log shows a warning about a non-loopback address. The session token and the host and origin checks still apply.
-- Without the LAN variant, the container cannot see other Swarmbly computers: it is a single-computer installation.
+- Without the LAN variant, the container cannot see other Swarmbly computers on the LAN: it is a single-computer installation. A trusted circle's relay is reached with an outbound connection, which the default network allows, but circles through a relay have not been tested from a container yet.
 - On macOS, Ollama inside Docker runs on the CPU (Docker cannot use the Mac's GPU); the native installer is faster there.
 - The image contains the full source of the three components, as the AGPL asks for software offered over a network ([`NOTICE`](../NOTICE)).
 
@@ -192,7 +192,7 @@ Se definen en la terminal o en un archivo `.env` junto a `compose.yaml`.
 | `SWARMBLY_MODEL` | `qwen2.5:3b` | Modelo de chat que se descarga y se elige en el primer arranque. `qwen2.5:1.5b` para 4–8 GB de RAM; `qwen2.5:7b` para 16 GB o más |
 | `SWARMBLY_DOCUMENTS` | `./docker/documents` | Carpeta que se lee como tus fuentes |
 | `SWARMBLY_PORT` | `8765` | Puerto de la interfaz en esta computadora |
-| `SWARMBLY_IMAGE` | `ghcr.io/sebastardito/swarmbly:latest` | Imagen que se ejecuta. `latest` es la última versión publicada; `edge` sigue a `main`; `3.1.0`, etc., fijan una versión. También en Docker Hub como `sebastardito/swarmbly` cuando se publique allí |
+| `SWARMBLY_IMAGE` | `ghcr.io/sebastardito/swarmbly:latest` | Imagen que se ejecuta. `latest` es la última versión publicada; `edge` se construye con cada push a la rama `main` de este repositorio (no desde la rama git `edge`); `3.1.0`, etc., fijan una versión. También en Docker Hub como `sebastardito/swarmbly` cuando se publique allí |
 | `SWARMBLY_OLLAMA_URL` | `auto` | `auto` usa el Ollama incluido si está en marcha y, si no, el de esta computadora; o cualquier dirección, p. ej. `http://192.168.1.20:11434` |
 
 En cada arranque solo se vuelven a aplicar las direcciones de los servidores; lo demás que cambies en la interfaz se conserva en el volumen `swarmbly-data`.
@@ -250,7 +250,7 @@ Descarga los modelos donde corre Ollama (`ollama pull qwen2.5:3b` y `ollama pull
 ### Privacidad y límites
 
 - La interfaz se publica **solo en 127.0.0.1**. Dentro del contenedor escucha en todas las interfaces para que Docker llegue a ella, y por eso el registro muestra un aviso sobre una dirección que no es de bucle local. El token de sesión y las comprobaciones de host y origen siguen activos.
-- Sin la variante LAN, el contenedor no ve otras computadoras con Swarmbly: es una instalación de una sola computadora.
+- Sin la variante LAN, el contenedor no ve otras computadoras con Swarmbly de la red local: es una instalación de una sola computadora. Al relé de un círculo de confianza se llega con una conexión saliente, que la red por defecto permite, pero los círculos a través de un relé todavía no se han probado desde un contenedor.
 - En macOS, Ollama dentro de Docker usa la CPU (Docker no puede usar la GPU del Mac); ahí el instalador nativo es más rápido.
 - La imagen contiene el código completo de los tres componentes, como pide la AGPL para el software ofrecido en red ([`NOTICE`](../NOTICE)).
 

@@ -47,11 +47,15 @@ Date: ______________________
 form, plus the doctor export or `install.log` you choose to attach. There is no
 account, no telemetry, no analytics and no automatic upload.
 
-**What the doctor export contains.** The output of `swarmbly doctor`: operating
-system and Python versions, package names and versions, pass/fail checks, Ollama
-status, port checks, and the data-folder path. `install.log` contains the
-installer's steps and command output. Both can contain your username or
-home-folder path; remove or replace it before sending.
+**What the doctor export contains.** The App's doctor export (Settings → System
+→ Doctor export, or `swarmbly-app doctor-export`) is built from an allow-list:
+versions, operating system, Python, hardware class, whether Ollama answers and
+its model tags, the sandbox state, content-free network and connectivity counts,
+and recent error codes; it never contains names, addresses or paths under your
+home folder, and the App shows it before saving. For an install problem,
+`swarmbly doctor` (the installer's check) and `install.log` add pass/fail checks,
+package versions, port checks and the installer's steps; those two can contain
+your username or home-folder path, so remove or replace it before sending.
 
 **What it never contains.** Your documents, conversations, prompts, answers,
 model files, API keys, node private keys, invitations, circle member ids,
@@ -127,12 +131,17 @@ Fecha: ______________________
 más el informe del doctor o el `install.log` que decidas adjuntar. No hay
 cuenta, telemetría, analítica ni subida automática.
 
-**Qué contiene el informe del doctor.** La salida de `swarmbly doctor`:
-versiones del sistema y de Python, nombres y versiones de paquetes, comprobaciones
-correctas o fallidas, estado de Ollama, comprobaciones de puertos y la ruta de la
-carpeta de datos. `install.log` contiene los pasos del instalador y la salida de
-los comandos. Ambos pueden contener tu nombre de usuario o la ruta de tu carpeta
-personal; quítalos o sustitúyelos antes de enviar.
+**Qué contiene el informe del doctor.** La exportación de diagnóstico de la App
+(Ajustes → Sistema → Exportación de diagnóstico, o `swarmbly-app doctor-export`)
+se construye con una lista de lo permitido: versiones, sistema, Python, clase de
+hardware, si Ollama responde y sus etiquetas de modelo, el estado del entorno de
+código, contadores de red y conectividad sin contenido y los últimos códigos de
+error; nunca contiene nombres, direcciones ni rutas bajo tu carpeta personal, y la
+App la muestra antes de guardar. Para un problema de instalación, `swarmbly
+doctor` (la comprobación del instalador) e `install.log` añaden comprobaciones
+correctas o fallidas, versiones de paquetes, puertos y los pasos del instalador;
+esos dos pueden contener tu nombre de usuario o la ruta de tu carpeta personal,
+así que quítalos o sustitúyelos antes de enviar.
 
 **Qué no contiene nunca.** Tus documentos, conversaciones, prompts, respuestas,
 modelos, claves de API, clave privada del nodo, invitaciones, identificadores de

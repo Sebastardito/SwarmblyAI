@@ -6,6 +6,32 @@
 
 ## English
 
+> **Harness 1.4.6** · updated December 2026 · Sealed banks v3–v6 have run; v7 (for 3.5.2) was not run, because a fixed **golden set** of real conversations will compare versions from now on ([roadmap, phase 1](../docs/ROADMAP.md#now-four-phases-to-the-public-beta)).
+
+### What is here
+
+| Tool | What it does | Data |
+|---|---|---|
+| `run_bank.py` | Runs a **sealed** bank blind (below) | private, outside the repository |
+| `run_dev.py` | Runs and scores an open development battery: `dev/`, `dev_v3/`, `dev_list/` (recipe 4), `dev_code/` (recipe 5) | fictitious, in this folder |
+| `run_team.py`, `run_node_loss.py` | Team versus local, and node loss (honest partial answers) | `dev_team/`, `dev_node_loss/` |
+| `run_verifier.py` | The claim verifier of recipe 3 on an open set of claims | in this folder |
+| `two_node.py` | A loopback circle member and a non-member, for privacy mode | — |
+| `run_offlan.py` | Two computers and a relay, or one with `--loopback` (below) | content-free reports |
+| `fake_ollama.py`, `author_fake.py`, `mcp_catalog_server.py` | Deterministic stand-ins for CI: a model server, author services, an MCP catalogue | — |
+| `bank_selftest_v4/` | A fictitious bank that exercises every card field of the v4 format | fictitious |
+
+### What the sealed banks measured
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../docs/figures/sealed_banks_dark.svg">
+  <img alt="Bar charts. Approved observations per bank: v4.1 22/96 and v4.2 44/96 on 3.4.0; v5.1 31/96 and v5.2 26/95 on 3.5.0; v6.1 39/96, v6.2 56/96 and v6.3 62/96 on 3.5.1. Real leaks of a private word: 3, 6, 3, 6, 0, 6 and 3 observations." src="../docs/figures/sealed_banks_light.svg" width="720">
+</picture>
+
+Each bank is new and runs once on one published release, so the bars are not a trend: they show what each release looked like to a blind judge. The results with their criteria are in the release notes ([3.4.0](../CHANGELOG.md), [3.5.1](../docs/releases/v3.5.1.md), [3.5.2](../docs/releases/v3.5.2.md)).
+
+### Running a sealed bank
+
 `run_bank.py` runs a **sealed** S2/S3 benchmark bank against Swarmbly AI. The bank stays private, outside this repository; the harness reads it by itself and **never prints a question, a document or an answer**, only case IDs, timings and counts.
 
 ```mermaid
@@ -281,6 +307,32 @@ Requirements: Swarmbly installed (the installer's `.venv`, or `--python`), Ollam
 ---
 
 ## Español
+
+> **Arnés 1.4.6** · actualizado en diciembre de 2026 · Se corrieron los bancos sellados v3–v6; el v7 (para la 3.5.2) no se corrió, porque a partir de ahora un **conjunto de oro** fijo de conversaciones reales comparará las versiones ([hoja de ruta, fase 1](../docs/ROADMAP.md#ahora-cuatro-fases-hasta-la-beta-pública)).
+
+### Qué hay aquí
+
+| Herramienta | Qué hace | Datos |
+|---|---|---|
+| `run_bank.py` | Corre a ciegas un banco **sellado** (abajo) | privados, fuera del repositorio |
+| `run_dev.py` | Corre y puntúa una batería abierta de desarrollo: `dev/`, `dev_v3/`, `dev_list/` (receta 4), `dev_code/` (receta 5) | ficticios, en esta carpeta |
+| `run_team.py`, `run_node_loss.py` | Equipo frente a local, y pérdida de un nodo (respuestas parciales honestas) | `dev_team/`, `dev_node_loss/` |
+| `run_verifier.py` | El verificador de la receta 3 sobre un conjunto abierto de afirmaciones | en esta carpeta |
+| `two_node.py` | Un miembro de círculo en loopback y un no miembro, para el modo de privacidad | — |
+| `run_offlan.py` | Dos computadoras y un relé, o una con `--loopback` (abajo) | informes sin contenido |
+| `fake_ollama.py`, `author_fake.py`, `mcp_catalog_server.py` | Sustitutos deterministas para la integración continua: un servidor de modelos, servicios de autores, un catálogo MCP | — |
+| `bank_selftest_v4/` | Un banco ficticio que ejercita cada campo de ficha del formato v4 | ficticios |
+
+### Qué midieron los bancos sellados
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../docs/figures/sealed_banks_dark.svg">
+  <img alt="Gráficos de barras. Observaciones aprobadas por banco: v4.1 22/96 y v4.2 44/96 en 3.4.0; v5.1 31/96 y v5.2 26/95 en 3.5.0; v6.1 39/96, v6.2 56/96 y v6.3 62/96 en 3.5.1. Fugas reales de una palabra privada: 3, 6, 3, 6, 0, 6 y 3 observaciones." src="../docs/figures/sealed_banks_light.svg" width="720">
+</picture>
+
+Cada banco es nuevo y se corre una vez sobre una versión publicada, así que las barras no son una tendencia: muestran cómo vio cada versión un juez ciego. Los resultados con sus criterios están en las notas de versión ([3.4.0](../CHANGELOG.md), [3.5.1](../docs/releases/v3.5.1.md#español), [3.5.2](../docs/releases/v3.5.2.md#español)). La figura está en inglés.
+
+### Correr un banco sellado
 
 `run_bank.py` ejecuta un banco S2/S3 **sellado** contra Swarmbly AI. El banco sigue siendo privado y vive fuera de este repositorio. El arnés lo lee por sí mismo y **nunca muestra una pregunta, un documento ni una respuesta**: solo identificadores de caso, tiempos y conteos.
 
