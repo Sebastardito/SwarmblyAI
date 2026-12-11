@@ -74,6 +74,7 @@ T = {
   "quick": "Instalación rápida — todo lo recomendado, explicado ahora y sin más preguntas",
   "custom": "Instalación personalizada — paso a paso, decides cada cosa",
   "doctor": "Comprobar una instalación existente",
+  "update": "Actualizar — tras bajar una versión nueva: solo los paquetes de Swarmbly y el lanzador",
   "uninstall": "Desinstalar",
   "exit": "Salir",
   "choice": "Elige una opción",
@@ -123,7 +124,7 @@ T = {
   "why_shortcuts": "Un comando «swarmbly» para abrir la app, «swarmbly doctor» para comprobarla, y un acceso directo en el escritorio.",
   "step_doctor": "Comprobación final",
   "summary": "Resumen",
-  "start_hint": "Para empezar: {cmd}  (o el acceso directo «Swarmbly» del escritorio)",
+  "start_hint": "Para empezar: {cmd}  (o ./launch.sh en esta carpeta, o el acceso directo «Swarmbly» del escritorio)",
   "pending_title": "Pendiente (necesita tu intervención):",
   "launch_now": "¿Abrir Swarmbly ahora?",
   "uninstall_what": "Se borrarán el entorno (.venv), los lanzadores y los accesos directos. Tus datos (conversaciones, configuración) se conservan.",
@@ -150,6 +151,7 @@ T = {
   "quick": "Quick install — everything recommended, explained now, no further questions",
   "custom": "Custom install — step by step, you decide each item",
   "doctor": "Check an existing installation",
+  "update": "Update — after pulling a new version: Swarmbly's packages and the launcher only",
   "uninstall": "Uninstall",
   "exit": "Exit",
   "choice": "Choose an option",
@@ -199,7 +201,7 @@ T = {
   "why_shortcuts": "A \"swarmbly\" command to open the app, \"swarmbly doctor\" to check it, and a desktop shortcut.",
   "step_doctor": "Final check",
   "summary": "Summary",
-  "start_hint": "To start: {cmd}  (or the \"Swarmbly\" desktop shortcut)",
+  "start_hint": "To start: {cmd}  (or ./launch.sh in this folder, or the \"Swarmbly\" desktop shortcut)",
   "pending_title": "Pending (needs you):",
   "launch_now": "Open Swarmbly now?",
   "uninstall_what": "The environment (.venv), launchers and shortcuts will be deleted. Your data (conversations, settings) is kept.",
@@ -877,17 +879,18 @@ def step_sources(ctx: Ctx) -> None:
 
 
 def _launcher_text(ctx: Ctx) -> tuple[str, str]:
-    doctor = f'"{sys.executable}" "{ROOT / "installer" / "install.py"}" --doctor'
+    """The ``swarmbly`` command: the same launcher as ``launch.sh`` (it starts
+    Ollama if needed, opens an App already running instead of a second one,
+    and opens the browser once the App answers)."""
+    launch = ROOT / "installer" / "launch.py"
     if IS_WIN:
         return "swarmbly.cmd", (
             "@echo off\r\n"
-            f'if /I "%~1"=="doctor" ( {doctor} & exit /b )\r\n'
-            f'"{ctx.app_entry}" %*\r\n')
+            f'"{ctx.py}" "{launch}" %*\r\n')
     return "swarmbly", (
         "#!/usr/bin/env bash\n"
-        "# Swarmbly AI launcher (written by the installer)\n"
-        f'if [ "${{1:-}}" = "doctor" ]; then exec {doctor}; fi\n'
-        f'exec "{ctx.app_entry}" "$@"\n')
+        "# Swarmbly AI launcher (written by the installer): swarmbly [--status|--stop|--background|doctor]\n"
+        f'exec "{ctx.py}" "{launch}" "$@"\n')
 
 
 def step_shortcuts(ctx: Ctx) -> None:
@@ -1039,6 +1042,9 @@ def _data_dir() -> Path | None:
 
 
 # ---------------------------------------------------------------------------- flow
+# ``--update``: the code changed, nothing else did
+UPDATE_STEPS = ("step_python", "step_env", "step_modules", "step_shortcuts")
+
 STEPS = [
     ("step_python", "why_python", step_python),
     ("step_env", "why_env", step_env),
@@ -1054,8 +1060,8 @@ STEPS = [
 
 
 def menu(ui: UI) -> str:
-    options = [("quick", ui["quick"]), ("custom", ui["custom"]), ("doctor", ui["doctor"]),
-               ("uninstall", ui["uninstall"]), ("exit", ui["exit"])]
+    options = [("quick", ui["quick"]), ("custom", ui["custom"]), ("update", ui["update"]),
+               ("doctor", ui["doctor"]), ("uninstall", ui["uninstall"]), ("exit", ui["exit"])]
     ui.say(ui["menu"])
     for i, (_, label) in enumerate(options, 1):
         ui.say(f"  {i}. {label}")
@@ -1133,6 +1139,9 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("--custom", action="store_true", help="step by step")
     g.add_argument("--doctor", action="store_true", help="check an existing installation")
     g.add_argument("--uninstall", action="store_true")
+    g.add_argument("--update", action="store_true",
+                   help="after pulling a new version: reinstall Swarmbly's packages and the "
+                        "launcher only (no Ollama, models or extras)")
     ap.add_argument("--yes", "-y", action="store_true", help="with --quick: do not ask to start")
     ap.add_argument("--dry-run", action="store_true", help="show the plan, change nothing")
     ap.add_argument("--lang", choices=["es", "en"])
@@ -1154,7 +1163,8 @@ def main(argv: list[str] | None = None) -> int:
         print(ROOT_MESSAGE[lang])
         return 1
     mode = ("quick" if args.quick else "custom" if args.custom else
-            "doctor" if args.doctor else "uninstall" if args.uninstall else None)
+            "doctor" if args.doctor else "uninstall" if args.uninstall else
+            "update" if args.update else None)
     ui = UI(lang, interactive=True, dry=args.dry_run)
     ui.say(c("1", "═" * 60))
     ui.say(c("1", "  " + ui["title"]))
@@ -1172,6 +1182,14 @@ def main(argv: list[str] | None = None) -> int:
         return doctor(ctx)
     if mode == "uninstall":
         return uninstall(ctx)
+    if mode == "update":
+        ui.interactive = False
+        try:                              # the environment the installation recorded
+            recorded = json.loads((STATE / "install.json").read_text(encoding="utf-8")).get("venv")
+            if recorded and not args.venv:
+                ctx.venv = Path(recorded)
+        except (OSError, ValueError):
+            pass
     if mode == "quick":
         ui.say()
         quick_plan(ui, ctx)
@@ -1187,6 +1205,8 @@ def main(argv: list[str] | None = None) -> int:
     total = len(STEPS)
     for n, (key, why_key, fn) in enumerate(STEPS, 1):
         if mode == "quick" and key == "step_sources" and not ctx.sources:
+            continue
+        if mode == "update" and key not in UPDATE_STEPS:
             continue
         ui.header(n, total, ui[key], ui[why_key].format(ram=f"{ram_gb():.0f}")
                   if mode == "custom" else "")

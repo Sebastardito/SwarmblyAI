@@ -206,6 +206,8 @@ The full tables with intervals and the withdrawn results are in each component: 
 | Windows | double-click `install.bat`, or `.\install.ps1` in PowerShell |
 | Any system with Docker (to try it) | `docker compose up -d`, then open `http://localhost:8765`; with or without the bundled Ollama — see [`docs/DOCKER.md`](docs/DOCKER.md) |
 
+To start it afterwards: `./launch.sh` (macOS: double-click `launch.command`; Windows: `launch.bat`), or the `swarmbly` command. After a `git pull`, `./install.sh --update` reinstalls only Swarmbly's code. See [docs/INSTALL.md](docs/INSTALL.md).
+
 ```mermaid
 flowchart LR
   S(["install"]) --> Q{"Quick or custom?"}
@@ -267,6 +269,7 @@ SwarmblyAI/
 ├── SwarmblyApp/         mirror of github.com/Sebastardito/SwarmblyApp (never edited here)
 ├── installer/           install.py: the interactive installer (standard library only)
 ├── install.sh · install.command · install.ps1 · install.bat
+├── launch.sh · launch.command · launch.ps1 · launch.bat
 ├── Dockerfile · compose.yaml · docker/   container image and its services (app, Ollama, SearXNG)
 ├── components.lock      the component versions tested together
 ├── scripts/             sync_components.py, check_components.py, readme_figures.py
@@ -501,6 +504,8 @@ Las tablas completas con intervalos y los resultados retirados están en cada co
 | Windows | doble clic en `install.bat`, o `.\install.ps1` en PowerShell |
 | Cualquier sistema con Docker (para probar) | `docker compose up -d` y abre `http://localhost:8765`; con o sin el Ollama incluido, ver [`docs/DOCKER.md`](docs/DOCKER.md) |
 
+Para abrirlo después: `./launch.sh` (macOS: doble clic en `launch.command`; Windows: `launch.bat`), o el comando `swarmbly`. Tras un `git pull`, `./install.sh --update` reinstala solo el código de Swarmbly. Ver [docs/INSTALL.md](docs/INSTALL.md).
+
 ```mermaid
 flowchart LR
   S(["instalar"]) --> Q{"¿Rápida o personalizada?"}
@@ -562,6 +567,7 @@ SwarmblyAI/
 ├── SwarmblyApp/         espejo de github.com/Sebastardito/SwarmblyApp (nunca se edita aquí)
 ├── installer/           install.py: el instalador interactivo (solo biblioteca estándar)
 ├── install.sh · install.command · install.ps1 · install.bat
+├── launch.sh · launch.command · launch.ps1 · launch.bat
 ├── Dockerfile · compose.yaml · docker/   imagen de contenedor y sus servicios (app, Ollama, SearXNG)
 ├── components.lock      las versiones de los componentes probadas juntas
 ├── scripts/             sync_components.py, check_components.py, readme_figures.py

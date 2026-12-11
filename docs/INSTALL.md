@@ -30,8 +30,30 @@ The first screen explains what Swarmbly is and asks how to install:
 
 1. **Quick install** — shows everything it will do (including which models and how many GB) and asks once to start. From then on there are no questions. Steps that need an administrator password (installing Ollama or pdftotext through the system package manager on Linux) are skipped and listed at the end with the exact command.
 2. **Custom install** — goes through each step, explains it and lets you accept or skip it, choose the environment folder, the models and a documents folder for the local memory.
-3. **Check an existing installation** (`--doctor`).
-4. **Uninstall** (`--uninstall`).
+3. **Update** (`--update`) — after pulling a new version (`git pull`): reinstalls only Swarmbly's three packages and the launcher, in seconds; Ollama, the models and the extras are left as they are.
+4. **Check an existing installation** (`--doctor`).
+5. **Uninstall** (`--uninstall`).
+
+### Starting Swarmbly
+
+| System | Command |
+|---|---|
+| macOS | double-click `launch.command`, or `./launch.sh` |
+| Linux | `./launch.sh` |
+| Windows | double-click `launch.bat`, or `.\launch.ps1` |
+| any, after installing | `swarmbly` (the command the installer adds), or the desktop shortcut |
+
+The launcher starts Ollama if it is not running (the Ollama app on macOS, otherwise `ollama serve`; if you asked the App to start Ollama with your own settings in Settings → Ollama, the App does it), starts the App and opens the browser once it answers. If Swarmbly is already open it only opens the browser, so two Apps never share one data folder.
+
+```
+./launch.sh                  start and open (Ctrl+C closes it)
+./launch.sh --background     start detached; log in .swarmbly/logs/app.log
+./launch.sh --status         is it running, on which port, is Ollama answering
+./launch.sh --stop           stop the App started with --background
+./launch.sh --logs           last lines of the background log
+./launch.sh doctor           check the installation
+./launch.sh --port 8766      another port; --no-browser, --no-ollama, --data-dir also exist
+```
 
 ### What each step does
 
@@ -55,6 +77,7 @@ Everything is written to `install.log` in this folder.
 ```
 --quick            quick install, no questions (with --yes: not even "start?")
 --custom           step by step
+--update           after a git pull: Swarmbly's packages and the launcher only
 --doctor           check an existing installation
 --uninstall        remove the environment, launchers and shortcuts (data kept unless you confirm)
 --dry-run          show the plan and the commands, change nothing
@@ -168,8 +191,30 @@ La primera pantalla explica qué es Swarmbly y pregunta cómo instalar:
 
 1. **Instalación rápida**: muestra todo lo que hará (incluidos qué modelos y cuántos GB) y pregunta una vez si empieza. Desde ahí no hay más preguntas. Los pasos que necesitan contraseña de administrador (instalar Ollama o pdftotext con el gestor de paquetes en Linux) se omiten y se listan al final con el comando exacto.
 2. **Instalación personalizada**: recorre cada paso, lo explica y deja aceptarlo u omitirlo, elegir la carpeta del entorno, los modelos y una carpeta de documentos para la memoria local.
-3. **Comprobar una instalación existente** (`--doctor`).
-4. **Desinstalar** (`--uninstall`).
+3. **Actualizar** (`--update`) — después de bajar una versión nueva (`git pull`): reinstala solo los tres paquetes de Swarmbly y el lanzador, en segundos; Ollama, los modelos y los extras quedan como están.
+4. **Comprobar una instalación existente** (`--doctor`).
+5. **Desinstalar** (`--uninstall`).
+
+### Abrir Swarmbly
+
+| Sistema | Comando |
+|---|---|
+| macOS | doble clic en `launch.command`, o `./launch.sh` |
+| Linux | `./launch.sh` |
+| Windows | doble clic en `launch.bat`, o `.\launch.ps1` |
+| cualquiera, ya instalado | `swarmbly` (el comando que añade el instalador), o el acceso directo del escritorio |
+
+El lanzador inicia Ollama si no está corriendo (la app de Ollama en macOS; si no, `ollama serve`; si pediste que la App inicie Ollama con tus ajustes en Ajustes → Ollama, lo hace la App), inicia la App y abre el navegador cuando responde. Si Swarmbly ya está abierto, solo abre el navegador, para que nunca haya dos Apps sobre la misma carpeta de datos.
+
+```
+./launch.sh                  inicia y abre (Ctrl+C lo cierra)
+./launch.sh --background     inicia en segundo plano; registro en .swarmbly/logs/app.log
+./launch.sh --status         si está abierto, en qué puerto, si Ollama responde
+./launch.sh --stop           cierra la App iniciada con --background
+./launch.sh --logs           últimas líneas del registro en segundo plano
+./launch.sh doctor           comprueba la instalación
+./launch.sh --port 8766      otro puerto; también --no-browser, --no-ollama, --data-dir
+```
 
 ### Qué hace cada paso
 
@@ -193,6 +238,7 @@ Todo queda registrado en `install.log`, en esta carpeta.
 ```
 --quick            instalación rápida, sin preguntas (con --yes: ni siquiera «¿empezar?»)
 --custom           paso a paso
+--update           tras un git pull: solo los paquetes de Swarmbly y el lanzador
 --doctor           comprobar una instalación existente
 --uninstall        borra el entorno, los lanzadores y los accesos directos (los datos se conservan salvo que lo confirmes)
 --dry-run          muestra el plan y los comandos, sin cambiar nada

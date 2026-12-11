@@ -141,7 +141,8 @@ jobs:
         run: |
           stage="build/swarmbly-${VERSION}"
           mkdir -p "$stage"
-          cp install.sh install.command install.bat install.ps1 README.md LICENSE NOTICE \
+          cp install.sh install.command install.bat install.ps1 \
+             launch.sh launch.command launch.bat launch.ps1 README.md LICENSE NOTICE \
              components.lock "$stage"/
           cp -R installer SwarmblyCore SwarmblyLCE SwarmblyApp scripts "$stage"/
           mkdir -p "$stage/docs/releases"
