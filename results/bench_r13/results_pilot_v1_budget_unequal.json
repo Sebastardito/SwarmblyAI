@@ -1,10 +1,10 @@
 {
   "kind": "exploratory-pilot",
-  "prereg": "/Users/seb/Documents/Harness/LCE/docs/PREREGISTRATION_BENCH_R1X_ES.md",
+  "prereg": "docs/PREREGISTRATION_BENCH_R1X_ES.md",
   "provenance": {
     "git_commit": "5f292f800d8c1a9c49a104e4d590334608bac4a6",
     "git_dirty": true,
-    "prereg": "/Users/seb/Documents/Harness/LCE/docs/PREREGISTRATION_BENCH_R1X_ES.md",
+    "prereg": "docs/PREREGISTRATION_BENCH_R1X_ES.md",
     "prereg_sha256": "7b7e7751a9018519ee65fac83a675e7a8feddd50aa994768fb15e05b0939df88",
     "ollama_version": "0.40.2",
     "models": {

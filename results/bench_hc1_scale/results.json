@@ -4243,7 +4243,7 @@
   "provenance": {
     "git_commit": "7baf5b00cddb323ca5a3ad9056de037c04311d02",
     "git_dirty": false,
-    "prereg": "/Users/seb/Documents/Harness/LCE/docs/PREREGISTRATION_BENCH_R1X_ES.md",
+    "prereg": "docs/PREREGISTRATION_BENCH_R1X_ES.md",
     "prereg_sha256": "f301ef668391b59aa2e6e32447d751c3db228628dcc2f7a3e54d0cc10a4f9f70",
     "ollama_version": "0.40.2",
     "models": {

@@ -2,6 +2,11 @@
 
 Earlier versions are described in their release notes (v0.1.0, v0.1.1) and in `docs/`.
 
+## Unreleased
+
+- Packaging: the licence is declared as an SPDX expression (`license = "AGPL-3.0-or-later"`, PEP 639) instead of a table plus a classifier, which newer setuptools reports as deprecated; `setuptools>=77` is required to build.
+- Recorded results no longer carry absolute paths of the machine that produced them (`results/**/*.json`): paths are relative to the repository.
+
 ## 0.2.1 — Glossaries as people write them (2026-11-17)
 
 Released with Swarmbly App 0.6.0 and Swarmbly AI 3.3.0. The research results of 0.1.x and the C1 behaviour of 0.2.0 are unchanged, except for the glossary formats below.

@@ -1,10 +1,10 @@
 {
  "kind": "A/A (Enmienda 6c)",
- "prereg": "/Users/seb/Documents/Harness/LCE/docs/PREREGISTRATION_BENCH_R1X_ES.md",
+ "prereg": "docs/PREREGISTRATION_BENCH_R1X_ES.md",
  "provenance": {
   "git_commit": "a05b234d9092302c26e6a4922533cb7251893292",
   "git_dirty": false,
-  "prereg": "/Users/seb/Documents/Harness/LCE/docs/PREREGISTRATION_BENCH_R1X_ES.md",
+  "prereg": "docs/PREREGISTRATION_BENCH_R1X_ES.md",
   "prereg_sha256": "62294aeb87121902da6ad66945ae4bc9f3dd2d54e4a7d91a95ef7510d7300693",
   "ollama_version": "0.40.2",
   "models": {
