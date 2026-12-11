@@ -217,6 +217,7 @@ version is not bumped yet.
 
 - Version 0.9.0b1. The licence is an SPDX expression (`license = "AGPL-3.0-or-later"`, PEP 639) with the licence files listed, instead of a table plus a classifier that newer setuptools reports as deprecated; building needs `setuptools>=77`.
 - Documents: the changelog of 0.1.0–0.7.0 moved to `docs/history/`, with the phase-0 audit and the model-family SWIP draft; `INSTALL.md` says that the whole distribution installs from the SwarmblyAI repository.
+- Documentation brought up to 0.9: the README (status, what the App does, what is new in 0.9, what has been measured, a tour), the user guide (reasoning, recipes, searching online and reading pages, species, circles across the internet, connectivity, Settings → Ollama and → Online search, the update notice), the limitations (items 3, 21, 23, 26, 34 and 35 revised; 42–50 new: page reading, ranking heuristics, GBIF, reasoning models, Settings → Ollama, the untested internet beta, updates without signed installers, Spanish receipt fields, nothing measured since 0.8.2), P2P testing (test C through a relay with enrolment), the architecture (a module map), security and contributing; every user document is bilingual, English then Spanish, with the same sections. New screenshots and an animated demo from the preview mode.
 - Fix: the update notice did not read a PEP 440 pre-release such as `0.9.0b1` (the form of the package version), so a beta App never showed a newer release; both `0.9.0b1` and `0.9.0-beta.1` now sort before `0.9.0`.
 
 **Code review of 10 December 2026.**

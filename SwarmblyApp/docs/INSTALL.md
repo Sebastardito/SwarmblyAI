@@ -1,14 +1,14 @@
-# Installation & first run
+# Installation and first run · Instalación y primer arranque
 
 > **To install the whole of Swarmbly AI (recommended)**, use the installer of the distribution repository: [SwarmblyAI · INSTALL](https://github.com/Sebastardito/SwarmblyAI/blob/main/docs/INSTALL.md) (`./install.sh`, then `./launch.sh`). This page installs the App on its own. · **Para instalar Swarmbly AI completo (recomendado)**, usa el instalador del repositorio de la distribución (enlace arriba); esta página instala solo la App.
 
-*[Español](#español) below.*
+> **Updated for 0.9.0b1** (December 2026) · **[English](#requirements)** · **[Español](#español)**
 
 ## Requirements
 
 | | Needed | Notes |
 |---|---|---|
-| Python | 3.11 or newer | CI runs 3.11–3.13 |
+| Python | 3.11 or newer | CI runs 3.11–3.13; 3.14 has not been tested yet |
 | git | yes, for the first install | Installs the pinned SwarmblyAI and SwarmblyLCE commits |
 | Model runner | recommended | [Ollama](https://ollama.com/download), or any OpenAI-compatible server (llama.cpp `--server`, vLLM) |
 | Memory | 8 GB works for 1–3B models | The first-run assistant computes a budget for your machine |
@@ -104,7 +104,7 @@ the optional `[sandbox]` extra is not installed (the recipe stays unavailable),
 started) and `4` an invalid data directory. Standard output gives the
 expected/measured time and peak memory. A person at the machine may add
 `--force` to override the floor explicitly after the warning; the umbrella
-installer never passes `--force` by itself. See [USER_GUIDE.md](USER_GUIDE.md#7-first-launch-the-code-sandbox-and-the-doctor-export)
+installer never passes `--force` by itself. See [USER_GUIDE.md](USER_GUIDE.md#10-first-launch-the-code-sandbox-and-the-doctor-export)
 for what the first-launch notice does.
 
 ## First run
@@ -250,4 +250,4 @@ borrar la carpeta del repositorio y, si quieres, el directorio de datos.
 se debe a la marca oculta en `.venv` (el lanzador la corrige siempre); si
 moviste la carpeta, acepta reconstruir `.venv`; si pip falla con
 `git+https`, instala git; si no aparecen otros equipos, revisa
-[P2P testing](P2P_TESTING.md#4-if-discovery-fails).
+[Pruebas P2P](P2P_TESTING.md#4-si-el-descubrimiento-falla). Python 3.14 todavía no se ha probado.

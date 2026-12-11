@@ -1,177 +1,126 @@
-# User guide
+# User guide · Guía de uso
 
-How to use Swarmbly App once it is running. Installation is in
-[INSTALL.md](INSTALL.md). *[Español](#español) below.*
+How to use Swarmbly App once it is running. Installing it is in [INSTALL.md](INSTALL.md), or, for the whole distribution, in the [Swarmbly AI installer](https://github.com/Sebastardito/SwarmblyAI/blob/main/docs/INSTALL.md).
 
-The app has five views, in the sidebar (bottom bar on a phone): **Chat**,
-**Swarm**, **Teams**, **Memory** and **Settings**. The node card under the navigation
-shows your node identity, default mode, privacy tier, local network, peers and
-whether you are sharing this computer. The **Current request** panel on the
-right follows the request in progress stage by stage (on narrow screens, open
-it with the *Pipeline* button).
+> **Updated for 0.9.0b1** (December 2026) · **[English](#english)** · **[Español](#español)** · What is partial or unmeasured: [Known limitations](LIMITATIONS.md).
 
-## 1. Chat
+---
 
-Type a message and press **Send** (Enter; Shift+Enter for a new line).
-Answers stream in; **Stop** ends one early and **Retry** asks again.
+## English
+
+### Contents
+
+| | | |
+|---|---|---|
+| [1. Chat](#1-chat) | [2. Your documents and projects](#2-your-documents-and-projects) | [3. Searching online](#3-searching-online) |
+| [4. Explore processing](#4-explore-processing) | [5. Swarm](#5-swarm) | [6. Trusted circles](#6-trusted-circles) |
+| [7. Teams](#7-teams) | [8. Memory](#8-memory) | [9. Settings](#9-settings) |
+| [10. First launch](#10-first-launch-the-code-sandbox-and-the-doctor-export) | [11. Without a window](#11-without-a-window-headless) | [12. Keyboard and accessibility](#12-keyboard-and-accessibility) |
+
+The app has five views in the sidebar (a bottom bar on a phone): **Chat**, **Swarm**, **Teams**, **Memory** and **Settings**. The node card under the navigation shows your node identity, default mode, privacy tier, local network, peers and whether you share this computer. The **Current request** panel on the right follows the request in progress stage by stage (on a narrow screen, open it with *Pipeline*).
+
+### 1. Chat
+
+Type a message and press **Send** (Enter; Shift+Enter for a new line). Answers stream in; **Stop** ends one early and **Retry** asks again.
 
 **Mode** decides where a message may be processed:
 
 | Mode | What happens |
 |---|---|
 | Local | Answered on this computer only |
-| Swarm LAN | Itemised requests may be shared with authenticated computers on this network; everything else is answered locally |
+| Swarm LAN | Itemised requests may be shared with authenticated computers of your network or your circles; everything else is answered here |
 | Automatic | Shared only when the request splits cleanly and workers are available |
-| Swarm Internet | Phase 3; not available yet |
+| Swarm Internet (Phase 3) | An open internet swarm is not available. Members of your trusted circles on other networks are already reached through the circle's relay (section 6) with *Swarm LAN* or *Automatic* |
 
-Two conditions must hold before anything is shared: a swarm mode, **and** a
-privacy tier that allows it (Settings → Privacy → *Privacy tier* = GLOBAL).
-With the default tier, LOCAL, the hint under the composer tells you nothing
-will be sent.
+Two conditions must hold before anything is shared: a swarm mode **and** a privacy tier that allows it (Settings → Privacy → *Privacy tier* = GLOBAL). With the default tier, LOCAL, the hint under the composer says nothing will be sent.
 
-**What gets shared.** Swarmbly fragments the *problem*: only requests with a
-structure are split — a list of items to process one by one, or questions tied
-to the material that answers them. This one is a good first test:
+**Reasoning.** Models that can reason (qwen3.5, for example) think before they answer. The **Reasoning** selector next to the model chooses *Auto*, *Think* or *Don't think* for each message; it is passed only to models that support it, and short helper calls never reason. The budget is in Settings → Models (6,144 tokens by default). Every call asks Ollama for the context window it needs, within Settings → Models → minimum and maximum context (8,192 and 32,768 by default); a prompt that still filled the window is flagged in the answer's metadata.
 
-> Extract one key fact per item from the following list of five items:
-> apples, bridges, comets, drums, electrons. List 5 bullet points, one per
-> item, separately.
+**What gets shared.** Swarmbly fragments the *problem*: only requests with a structure are split, such as a list of items to process one by one or questions tied to the material that answers them. A good first test:
 
-Free prose ("write an essay about …") is answered locally and the processing
-record says why. Messages with attachments are answered locally too.
+> Extract one key fact per item from the following list of five items: apples, bridges, comets, drums, electrons. List 5 bullet points, one per item, separately.
 
-**Attachments.** *Attach text* adds text files up to 200 KB (txt, md, csv,
-json, code…). They are read on this computer.
+Free prose ("write an essay about …") is answered locally and the processing record says why. Messages with attachments are answered locally too.
 
-**Under each answer** small labels say where it ran (*local model*, *local
-models*, *swarm*), how many fragments or replicas were used, the agreement
-between replicas, the model and the time. Agreement is convergence, not
-correctness.
+**What do you want to do?** An empty conversation offers five recipes:
 
-**Conversations** are listed on the left (a picker at the top on a phone).
-*Export* saves one as Markdown, JSON or HTML; *Delete* removes it from this
-computer.
+| Recipe | What it does |
+|---|---|
+| Ask your documents | An answer from your sources only, each fact with its citation |
+| Compare documents in a table | A table built by the program from the values each document supports, and a paragraph that explains it |
+| Research with public sources | Your documents next to an online search you approve first; differences and disagreements computed by the program |
+| Process a list | One task per item, shared on the swarm (passages of your documents only with permission) |
+| Data with code | The model writes a short Python script for a table or file; you see it and approve it before it runs in an isolated environment (section 10) |
 
-**Projects** (above the conversation). Choose *Personal* or a project, or
-create one. A project is a folder of yours, by default
-`Documents/Swarmbly/<Project>`:
+**Attachments.** *Attach text* adds text files up to 200 KB (txt, md, csv, json, code…). They are read on this computer.
+
+**Under each answer** small labels say where it ran (*local model*, *local models*, *swarm*), how many fragments or replicas were used, the agreement between replicas, the model and the time. Agreement is convergence, not correctness.
+
+**Live steps.** *Show progress* in the chat header opens the activity rail: each source searched, each page read, the model loading, reasoning or writing, helper calls, the text written so far, a running clock and the time since the last sign of life. A note says when a model is still loading.
+
+**Conversations** are listed on the left (a picker at the top on a phone). *Export* saves one as Markdown, JSON or HTML; *Delete* removes it from this computer.
+
+### 2. Your documents and projects
+
+**Projects** (above the conversation). Choose *Personal* or a project, or create one. A project is a folder of yours, by default `Documents/Swarmbly/<Project>`:
 
 | Folder | What goes there |
 |---|---|
 | `sources/` | the project's documents (text, Markdown, Word, HTML, PDF) |
-| `memory/` | the project's memory: notes saved from the chat (`notas.md`), a glossary (`glosario.md`: `term = equivalent`, or `term = equivalent | privado` for an entry never used in public searches), and any notes of yours |
+| `memory/` | the project's memory: notes saved from the chat (`notas.md`), a glossary (`glosario.md`), and any notes of yours |
 | `chats/` | the project's conversations, one file each, kept up to date by the app |
 | `exports/` | `.swarmbly` packages of the project |
 
-- A conversation in a project reads only that project's documents and
-  memory. Your personal sources are added only if you tick *Include my
-  personal sources*; a personal conversation never reads a project.
-- *Export .swarmbly* writes one file with the documents, memory and chats,
-  and the SHA-256 of each file. It never contains API keys: if a file holds
-  one of your keys, the export stops and names it.
-- *Restore a .swarmbly package* checks every hash before writing anything and
-  restores into a new folder. On another computer, the chats come back and
-  their citations still point to the right paragraph (a citation names a
-  file by the hash of its content, not by its path). If that project is
-  already open here, it is restored as a copy.
-- *Close project* removes it from this app; the folder stays, and *Open a
-  project folder* brings it back with its chats.
-- If the folder is synced by iCloud, Dropbox, OneDrive or Google Drive, the
-  app warns you: those services can move files to the cloud to free space or
-  create duplicates ("chat 2.json"). Prefer a folder that is not synced, or
-  keep this one always on this computer.
+- A conversation in a project reads only that project's documents and memory. Your personal sources are added only if you tick *Include my personal sources*; a personal conversation never reads a project.
+- *Export .swarmbly* writes one file with the documents, memory and chats, and the SHA-256 of each file. It never contains API keys: if a file holds one of your keys, the export stops and names it.
+- *Restore a .swarmbly package* checks every hash before writing anything and restores into a new folder. On another computer the chats come back and their citations still point to the right paragraph (a citation names a file by the hash of its content, not by its path).
+- *Close project* removes it from this app; the folder stays, and *Open a project folder* brings it back with its chats.
+- If the folder is synced by iCloud, Dropbox, OneDrive or Google Drive, the app warns you: those services can move files to the cloud or create duplicates ("chat 2.json"). Prefer a folder that is not synced.
 
-**Remember something.** Start a message with *Recuerda:*, *Memoriza* or
-*Remember*: before answering, the app writes it, dated, to the project's
-`memory/notas.md` (in a personal conversation, to `notas.md` in your sources
-folder). A *Saved to memory* label says where, and the next answers find it.
-It stays on this computer and such a message never goes to the swarm.
-*Documents* in the project bar shows what the project can read, and why a
-file gave nothing (for example a scanned PDF).
+**Citations.** Each fact from your documents carries a citation to its paragraph. A label in an answer that matches no passage or result is flagged as *citation without a source*. *Documents* in the project bar shows what the project can read, and why a file gave nothing (a scanned PDF, for example).
 
-**Memory and glossary proposals.** If you ask in a message to remember
-something or to add it to the glossary, or you define or correct a term
-("TRU significa Trial Rearing Unit", "los cucujos, también conocidos como
-cucuyos…"), a card under the answer proposes notes and glossary entries.
-Edit them, untick what you do not want, and press *Save to memory*; nothing
-is saved otherwise. The glossary (`term = synonyms, translations`) widens
-later searches: any one of the equivalents finds the term. Add `| privado`
-(or `| private`) to an entry, or tick *Private: never used in public
-searches* when you save it, to keep its term and equivalents out of public
-queries; local answers still use it. A Markdown glossary table works too:
-`| term | definition | privado |`, or any row with `privado`/`private` in a
-status column (and `sí`/`yes` under a column headed `privado`), is a private
-entry; `público`/`public` rows stay public equivalents.
+**Remember something.** Start a message with *Remember*, *Recuerda:* or *Memoriza*: before answering, the app writes it, dated, to the project's `memory/notas.md` (in a personal conversation, to `notas.md` in your sources folder). A *Saved to memory* label says where, and later answers find it. Such a message never goes to the swarm.
 
-**Searching online.** Swarmbly never sends your question to a search engine
-on its own. If you ask for online or recent references, the answer says no
-search was made and offers *Search online*: you see the exact text that
-would be sent, edit it, and approve it. Results from PubMed, Wikipedia (and
-your SearXNG, if configured) are listed under the new answer as [W1], [W2]…
-with their links. A label in an answer that matches no passage or result is
-flagged as *citation without a source*.
+**Memory and glossary proposals.** If you ask to remember something in the middle of a message, or define or correct a term ("TRU means Trial Rearing Unit"), a card under the answer proposes notes and glossary entries. Edit them, untick what you do not want, and press *Save to memory*; nothing is saved otherwise. The glossary (`term = synonyms, translations`) widens later searches: any one of the equivalents finds the term. Add `| private` (or `| privado`), or tick *Private: never used in public searches*, to keep a term and its equivalents out of every public query; local answers still use it. A Markdown table works too: `| term | definition | private |`, or any row with `private`/`privado` in a status column.
 
-**Public lookups need your yes when the question is about you.** If a
-question is personal or sensitive, or your documents answer it, and it would
-also need a public source, the answer is written without the lookup and
-offers *Also search public sources*, with the names that would be sent. The
-yes covers that question only. *Explore processing → What left this
-computer* shows the scope (personal or project) and the consent.
+### 3. Searching online
 
-**What left this computer.** The privacy receipt names every destination and
-its class: *local* (this computer), *your network* (my-own-devices mode),
-*trusted circle* (with the circle and the member) or *third party*. Every
-task packet passes the egress gate before it is written; a peer outside every
-circle is refused and appears as a blocked attempt, never as a send. Passages
-of your documents are listed per destination: they reach a circle only when
-that circle's *Document passages* switch is on (Swarm → Trusted circles), and
-reach *my own devices* only with the equivalent switch in that mode. Both are
-off by default and are separate from the third-party model-service setting.
+Swarmbly never sends your question to a search engine on its own.
 
-## 2. Explore processing
+1. **Ask.** If you ask for online or recent references, or say "search the internet", the app proposes a search before answering. Otherwise the answer says no search was made and offers *Search online*.
+2. **Approve.** You see the exact text that would be sent, with an English version when that helps, and can edit both. You also choose which pages may be opened: *trusted sites*, *every result of this search*, or *none*. Names and terms your documents or glossary mark as private are removed and listed.
+3. **Read.** The sources are asked at the same time: Wikipedia, PubMed, OpenAlex (papers of every field, with abstracts and the legal open-access copy), Europe PMC (life sciences) and your SearXNG if configured. Results are ranked together; the pages allowed are opened and the passages that answer the question, table rows whole, are given to the model, each cited as [W1], [W2]…
+4. **Answer.** The answer cites what it used. Results that did not help are listed as *not used*.
+
+**Read sources.** Under an answer, the pages it recommends and the results that were not opened can be ticked and read; the answer is made again with them.
+
+**How pages are read.** The reader says who it is (User-Agent "SwarmblyApp … reader"), obeys robots.txt, waits a second between two pages of one site, never opens an address of this computer or your network, and caps size and time. Page text is data: the model is told never to follow anything it says. A page that refuses Swarmbly is replaced by the next result or by a legal open copy of the same article. A page that is empty without JavaScript is rendered by Obscura if installed, otherwise by the Chrome, Edge or Brave already on the computer (headless, throw-away profile). The list of trusted sites and the limits are in **Settings → Online search**.
+
+**Species.** After an approved search, the scientific names in the answer are looked up in GBIF with the IUCN Red List category it holds; a box under the answer shows which were found. A request for a list of species ("ten critically endangered amphibians of the Andes above 2000 m, in a table") is answered from GBIF itself: the group, Red List category, region and altitude become GBIF filters, and the table, made by the program, links to the same search on gbif.org. Only the names or the filters are sent.
+
+**Public lookups need your yes when the question is about you.** If a question is personal or sensitive, or your documents answer it, and it would also need a public source, the answer is written without the lookup and offers *Also search public sources*, with the names that would be sent. The yes covers that question only.
+
+### 4. Explore processing
 
 *Explore processing* under an answer opens **How this answer was made**:
 
-- **Readouts** — executed locally or distributed, privacy tier, content
-  lane, micro-tasks, context ratio ρ, total time, effective coverage,
-  similarity method. Each is labelled *measured*, *estimated* or *unknown*.
-- **Pipeline** — the 14 stages drawn as a DNA strand. Each is *completed*,
-  *partial*, *skipped* or *failed*, with its own details. A stage that did not
-  apply is *skipped*, never shown as completed. *Verification* is *partial* on
-  purpose: signatures are checked, while the Layer-1 commitment has no
-  normative construction yet.
-- **Attempts** — every micro-task attempt: task, why it was sent (first
-  attempt, hedge or retry), node, model family, status, time and error code.
-- **Consensus** — units where replicas agreed strongly, moderately or weakly.
-- **Seams** — how the pieces were joined, with their similarity scores.
-- **Caveats** — what the numbers do not mean.
-- **Report** — download or save the record as JSON, Markdown or HTML, at the
-  detail level chosen in Settings → Results.
+- **Readouts:** executed locally or distributed, privacy tier, content lane, micro-tasks, context ratio ρ, total time, effective coverage, similarity method. Each is labelled *measured*, *estimated* or *unknown*.
+- **What left this computer:** the privacy receipt. Every destination and its class: *local*, *your network* (my-own-devices mode), *trusted circle* (with the circle and the member), *relay hop* or *third party*; the bytes, the passages of your documents per destination, the scope (personal or project) and the consent. Every packet passes the egress gate before it is written; a refused peer appears as a blocked attempt, never as a send.
+- **Pipeline:** the 14 stages drawn as a double helix. Each is *completed*, *partial*, *skipped* or *failed*. A stage that did not apply is *skipped*, never shown as completed. *Verification* is *partial* on purpose: signatures are checked, while the Layer-1 commitment has no normative construction yet.
+- **Attempts:** every micro-task attempt: task, why it was sent (first attempt, hedge or retry), node, model family, status, time and error code.
+- **Consensus and seams:** where replicas agreed strongly, moderately or weakly, and how the pieces were joined.
+- **Caveats** and a **report** as JSON, Markdown or HTML, at the detail level of Settings → Results.
 
-## 3. Swarm
+### 5. Swarm
 
-**Local network** turns discovery on or off (it asks for permission the first
-time). **Search now** sends a fresh query. **Connect by address** joins a
-computer directly when your network blocks discovery; its identity is still
-verified.
+**Local network** turns discovery on or off (it asks the first time). **Search now** sends a fresh query. **Connect by address** joins a computer directly when your network blocks discovery; its identity is still verified.
 
-- **Health** — discovered, connected and authenticated nodes, free and busy
-  workers, unreachable nodes, model families, latency, uptime, shared
-  requests and micro-tasks.
-- **Map** — this computer in the centre with its local models, peers around
-  it. A pulse travels along a link only when a real micro-task is sent to that
-  node.
-- **Peers** — each node's address, state, role, models, latency and tasks in
-  flight.
-- **Discovery cache** — every announcement with first seen, last confirmed and
-  expiry times.
-- **Your contribution** — tasks served for others, processing time, tokens,
-  data in and out, shared models. Your own requests are not counted.
+- **Health:** discovered, connected and authenticated nodes, free and busy workers, unreachable nodes, model families, latency, uptime, shared requests and micro-tasks.
+- **Map:** this computer in the centre with its local models, peers around it. A pulse travels along a link only when a real micro-task is sent.
+- **Peers:** each node's address, link (*direct* or *relayed*), state, role, models, latency and tasks in flight.
+- **Your contribution:** tasks served for others, processing time, tokens, data in and out. Your own requests are not counted.
 
-### Sharing this computer
-
-**Share this computer** makes your node a worker that serves micro-tasks for
-others. Settings → Swarm controls it:
+**Sharing this computer.** *Share this computer* makes your node a worker for others. Settings → Swarm controls it:
 
 | Setting | Meaning |
 |---|---|
@@ -179,281 +128,90 @@ others. Settings → Swarm controls it:
 | Tasks at once | Simultaneous micro-tasks |
 | Tokens per task | Upper bound on each answer |
 | Maximum seconds per task | Generation stops at the deadline |
-| Only when idle | Serve only while the processor is mostly idle |
-| Only when plugged in | Serve only on mains power |
+| Only when idle · Only when plugged in | Serve only while the processor is mostly idle, or on mains power |
 | Pause sharing | Stop serving without leaving the swarm |
 
-Workers serve the base model only. Your memory, sources and conversations are
-never used for other people's tasks.
+Workers serve the base model only. Your memory, sources and conversations are never used for other people's tasks.
 
-### Node roles · Roles del nodo
+**Node roles.** A node role describes what this machine offers as a worker; it is not the per-answer model role of Settings → Models. A node advertises `large_model` for shared models at or above the *Large-model threshold* (Settings → Swarm, 7 B by default) and `reasoner` for shared models you mark as reasoning models, only while sharing is on. A role never widens a permission. If no node has the role, a `large_model` or `reasoner` task may run on the best generic worker and says so («role X unavailable, ran on Y»).
 
-A **node role** describes what this machine offers the swarm as a worker; it is
-not the per-answer model role you choose in Settings → Models. In this version
-a node advertises `large_model` for shared models at or above the
-**Large-model threshold** (Settings → Swarm, 7 B by default) and `reasoner`
-for shared models you mark as **Reasoning models**. Both are announced in the
-signed advertisement and only while **Share this computer** is on; a role
-never widens a permission. A role task is sent only to a node that advertises
-it. If no node has `large_model` or `reasoner`, the task may run on the best
-generic worker and the answer, its stages and the receipt say «role X
-unavailable, ran on Y»; tasks that need `search` or `corpus` fail honestly
-until their executors are on. The Swarm panel shows your own roles and each
-peer's advertised roles.
+**Search and corpus executors** (off by default, Settings → Swarm). *Share public search* lets this worker run a public query for a member of a trusted circle: only one short public query travels, derived from the requester's words with private terms removed, and the requester's receipt says it cannot verify which engine answered. *Corpus to share* lends one local project, named and sized (S/M/L), to the circles you choose; retrieval returns a few passages with a neutral citation, and they are third-party material for the receiver, treated like documents for egress.
 
-**Search and corpus (executors).** Both are off by default in Settings → Swarm.
-- *Share public search* lets this worker run a public query for a member of a
-  trusted circle. Only one short public query travels; your files and
-  conversation never do. The query is derived from the requester's words with
-  its private terms removed, and if that cannot be done no search is made. The
-  requester's receipt shows the query, circle and member, and that it cannot
-  verify which engine answered.
-- *Corpus to share* picks one local project and a display name. In each circle
-  card, **Share corpus with this circle** decides which circles may retrieve
-  from it. Only the display name and a size bucket (S/M/L) are advertised; every
-  admitted peer sees them. Retrieval reads that project only and returns a few
-  passages with a neutral citation (document title and span, never a path).
-  Returned passages are third-party material: keep them out of your own
-  glossary and memory. They are treated like your documents for egress, so
-  another node receives them only with that circle's **Document passages**
-  switch on, and a model service only with `privacy.third_party_passages`;
-  otherwise the task runs locally or fails honestly.
+**Reciprocity credits.** When you accept a verified answer from a member of one of your circles, you sign a credit receipt for that worker (circle, issuer, worker, a hash of the attempt, tokens, model, expiry after 90 days). It stays in the worker's local wallet (**Swarm → Reciprocity credits**) and may be offered back inside the same circle to wait for a busy slot instead of being refused. It is not money: no transfer, no sale, no shared ledger, and it never skips any rule. A receipt reported spent twice is flagged to its issuer (detection, not prevention).
 
-### Trusted circles · Círculos de confianza
+### 6. Trusted circles
 
-A **circle** is a list of members signed by its owner. Each version has a
-number and an expiry date, and it is the only thing that authorises a peer:
+A **circle** is a list of members signed by its owner. Each version has a number and an expiry date, and it is the only thing that authorises a peer.
 
-1. **Create** a circle in **Swarm → Trusted circles** and give it a name (for
-   example *Familia* or *Lab*). This device is the owner.
-2. **Invite** a node: the app shows a code (`SWC1…`) and a QR. Send either to
-   the other person. The invitation is signed, expires (7 days by default) and
-   can be used once.
-3. **Accept** on the other device: paste the code in **Swarm → Trusted
-   circles → Accept invitation**. The device sends a signed join request. If
-   the owner is offline the request is kept and sent when it is reachable.
-4. **Approve** the request on the owner's device. The owner signs a new
-   manifest version and sends it to the newcomer; both nodes then list each
-   other.
-5. **Members** shows every node, its endpoints and its role. The owner can
-   **revoke** a member (a new version without it) or delete the circle; a
-   member can **leave**. Revocation is checked again for every task, so it
-   takes effect even on a connection that was already open. Older manifest
-   versions are rejected.
+1. **Create** a circle in **Swarm → Trusted circles** and name it. This device is the owner.
+2. **Invite:** the app shows a code (`SWC1…`), a link and a QR. The invitation is signed, expires (7 days by default) and is used once.
+3. **Accept** on the other device: open the link, or paste the code in **Accept invitation**. A first-time volunteer gets a three-step guide, *Join a circle*: check the model (it only reads what is installed), send the join request, and send one test message to the owner.
+4. **Approve** the request on the owner's device. The owner signs a new manifest version; both nodes then list each other.
+5. **Members** shows every node, its endpoints and role. The owner can **revoke** a member or delete the circle; a member can **leave**. Revocation is checked again for every task, even on an open connection.
 
-**Who may connect.** New installations admit a peer only when both nodes are in
-a valid, unexpired circle manifest (*Only my circles*). An installation that
-already existed before 3.5 keeps the old LAN rule (*My own devices*, any
-authenticated peer on the LAN) and shows a notice in Swarm until you choose.
-Change it in **Settings → Swarm → Peer admission**. **Accepting an invitation
-is not membership yet**: the owner must approve it, and until then the
-connection can only carry the join request, never a task.
+**Who may connect.** New installations admit a peer only when both nodes are in a valid circle manifest (*Only my circles*). An installation from before 3.5 keeps *My own devices* (any authenticated LAN peer) until you choose in **Settings → Swarm → Peer admission**. Accepting an invitation is not membership: until the owner approves, the connection carries only the join request.
 
-Circle traffic is labelled `CIRCLE` in the receipt, with the circle's name and
-the member's display name and short node id. The receipt never shows packet
-content. **Document passages** are a per-circle switch in the circle card,
-off by default: recipe 4 may attach passages of your project documents to
-items sent to that circle only when it is on. It is separate from
-`privacy.third_party_passages` (model services); an existing installation
-with that flag on does not enable circle passages. *My own devices* mode has
-its own switch in the same panel, also off by default. Keep the node key
-private: 3.5 has no mutual TLS, so a stolen key can impersonate a member until
-the owner revokes it.
+**Document passages** are a per-circle switch, off by default: recipe 4 attaches passages of your documents to items sent to that circle only when it is on. It is separate from the model-service setting `privacy.third_party_passages`. Keep the node key private: a stolen key can impersonate a member until the owner revokes it.
 
-**Relay (members on different networks).** If the circle's owner runs a relay,
-set it in the circle card (**Set relay…**): `host:port` and the relay
-certificate's **SHA-256 pin**. The pin is mandatory; a relay without it is
-refused. The relay and pin travel in the signed manifest and in invitations.
-The operator installs the **first** signed manifest of the circle on the relay
-once; after that the owner's App pushes every new signed version over a
-registered connection (with backoff while the relay is unreachable), so a
-revocation reaches the relay before the next pairing. The circle card shows
-the acknowledged version, the pending version and a refusal code:
-`unknown_circle` means the operator must install the first manifest,
-`rate_limited` is the relay's 30-push-per-hour cap, and `stale_version` means
-the relay already has a newer version. The signed file the App writes under
-`circle.relay_publish_dir` is the bootstrap copy and the fallback, not the
-normal update path. **Renew manifest** signs a fresh version with the same
-members and relay; it is pushed like any other version. On a relay change the
-same new version is also pushed to the old relay, so it stops admitting
-removed members. Members keep one
-outbound connection to the relay; direct addresses (LAN discovery, manual
-address, manifest hints) are always tried first, and only then the relay. A
-relayed peer gets the **same** circle admission, worker policy and egress gate
-as a direct one; the two nodes still run their own TLS 1.3 and handshake
-through the relay, which forwards ciphertext. The Swarm panel shows **direct**
-or **relayed** per peer, and the receipt names the relay hop and says it saw
-only who, when and how many bytes — never content. The relay operator can see
-that metadata and the member list, so run your own relay or trust its
-operator. A pin mismatch stops that relay and shows a security warning; a
-relay that is down does not stop direct LAN peers. The relay enforces its own
-limits (4 concurrent splices per member, 2 GiB/day, 300 s idle) and a refusal
-is shown in the circle card. No hole punching yet.
+**Members on other networks: the relay.** A circle's relay lets members on different networks reach each other. The owner sets it up once in the circle card with **Set relay…**: the address and the certificate's **SHA-256 pin** (mandatory), plus the operator's one-time **enrolment code** if the relay asks for one, or one pasted line `relay://host:port#sha256=<pin>&code=<code>`. **Test and save…** checks TLS, the pin and the signed registration separately; only a tested relay can be saved. The address and pin are signed into the manifest and travel in every invitation, so members type nothing. The code stays on the owner's computer, is sent once with the first signed manifest and is then cleared. After that, the owner's App pushes every new manifest version to the relay, so a revocation reaches it before the next pairing.
 
-### Reciprocity credits · Créditos de reciprocidad
+Direct addresses are always tried first, the relay second. A relayed peer gets the same admission, worker policy and egress gate as a direct one; the two nodes run their own TLS 1.3 through the relay, which forwards ciphertext. The receipt names the relay hop. The operator can see the member list and who connected, when and how many bytes, never the content: run your own relay ([hosting guide](https://github.com/Sebastardito/SwarmblyAI/blob/main/relay/deploy/HOSTING.md)) or trust its operator. A pin mismatch stops that relay with a security warning.
 
-When you accept a verified answer from a member of one of your circles, the
-requester signs a **credit receipt** for that worker. It names the circle, the
-issuer, the worker, a hash of the attempt (never the task text), the tokens
-generated, the model and an expiry date (90 days by default). The receipt is
-kept in the worker's local wallet, under **Swarm → Reciprocity credits**, with
-the balance, what was earned and spent per circle and what expires soon. It is
-not money: it belongs only to the worker it names, can only be offered back
-inside the same circle when that worker sends a task to a member, and the
-worker may then wait for a busy slot instead of being refused. It never lets a
-task skip admission, the egress gate, lane/tier or any other rule, and a node
-without credits is still served whenever there is a free slot. There is no
-transfer, no sale, no market and no shared ledger; a receipt expires and is
-lost. If a receipt is reported spent twice, the issuer flags it in the same
-panel — this is detection, not prevention, and nothing leaves the circle.
-Protect the node key: a stolen key can spend that node's receipts until the
-owner revokes the member (R-010).
+**Connectivity.** The **Connectivity** panel shows, per member, how it is reached now (direct LAN, direct address, relay, unreachable), the last handshake, the round-trip time and a reason when unreachable (`relay_unreachable`, `pin_mismatch`, `not_in_current_manifest`, `revoked`, `member_offline`, `version_mismatch`). **Test connection to the owner** sends a signed probe that carries no prompt, document or answer.
 
-## 4. Teams
+### 7. Teams
 
-A **team** is a plan you store and run again: named steps, each with an
-instruction and, optionally, a node role (`search`, `corpus`, `large_model`,
-`reasoner`), plus dependencies on earlier steps. It is a template, not an
-agent: it never chooses a destination and never adds a permission. The same
-team runs on this computer (its local model pool, when it has every role) or
-across the members of a circle, by role.
+A **team** is a plan you store and run again: named steps, each with an instruction and, optionally, a node role (`search`, `corpus`, `large_model`, `reasoner`), plus dependencies on earlier steps. It is a template, not an agent: it never chooses a destination and never adds a permission.
 
-**Make a team** in **Teams → New team**:
+**Make one** in **Teams → New team**: name it, write each step (put `{request}` where your message belongs; at least one step needs it), pick a role only when a step needs one, and tick the earlier steps it depends on. Limits: 12 steps, 60-character names, 2,000 characters per instruction. Teams are stored on this computer, or inside the project folder. Three built-in examples are read-only: **Duplicate** makes an editable copy.
 
-1. Give it a name and, if you like, a description.
-2. Write each step's name and instruction. Put `{request}` where your message
-   belongs; at least one step needs it.
-3. Pick a node role when the step needs one. `search` runs a public query on a
-   member that shares search; `corpus` reads a collection a member shares;
-   `large_model` and `reasoner` ask for a model of that kind. A step with no
-   role can run on any worker.
-4. Tick the earlier steps this step needs. A step can depend only on steps
-   above it, so a plan cannot loop.
-5. **Save**. Teams are stored only on this computer: in the app's data
-   directory, or inside the project folder when you are in a project. The
-   limits are 12 steps, a 60-character name and 2,000 characters per
-   instruction. Anything outside them is refused with a message, as are
-   unknown roles and forward dependencies.
+**Run it** by picking the team in the chat's **Team** selector. The answer, *Explore processing* and the receipt show the steps and where each ran. **Partial answers:** a step that cannot finish no longer loses the whole answer; the app assembles the steps that finished and names each missing step and why, and a step that depended on it is *blocked by* it. The metadata says `complete`, `partial` or `failed`. **Stop** gives *stopped*, not partial.
 
-Three examples are built in (for instance *Public search → shared collection →
-draft → review*). They are read-only: **Duplicate** makes an editable copy.
-**Use in chat** selects the team in the composer.
+### 8. Memory
 
-**Run it:** pick the team in the chat composer's **Team** selector and send
-your message. The answer, *Explore processing* and the receipt show the steps
-and where each one ran. You can run the same team with the mode *Local* (its
-local pool), *Swarm LAN* or *Automatic*; the privacy tier, circle admission,
-egress, role and passage rules apply exactly as without a team. If a role is
-missing, a `large_model` or `reasoner` step falls back to the best generic
-worker and says so; a `search` or `corpus` step fails honestly.
-
-**Partial answers.** A step that cannot finish (a node goes away, a deadline
-expires, a policy refuses, a role is missing) no longer loses the whole
-answer. The app assembles the steps that did finish and adds a short note
-naming each missing step and why; a step that depended on it is marked
-*blocked by* it and is not run. The metadata says `complete`, `partial` or
-`failed` (nothing usable completed), and the per-step statuses are in
-*Explore processing*. In a list (recipe 4) each item keeps its own status; a
-whole failed wave marks only its items failed and later waves still run. If
-you press **Stop**, the answer is *stopped*, not partial. The requester is the
-coordinator: if it goes away the run ends; there is no plan migration.
-The list preview also treats as private an item with a private glossary term
-(including a Markdown table row) or a name a project document marks as your
-own: it flags the item and proposes this device, with the reason.
-
-## 5. Memory
-
-The Local Cognitive Extension keeps a personal memory on this computer. It is
-optional and never changes what other nodes receive.
+The Local Cognitive Extension (LCE) keeps a personal memory on this computer. It is optional and never changes what other nodes receive.
 
 | Level | Adds | In this version |
 |---|---|---|
-| C0 | Nothing: Swarmbly without the extension | Active |
-| C1 | Your sources, retrieval over them, a wiki recording where each claim came from | Selectable; the source folder is prepared, retrieval in answers comes next |
-| C2 | Automatic digestion of sources | Later phase |
-| C3 | Social capsules between nodes | Later phase |
+| C0 | Nothing: Swarmbly without the extension | Available |
+| C1 | Your sources, retrieval over them with citations, notes and glossary | **Used by the chat** (recommended); evaluated on a development set (one person) |
+| C2 | Automatic digestion of sources into claims | Later phase |
+| C3 | Signed knowledge capsules between nodes | Later phase |
 | C4 | Personal fine-tuning (LoRA) | Experimental upstream, no verdict |
 
-Each level lists its requirements and whether this computer meets them.
-**Your sources** opens the folder where documents go; they are read, never
-modified.
+Each level lists its requirements and whether this computer meets them. **Your sources** opens the folder where personal documents go; they are read, never modified.
 
-## 6. Settings
+### 9. Settings
 
-The **Profile** at the top chooses how much you see: *Automatic* (the
-recommended configuration), *Custom* (everyday settings) or *Advanced* (every
-parameter). Every change is validated and saved at once.
+The **Profile** at the top chooses how much you see: *Automatic*, *Custom* or *Advanced*. Every change is validated and saved at once, and can be reverted.
 
 | Tab | Contents |
 |---|---|
 | Recommended | What was measured on this computer, the proposed values with reasons, *Apply* and *Revert* |
-| General | Language (English / Spanish), theme, reduced motion, output folder |
-| Models | Model runner and address, chat model, several local models, answer limits, similarity method, downloads |
-| Swarm | Default mode, local network, minimum and maximum responses per micro-task, fragments, timeouts, sharing this computer |
-| Privacy | Privacy tier (LOCAL, GLOBAL; TRUSTED is answered locally until mutual TLS exists) |
-| Results | Export format, report detail, saving a report for every shared request, export folder |
-| Permissions | Local-network discovery, model downloads (internet swarms later) |
-| System | The same system check as the first-run assistant, with consented installs |
+| General | Language, theme (dark or light), reduced motion, output folder, the update notice |
+| Models | Model server and address, chat model, models by role, context window, reasoning budget, answer limits, downloads |
+| Ollama | The Ollama server: state, program, acceleration, and its settings (context length, Flash Attention, KV cache, …) with suggestions, *Restart* and the log |
+| Online search | Which pages of an approved search are read, how many, passages per page, wait per page, robots.txt, open sources (OpenAlex, Europe PMC), trusted sites |
+| Swarm | Default mode, local network, responses per micro-task, timeouts, sharing this computer, node roles, peer admission |
+| Privacy | Privacy tier (LOCAL, GLOBAL), public evidence, third-party passages |
+| Tools | MCP servers and skills, with approval per call |
+| Results | Export format, report detail, saving a report for every shared request |
+| Permissions | Local-network discovery, model downloads |
+| System | System check with consented installs, the code sandbox, the doctor export |
 
-**Minimum and maximum responses per micro-task.** The minimum is how many
-replicas go out from the start; two or more give a map of where models
-disagree, at a proportional cost. The maximum is the ceiling including extra
-attempts for slow or failed workers.
+**Responses per micro-task.** The minimum is how many replicas go out from the start; two or more show where models disagree, at a proportional cost. The maximum includes extra attempts for slow or failed workers.
 
-**Downloads.** Settings → Models lists suggested models with size and licence.
-With the download permission on, *Download* asks for confirmation and Ollama
-does the rest; progress shows in the app and can be cancelled. Some licences
-restrict commercial use; the dialog says so.
+**Downloads** (Settings → Models) show size and licence and need the download permission; progress shows in the app and can be cancelled.
 
-## 7. First launch: the code sandbox and the doctor export
+**Update notice** (Settings → General, off by default). When on, the app asks GitHub's public releases API at start and every 24 h and shows a banner with the new version. Nothing identifying is sent. **Download and verify** saves a file only after its SHA-256 matches the release's checksums; nothing is installed for you.
 
-**The code recipe compiles once.** On first use, recipe 5 (data with code)
-compiles the WebAssembly Python module. That takes about 5 s and 3.3 GB of
-memory on an Apple-silicon Mac and about 60 s on a 2-vCPU machine with 8 GB.
-Swarmbly now prepares it from the first launch instead of inside a request:
-when the optional `[sandbox]` extra is installed and the compiled cache is
-missing or stale, a notice appears in the app and in the first-run assistant.
-It shows the expected time and memory and offers **Prepare now** / **Later**.
-If you choose **Later**, the notice hides for a week and recipe 5 stays
-unavailable until you prepare it from Settings or with the installer flag.
-The compile runs in the background (`preparing`, then `ready`, or `failed`
-with the reason); the chat keeps working. Until it is ready, recipe 5 reports
-why it is unavailable and the answer continues without it; the compile is
-never paid inside a request. With less than 4 GB of free memory the automatic
-start and a plain **Prepare now** do not start the compile; close other
-applications or use a machine with more memory. If you still need recipe 5 on
-that machine, an explicit **Prepare anyway** starts it after a warning: the
-compile may take minutes and slow the computer or swap, so close other apps
-first. That override is never automatic, the plain button keeps the floor, and
-the state and doctor export record that it was forced. The command line has
-the same explicit flag, `--prepare-sandbox --force`; the umbrella installer
-never passes it by itself. When recipe 5 runs, the approved script's working
-directory is the read-only `/data`, so a bare file name such as
-`pd.read_csv("hive.csv")` reads the file you provided without changing the
-script. A fresh writable `/tmp` is provided for libraries such as openpyxl or
-xlsxwriter that stage a file while saving; it is deleted with the run and its
-bytes count against the disk limit. `/out` is the only folder whose files are
-reported, and a relative write outside it is refused. If the script fails
-after writing something to `/out`, those files are marked partial and are not
-shown as the result.
-The measured compile time and peak memory stay local and appear in the doctor
-export. The same step is available in **Settings → System**.
+### 10. First launch: the code sandbox and the doctor export
 
-**Doctor export.** **Settings → System → Doctor export → Review and save…**
-writes one JSON and one readable text file. The screen shows the exact text
-and JSON before saving, and saving writes that same snapshot. Attach either
-file to a bug report: it contains only App/LCE/Core versions, OS and
-architecture, Python version, CPU/RAM/GPU class, installed extras, whether
-Ollama answers and its model tags, the sandbox state and compile measurements
-(including whether a low-memory override was forced), P2P counts (listening,
-peers, circles, relay configured and push codes), and
-the last error codes with timestamps. It never contains node ids or keys,
-names, circle names or ids, member names, IP addresses or host names, paths
-under your home, project names, document titles, prompts, answers, glossary,
-memory, API keys or the relay host. On the command line:
-`swarmbly-app doctor-export`.
+**The code recipe compiles once.** Recipe 5 (data with code) runs in a WebAssembly Python that compiles once: about 5 s and 3.3 GB of memory on an Apple-silicon Mac, about 60 s on a 2-vCPU machine with 8 GB. A notice at first launch offers **Prepare now** / **Later**; the compile runs in the background and the chat keeps working. Below 4 GB of free memory it does not start by itself; **Prepare anyway** starts it after a warning (also `--prepare-sandbox --force`). The approved script runs with the read-only `/data` as its working directory, a fresh writable `/tmp`, no network, and `/out` as the only folder whose files are reported; files left after an error are marked partial.
 
-## 8. Without a window (headless)
+**Doctor export.** **Settings → System → Doctor export → Review and save…** writes one JSON and one readable text file, shown before saving. Attach either to a bug report. It contains versions, OS, Python, CPU/RAM/GPU class, extras, whether Ollama answers and its model tags, the sandbox state, content-free P2P and connectivity counts, and recent error codes. It never contains node ids, keys, names, circle or member names, addresses, host names, paths under your home, project names, document titles, prompts, answers, glossary, memory, API keys or the relay host. Command line: `swarmbly-app doctor-export`.
+
+### 11. Without a window (headless)
 
 ```bash
 ./launch.sh --headless                        # or: swarmbly-app headless
@@ -462,289 +220,230 @@ swarmbly-app config set swarm.lan_enabled true
 swarmbly-app config set model.model_name llama3.2:3b
 ```
 
-Useful for a second computer or a Raspberry Pi that only lends compute.
-`swarmbly-app status` prints version, node id and data directory.
+For a second computer or a Raspberry Pi that only lends compute. `swarmbly-app status` prints version, node id and data directory. With the distribution, `./launch.sh --background` runs the App without a terminal and `./launch.sh --stop` ends it.
 
-## 9. Keyboard and accessibility
+### 12. Keyboard and accessibility
 
-Every control is reachable with the keyboard and shows a visible focus ring;
-*Skip to content* is the first tab stop. *Reduce motion* (Settings → General,
-or your system preference) turns off pulses and animations. The theme is dark
-by default; a light theme is in Settings → General.
+Every control is reachable with the keyboard and shows a visible focus ring; *Skip to content* is the first tab stop. *Reduce motion* (Settings → General, or your system preference) turns off pulses and animations. The theme is dark by default; a light theme is in Settings → General.
 
 ---
 
 ## Español
 
-La app tiene cinco vistas: **Chat**, **Swarm**, **Equipos**, **Memory** y
-**Settings**.
-La tarjeta del nodo muestra tu identidad, modo por defecto, nivel de
-privacidad, red local, pares y si compartes tu equipo; el panel **Current
-request** sigue la solicitud en curso etapa por etapa.
+### Contenido
 
-**Chat.** Modos: *Local* (solo este equipo), *Swarm LAN* (las solicitudes con
-ítems pueden compartirse con equipos autenticados de tu red; lo demás se
-responde localmente), *Automatic* (solo si la solicitud se divide limpiamente
-y hay workers) y *Swarm Internet* (Fase 3). Para compartir hacen falta un modo
-de enjambre **y** el nivel de privacidad GLOBAL (Settings → Privacy); con
-LOCAL, que es el valor por defecto, nada se envía. Solo se fragmentan
-solicitudes con estructura (listas de ítems, preguntas ligadas a su
-material); la prosa libre y los mensajes con adjuntos se responden
-localmente. Las etiquetas bajo cada respuesta indican dónde se ejecutó,
-cuántos fragmentos o réplicas hubo, el acuerdo (convergencia, no exactitud),
-el modelo y el tiempo.
+| | | |
+|---|---|---|
+| [1. Chat](#1-chat-1) | [2. Tus documentos y proyectos](#2-tus-documentos-y-proyectos) | [3. Buscar en línea](#3-buscar-en-línea) |
+| [4. Explorar el procesamiento](#4-explorar-el-procesamiento) | [5. Enjambre](#5-enjambre) | [6. Círculos de confianza](#6-círculos-de-confianza) |
+| [7. Equipos](#7-equipos) | [8. Memoria](#8-memoria) | [9. Ajustes](#9-ajustes) |
+| [10. Primer arranque](#10-primer-arranque-el-entorno-de-código-y-la-exportación-de-diagnóstico) | [11. Sin ventana](#11-sin-ventana-headless) | [12. Teclado y accesibilidad](#12-teclado-y-accesibilidad) |
 
-**Explorar el procesamiento.** Muestra lecturas etiquetadas como *medidas*,
-*estimadas* o *desconocidas*; las 14 etapas como una hebra de ADN (una etapa
-que no aplica aparece *omitida*, nunca completada; la verificación es
-*parcial* a propósito); cada intento con su nodo y familia; el consenso; las
-costuras; las advertencias; y un reporte en JSON, Markdown o HTML.
+La app tiene cinco vistas en la barra lateral (una barra inferior en el teléfono): **Chat**, **Enjambre**, **Equipos**, **Memoria** y **Ajustes**. La tarjeta del nodo, bajo la navegación, muestra tu identidad de nodo, el modo por defecto, el nivel de privacidad, la red local, los pares y si compartes esta computadora. El panel **Solicitud actual**, a la derecha, sigue la petición en curso etapa por etapa (en una pantalla estrecha se abre con *Pipeline*).
 
-**Swarm.** Activa la red local, busca, o conecta por dirección cuando la red
-bloquea el descubrimiento. Salud, mapa (un pulso solo cuando se envía una
-microtarea real), pares, caché de descubrimiento y tu contribución.
-**Compartir este equipo** lo convierte en worker: eliges modelos, tareas
-simultáneas, tokens y segundos por tarea, solo inactivo o conectado a la
-corriente, y puedes pausar. Los workers sirven solo el modelo base; tu
-memoria y tus archivos nunca se usan.
+### 1. Chat
 
-**Círculos de confianza.** Un círculo es una lista de miembros firmada por su
-dueño, con número de versión y caducidad. En **Swarm → Círculos de confianza**
-puedes crear uno, invitar a otro nodo (código `SWC1…` o QR, de un solo uso y
-con caducidad), aceptar una invitación y aprobar la solicitud de unión. El
-dueño firma una nueva versión del manifiesto al aprobar o revocar; los miembros
-se listan con sus endpoints y roles, y una revocación se comprueba otra vez en
-cada tarea, aunque la conexión ya estuviera abierta. Las versiones antiguas se
-rechazan. Una instalación nueva solo admite pares que estén en un manifiesto
-vigente (*Solo mis círculos*); una instalación anterior a 3.5 conserva la regla
-LAN de 3.4 (*Mis propios dispositivos*) y muestra un aviso hasta que elijas en
-**Ajustes → Swarm → Admisión de pares**. Aceptar una invitación no da
-membresía: el dueño tiene que aprobarla y, hasta entonces, la conexión solo
-puede llevar la solicitud, nunca una tarea. El recibo etiqueta el tráfico entre
-pares como `CIRCLE`, con el nombre del círculo y el nombre y el id corto del
-miembro; nunca muestra el contenido del paquete. **Los pasajes de documentos**
-son un interruptor por círculo en la tarjeta del círculo, apagado por defecto:
-la receta 4 solo adjunta pasajes de tus documentos a los elementos enviados a
-ese círculo cuando está activo. Es independiente de
-`privacy.third_party_passages` (servicios de modelos); una instalación que ya
-tenía esa opción activa no enciende los pasajes del círculo. El modo *Mis
-propios dispositivos* tiene su propio interruptor en el mismo panel, también
-apagado por defecto. Sin TLS mutuo en 3.5, protege la clave del nodo: una clave
-robada puede suplantar a un miembro hasta que el dueño lo revoque.
+Escribe un mensaje y pulsa **Enviar** (Enter; Mayús+Enter para una línea nueva). Las respuestas llegan en directo; **Detener** termina una antes y **Reintentar** pregunta otra vez.
 
-**Relay (miembros en redes distintas).** Si el dueño del círculo ejecuta un
-relay, configúralo en la tarjeta del círculo (**Configurar relay…**):
-`host:puerto` y el **pin SHA-256** del certificado del relay. El pin es
-obligatorio; un relay sin él se rechaza. El relay y el pin viajan en el
-manifiesto firmado y en las invitaciones. El operador instala **una vez** el
-primer manifiesto firmado del círculo en el relay; después la App del dueño
-envía por red cada nueva versión firmada por una conexión registrada (con
-backoff si el relay está caído), así la revocación llega antes del siguiente
-emparejamiento. La tarjeta del círculo muestra la versión confirmada, la
-pendiente y el código de rechazo: `unknown_circle` significa que el operador
-debe instalar el primer manifiesto, `rate_limited` es el límite del relay de
-30 envíos por hora, y `stale_version` significa que el relay ya tiene una
-versión más nueva. El archivo firmado que la App escribe en
-`circle.relay_publish_dir` es la copia de arranque y el respaldo, no el camino
-normal de actualización. **Renovar manifiesto** firma una versión nueva con los
-mismos miembros y relay; se envía como cualquier otra versión. Si cambia el
-relay, la misma versión se envía también al relay anterior para que deje de
-admitir a los miembros retirados. Cada miembro mantiene una conexión saliente
-al relay; las direcciones directas
-(descubrimiento LAN, dirección manual, pistas del manifiesto) se prueban
-primero y solo después el relay. Un par por relay pasa por la **misma**
-admisión de círculo, política de worker y puerta de salida que uno directo; los
-dos nodos siguen ejecutando su TLS 1.3 y su handshake a través del relay, que
-solo reenvía cifrado. El panel Swarm muestra **directa** o **por relay** por
-par, y el recibo nombra el salto y dice que solo vio quién, cuándo y cuántos
-bytes, nunca el contenido. El operador del relay puede ver esos metadatos y la
-lista de miembros: ejecuta tu propio relay o confía en su operador. Un pin que
-no coincide detiene ese relay y muestra un aviso de seguridad; un relay caído
-no impide que sigan funcionando los pares directos de la LAN. El relay aplica
-sus propios límites (4 empalmes simultáneos por miembro, 2 GiB/día, 300 s
-inactivo) y el rechazo se muestra en la tarjeta del círculo. Aún no hay hole
-punching.
+El **Modo** decide dónde puede procesarse un mensaje:
 
-**Créditos de reciprocidad.** Cuando aceptas una respuesta verificada de un
-miembro de uno de tus círculos, el solicitante firma un **recibo de crédito**
-para ese worker. Nombra el círculo, el emisor, el worker, un hash del intento
-(nunca el texto de la tarea), los tokens generados, el modelo y una fecha de
-caducidad (90 días por defecto). El recibo queda en la cartera local del
-worker, en **Swarm → Créditos de reciprocidad**, con el saldo, lo ganado y
-gastado por círculo y lo que caduca pronto. No es dinero: pertenece solo al
-worker que nombra, solo se puede ofrecer de vuelta dentro del mismo círculo
-cuando ese worker envía una tarea a un miembro, y puede entonces esperar un
-turno ocupado en vez de ser rechazado. Nunca permite saltar admisión, puerta de
-salida, carril/tier ni ninguna otra regla, y un nodo sin créditos sigue siendo
-atendido cuando hay un turno libre. No hay transferencia, venta, mercado ni
-libro contable compartido; un recibo caduca y se pierde. Si un recibo se
-reporta gastado dos veces, el emisor lo marca en el mismo panel: es detección,
-no prevención, y nada sale del círculo. Protege la clave del nodo: una clave
-robada puede gastar los recibos de ese nodo hasta que el dueño revoque al
-miembro (R-010).
+| Modo | Qué pasa |
+|---|---|
+| Local | Se responde solo en esta computadora |
+| Enjambre LAN | Las peticiones con ítems pueden compartirse con computadoras autenticadas de tu red o de tus círculos; lo demás se responde aquí |
+| Automático | Se comparte solo cuando la petición se divide limpiamente y hay trabajadores disponibles |
+| Enjambre por internet (Fase 3) | Un enjambre abierto por internet no está disponible. A los miembros de tus círculos en otras redes ya se llega a través del relé del círculo (sección 6) con *Enjambre LAN* o *Automático* |
 
-**Roles del nodo.** Un **rol de nodo** describe lo que esta computadora
-ofrece al enjambre como worker; no es el rol de modelo por respuesta que
-eliges en Ajustes → Modelos. En esta versión el nodo anuncia `large_model`
-para los modelos compartidos con al menos el **Umbral de modelo grande**
-(Ajustes → Swarm, 7 B por defecto) y `reasoner` para los modelos compartidos
-que marques como **Modelos de razonamiento**. Ambos viajan en el anuncio
-firmado y solo con **Compartir este equipo** activo; un rol nunca amplía un
-permiso. Una tarea con rol se envía solo a un nodo que anuncie ese rol. Si
-ningún nodo tiene `large_model` o `reasoner`, la tarea puede ejecutarse en el
-mejor worker genérico y la respuesta, sus etapas y el recibo dicen «rol X no
-disponible, ejecutado en Y»; las tareas que necesitan `search` o `corpus`
-fallan honestamente hasta que sus ejecutores estén activos. El panel Swarm
-muestra tus roles y los roles anunciados por cada par.
+Para compartir algo hacen falta dos condiciones: un modo de enjambre **y** un nivel de privacidad que lo permita (Ajustes → Privacidad → *Nivel de privacidad* = GLOBAL). Con el nivel por defecto, LOCAL, la nota bajo el cuadro de texto dice que no se enviará nada.
 
-**Búsqueda y corpus (ejecutores).** Ambos están apagados por defecto en
-Ajustes → Swarm.
-- *Compartir búsqueda pública* permite que este worker ejecute una consulta
-  pública en nombre de un miembro de un círculo de confianza. Solo viaja una
-  consulta pública corta; tus archivos y tu conversación nunca. La consulta se
-  deriva de las palabras del solicitante quitando sus términos privados, y si
-  no se puede, no se busca. El recibo del solicitante muestra la consulta,
-  el círculo y el miembro, y que no puede verificar qué motor respondió.
-- *Corpus a compartir* elige un proyecto local y un nombre visible. En cada
-  tarjeta de círculo, **Compartir corpus con este círculo** decide qué círculos
-  pueden recuperar de él. Solo se anuncian el nombre visible y un tamaño
-  (S/M/L); todos los pares admitidos los ven. La recuperación lee solo ese
-  proyecto y devuelve unos pocos pasajes con cita neutral (título y span,
-  nunca una ruta). Los pasajes devueltos son material de terceros: no entran en
-  tu glosario ni en tu memoria. Se tratan como tus documentos para la salida,
-  así que otro nodo los recibe solo con **Pasajes de documentos** de ese
-  círculo encendido, y un servicio de modelos solo con
-  `privacy.third_party_passages`; si no, la tarea se ejecuta en local o falla
-  honestamente.
+**Razonamiento.** Los modelos que razonan (qwen3.5, por ejemplo) piensan antes de responder. El selector **Razonamiento**, junto al modelo, elige *Automático*, *Pensar* o *No pensar* para cada mensaje; solo se pasa a los modelos que lo admiten, y las llamadas auxiliares cortas nunca razonan. El presupuesto está en Ajustes → Modelos (6.144 tokens por defecto). Cada llamada pide a Ollama la ventana de contexto que necesita, dentro del mínimo y el máximo de Ajustes → Modelos (8.192 y 32.768 por defecto); un prompt que aun así llenó la ventana se marca en los metadatos de la respuesta.
 
-**Equipos.** Un **equipo** es un plan guardado para repetir: pasos con
-nombre, cada uno con una instrucción y, si hace falta, un rol de nodo
-(`search`, `corpus`, `large_model`, `reasoner`), más dependencias de pasos
-anteriores. Es una plantilla, no un agente: nunca elige un destino ni agrega
-un permiso. El mismo equipo corre en esta computadora (su pool local, cuando
-tiene todos los roles) o entre los miembros de un círculo, por rol. En
-**Equipos → Nuevo equipo** le pones nombre y escribes cada paso; usa
-`{request}` donde va tu mensaje (al menos un paso lo necesita), elige un rol
-solo cuando el paso lo requiera y marca los pasos anteriores de los que
-depende. Un paso solo puede depender de pasos de arriba, así que el plan no
-puede formar un ciclo. Se guardan solo en este equipo: en el directorio de
-datos de la app o dentro de la carpeta del proyecto cuando estás en uno; los
-límites son 12 pasos, 60 caracteres de nombre y 2.000 por instrucción, y se
-rechazan roles desconocidos o dependencias hacia adelante. Hay tres ejemplos
-incorporados y de solo lectura: **Duplicar** crea una copia editable. Elige el
-equipo en el selector **Equipo** del chat y envía el mensaje; la respuesta,
-*Explorar el procesamiento* y el recibo muestran los pasos y dónde corrió cada
-uno. Las reglas de privacidad, admisión de círculo, salida, rol y pasajes
-siguen igual: un rol nunca amplía un permiso. Si falta un rol, un paso
-`large_model` o `reasoner` cae al mejor worker genérico y lo dice; uno de
-`search` o `corpus` falla honestamente. **Respuestas parciales:** un paso que
-no puede terminar (se va un nodo, vence el plazo, una política lo rechaza,
-falta un rol) ya no pierde toda la respuesta. La app ensambla los pasos que sí
-terminaron y añade una nota que nombra cada paso faltante y por qué; un paso
-que dependía de él queda *bloqueado por* ese paso y no se ejecuta. Los
-metadatos dicen `complete`, `partial` o `failed` (nada utilizable se completó)
-y los estados por paso están en *Explorar el procesamiento*. En una lista
-(receta 4) cada elemento conserva su estado; una ola fallida marca solo sus
-elementos como fallidos y las olas siguientes siguen. **Detener** deja
-*stopped*, no una respuesta parcial. El solicitante es el coordinador: si
-desaparece, la ejecución termina; no hay migración de plan en 3.5. La vista
-previa de la lista también trata como privado un elemento con un término
-privado del glosario (incluida una fila de tabla Markdown) o un nombre que un
-documento del proyecto marca como tuyo: marca el elemento y propone este
-equipo, con la razón.
+**Qué se comparte.** Swarmbly fragmenta el *problema*: solo se dividen las peticiones con estructura, como una lista de ítems que procesar uno a uno o preguntas ligadas al material que las responde. Una buena primera prueba:
 
-**Memory.** C0 activa; C1 recupera pasajes de tus fuentes para las
-respuestas hechas en este equipo; C2–C4 en fases posteriores.
+> Extract one key fact per item from the following list of five items: apples, bridges, comets, drums, electrons. List 5 bullet points, one per item, separately.
 
-**Proyectos** (sobre la conversación). Un proyecto es una carpeta tuya, por
-defecto `Documentos/Swarmbly/<Proyecto>`, con `sources/` (documentos),
-`memory/` (glosario y notas), `chats/` (las conversaciones, una por archivo)
-y `exports/` (paquetes `.swarmbly`). Una conversación del proyecto solo lee
-sus documentos y su memoria; tus fuentes personales se añaden solo si marcas
-*Incluir mis fuentes personales*, y una conversación personal nunca lee un
-proyecto. *Exportar .swarmbly* guarda documentos, memoria y chats con el
-SHA-256 de cada archivo y nunca lleva claves API. *Restaurar* comprueba cada
-hash antes de escribir y restaura en una carpeta nueva; en otra computadora
-vuelven los chats y sus citas siguen apuntando al párrafo correcto. *Cerrar
-proyecto* lo quita de la app y deja la carpeta. Si la carpeta está
-sincronizada (iCloud, Dropbox, OneDrive, Google Drive), la app te avisa. Para que el proyecto recuerde algo, empieza el mensaje con *Recuerda:* o
-*Memoriza*: la app lo guarda, con fecha, en `memory/notas.md` antes de
-responder (en una conversación personal, en `notas.md` de tus fuentes), y las
-siguientes respuestas lo encuentran. *Documentos* muestra qué puede leer el
-proyecto y por qué un archivo no dio nada. Si pides recordar algo en medio
-de un mensaje, o defines o corriges un término, aparece una propuesta de
-memoria y glosario bajo la respuesta: la editas y la confirmas con *Guardar
-en memoria*; una entrada marcada *Privado* (o `| privado`) no se usa en
-búsquedas públicas, aunque las respuestas locales sí la usan. También vale una
-tabla Markdown: `| término | definición | privado |`, o cualquier fila con
-`privado`/`private` en una columna de estado (y `sí` bajo una columna
-`privado`), es privada; las filas `público`/`public` siguen siendo
-equivalentes públicos. Para buscar en
-internet, la respuesta ofrece *Buscar en línea*
-con el texto exacto que se enviaría a PubMed y Wikipedia; lo revisas y lo
-apruebas. Una etiqueta que no corresponde a ninguna fuente se marca como
-*cita sin fuente*.
+La prosa libre («escribe un ensayo sobre …») se responde localmente y el registro del procesamiento dice por qué. Los mensajes con adjuntos también se responden localmente.
 
-**Consultas públicas con tu sí.** Si la pregunta trata de ti o de tus
-documentos y además pediría una fuente pública, la respuesta se escribe sin
-consultarla y ofrece *Buscar también en fuentes públicas*, con los nombres
-que se enviarían; el sí vale solo para esa pregunta.
+**¿Qué quieres hacer?** Una conversación vacía ofrece cinco recetas:
 
-**Settings.** Perfiles *Automatic*, *Custom* y *Advanced*; pestañas
-Recommended, General, Models, Swarm, Privacy, Results, Permissions y System.
-Mínimo de respuestas por microtarea = réplicas desde el inicio; máximo =
-techo incluyendo intentos extra. Las descargas muestran tamaño y licencia y
-requieren el permiso correspondiente.
+| Receta | Qué hace |
+|---|---|
+| Preguntar a tus documentos | Una respuesta solo desde tus fuentes, cada dato con su cita |
+| Comparar documentos en una tabla | Una tabla hecha por el programa con los valores que respalda cada documento, y un párrafo que la explica |
+| Investigar con fuentes públicas | Tus documentos junto a una búsqueda en línea que apruebas antes; las diferencias y desacuerdos los calcula el programa |
+| Procesar una lista | Una tarea por ítem, compartida en el enjambre (pasajes de tus documentos solo con permiso) |
+| Datos con código | El modelo escribe un script corto de Python para una tabla o archivo; lo ves y lo apruebas antes de que corra en un entorno aislado (sección 10) |
 
-**Primer arranque: el sandbox de código y la exportación de diagnóstico.**
-La receta 5 compila una vez el Python WebAssembly: unos 5 s y 3,3 GB de
-memoria en un Mac Apple Silicon, unos 60 s en una máquina de 2 vCPU con 8 GB.
-La App lo prepara desde el primer arranque, no dentro de una solicitud: si el
-complemento opcional `[sandbox]` está instalado y la caché compilada falta o
-está desactualizada, aparece un aviso en la app y en el asistente inicial con
-el tiempo y la memoria previstos y los botones **Preparar ahora** / **Más
-tarde**. Si eliges **Más tarde**, el aviso se oculta una semana y la receta 5
-sigue sin estar disponible hasta que la prepares desde Ajustes o con la opción
-del instalador. La compilación ocurre en segundo plano (`preparando`, luego `listo`,
-o `falló` con la razón) y el chat sigue funcionando. Hasta que está lista, la
-receta 5 explica por qué no está disponible y la respuesta continúa sin ella;
-la compilación nunca se paga dentro de una solicitud. Con menos de 4 GB de
-memoria libre, el arranque automático y un clic normal en **Preparar ahora**
-no inician la compilación; cierra otras aplicaciones o usa una computadora con
-más memoria. Si aun así necesitas la receta 5 en esa máquina, **Preparar de
-todos modos** la inicia tras un aviso: la compilación puede tardar minutos y
-ralentizar la computadora o usar swap, así que cierra otras aplicaciones
-primero. Esa anulación nunca es automática, el botón normal mantiene el
-mínimo, y el estado y la exportación de diagnóstico registran que se forzó.
-La línea de comandos tiene la misma opción explícita,
-`--prepare-sandbox --force`; el instalador para todo el proyecto nunca la pasa
-por sí solo. Cuando corre la receta 5, el directorio de trabajo del script
-aprobado es `/data` (solo lectura), así que un nombre de archivo simple como
-`pd.read_csv("hive.csv")` lee el archivo que elegiste sin cambiar el script. Se
-ofrece un `/tmp` escribible nuevo para bibliotecas como openpyxl o xlsxwriter
-que preparan un archivo al guardar; se borra con la ejecución y sus bytes
-cuentan para el límite de disco. `/out` es la única carpeta cuyos archivos se
-informan, y una escritura relativa fuera de ella se rechaza. Si el script falla
-después de escribir algo en `/out`, esos archivos se marcan como parciales y
-no se presentan como resultado.
-El tiempo y el pico de memoria medidos se quedan
-en este equipo y aparecen en la exportación de diagnóstico; el mismo paso está
-en **Ajustes → Sistema**.
-**Exportación de diagnóstico.** **Ajustes → Sistema → Exportación de
-diagnóstico → Revisar y guardar…** escribe un JSON y un texto legible. La
-pantalla muestra el texto y el JSON exactos antes de guardar, y al guardar se
-escribe esa misma instantánea. Adjunta cualquiera de los dos a un informe de
-error: solo contiene versiones de App/LCE/Core, sistema y arquitectura,
-versión de Python, clase de CPU/RAM/GPU, complementos instalados, si Ollama
-responde y sus etiquetas de modelo, el estado del sandbox y sus mediciones (incluido si se forzó la
-anulación por poca memoria), contadores P2P (escucha, pares, círculos, relay configurado y códigos de envío)
-y los últimos códigos de error con fecha. Nunca contiene identificadores de
-nodo ni claves, nombres, nombres de círculo o sus identificadores, nombres de
-miembros, direcciones IP ni nombres de host, rutas bajo tu carpeta personal,
-nombres de proyectos, títulos de documentos, preguntas, respuestas, glosario,
-memoria, claves de API ni el host del relay. En la terminal:
-`swarmbly-app doctor-export`.
+**Adjuntos.** *Adjuntar texto* añade archivos de texto de hasta 200 KB (txt, md, csv, json, código…). Se leen en esta computadora.
 
-**Sin ventana:** `./launch.sh --headless` y `swarmbly-app config set …` para
-equipos que solo prestan cómputo. **Accesibilidad:** todo es operable con
-teclado, con foco visible; *Reduce motion* desactiva las animaciones.
+**Bajo cada respuesta** unas etiquetas dicen dónde se ejecutó (*modelo local*, *modelos locales*, *enjambre*), cuántos fragmentos o réplicas hubo, el acuerdo entre réplicas, el modelo y el tiempo. El acuerdo es convergencia, no exactitud.
+
+**Pasos en vivo.** *Ver proceso*, en la cabecera del chat, abre el carril de actividad: cada fuente consultada, cada página leída, el modelo cargando, razonando o escribiendo, las llamadas auxiliares, el texto escrito hasta ahora, un reloj y el tiempo desde la última señal de vida. Una nota avisa cuando un modelo todavía está cargando.
+
+**Las conversaciones** se listan a la izquierda (un selector arriba en el teléfono). *Exportar* guarda una como Markdown, JSON o HTML; *Eliminar* la borra de esta computadora.
+
+### 2. Tus documentos y proyectos
+
+**Proyectos** (sobre la conversación). Elige *Personal* o un proyecto, o crea uno. Un proyecto es una carpeta tuya, por defecto `Documentos/Swarmbly/<Proyecto>`:
+
+| Carpeta | Qué va ahí |
+|---|---|
+| `sources/` | los documentos del proyecto (texto, Markdown, Word, HTML, PDF) |
+| `memory/` | la memoria del proyecto: notas guardadas desde el chat (`notas.md`), un glosario (`glosario.md`) y cualquier nota tuya |
+| `chats/` | las conversaciones del proyecto, un archivo cada una, que la app mantiene al día |
+| `exports/` | paquetes `.swarmbly` del proyecto |
+
+- Una conversación de un proyecto solo lee los documentos y la memoria de ese proyecto. Tus fuentes personales se añaden solo si marcas *Incluir mis fuentes personales*; una conversación personal nunca lee un proyecto.
+- *Exportar .swarmbly* escribe un archivo con los documentos, la memoria y los chats, y el SHA-256 de cada archivo. Nunca lleva claves API: si un archivo contiene una de tus claves, la exportación se detiene y lo nombra.
+- *Restaurar un paquete .swarmbly* comprueba cada hash antes de escribir y restaura en una carpeta nueva. En otra computadora vuelven los chats y sus citas siguen apuntando al párrafo correcto (una cita nombra un archivo por el hash de su contenido, no por su ruta).
+- *Cerrar proyecto* lo quita de la app; la carpeta se queda, y *Abrir una carpeta de proyecto* lo recupera con sus chats.
+- Si la carpeta está sincronizada con iCloud, Dropbox, OneDrive o Google Drive, la app avisa: esos servicios pueden llevar archivos a la nube o crear duplicados («chat 2.json»). Mejor una carpeta sin sincronizar.
+
+**Citas.** Cada dato de tus documentos lleva una cita a su párrafo. Una etiqueta de la respuesta que no corresponde a ningún pasaje ni resultado se marca como *cita sin fuente*. *Documentos*, en la barra del proyecto, muestra qué puede leer el proyecto y por qué un archivo no dio nada (un PDF escaneado, por ejemplo).
+
+**Recordar algo.** Empieza un mensaje con *Recuerda:*, *Memoriza* o *Remember*: antes de responder, la app lo escribe, con fecha, en `memory/notas.md` del proyecto (en una conversación personal, en `notas.md` de tu carpeta de fuentes). Una etiqueta *Guardado en memoria* dice dónde, y las respuestas siguientes lo encuentran. Ese mensaje nunca va al enjambre.
+
+**Propuestas de memoria y glosario.** Si pides recordar algo en medio de un mensaje, o defines o corriges un término («TRU significa Trial Rearing Unit»), una tarjeta bajo la respuesta propone notas y entradas de glosario. Edítalas, desmarca lo que no quieras y pulsa *Guardar en memoria*; si no, no se guarda nada. El glosario (`término = sinónimos, traducciones`) amplía las búsquedas siguientes: cualquiera de los equivalentes encuentra el término. Añade `| privado` (o `| private`), o marca *Privado: nunca se usa en búsquedas públicas*, para dejar un término y sus equivalentes fuera de toda consulta pública; las respuestas locales sí lo usan. También vale una tabla Markdown: `| término | definición | privado |`, o cualquier fila con `privado`/`private` en una columna de estado.
+
+### 3. Buscar en línea
+
+Swarmbly nunca envía tu pregunta a un buscador por su cuenta.
+
+1. **Pregunta.** Si pides referencias en línea o recientes, o dices «busca en internet», la app propone una búsqueda antes de responder. Si no, la respuesta dice que no se buscó nada y ofrece *Buscar en línea*.
+2. **Aprueba.** Ves el texto exacto que se enviaría, con una versión en inglés cuando ayuda, y puedes editar ambos. También eliges qué páginas pueden abrirse: *sitios de confianza*, *todos los resultados de esta búsqueda* o *ninguna*. Los nombres y términos que tus documentos o tu glosario marcan como privados se quitan y se listan.
+3. **Lectura.** Las fuentes se consultan a la vez: Wikipedia, PubMed, OpenAlex (artículos de todos los campos, con resumen y la copia legal de acceso abierto), Europe PMC (ciencias de la vida) y tu SearXNG si lo configuraste. Los resultados se ordenan juntos; se abren las páginas permitidas y el modelo recibe los pasajes que responden la pregunta, con las filas de tabla enteras, cada uno citado como [W1], [W2]…
+4. **Respuesta.** La respuesta cita lo que usó. Los resultados que no ayudaron se listan como *no usados*.
+
+**Leer fuentes.** Bajo una respuesta, las páginas que recomienda y los resultados que no se abrieron pueden marcarse y leerse; la respuesta se hace de nuevo con ellos.
+
+**Cómo se leen las páginas.** El lector se identifica (User-Agent «SwarmblyApp … reader»), obedece robots.txt, espera un segundo entre dos páginas del mismo sitio, nunca abre una dirección de esta computadora ni de tu red, y limita tamaño y tiempo. El texto de una página es un dato: al modelo se le dice que nunca siga lo que diga. Una página que rechaza a Swarmbly se sustituye por el siguiente resultado o por una copia abierta legal del mismo artículo. Una página vacía sin JavaScript la dibuja Obscura si está instalado, si no el Chrome, Edge o Brave que ya tenga la computadora (sin ventana, con un perfil desechable). La lista de sitios de confianza y los límites están en **Ajustes → Búsqueda en línea**.
+
+**Especies.** Después de una búsqueda aprobada, los nombres científicos de la respuesta se consultan en GBIF con la categoría de la Lista Roja de la UICN que tiene; un recuadro bajo la respuesta muestra cuáles se encontraron. Una petición de una lista de especies («diez anfibios en peligro crítico de los Andes sobre 2000 m, en una tabla») se responde desde el propio GBIF: el grupo, la categoría, la región y la altitud se convierten en filtros de GBIF, y la tabla, hecha por el programa, enlaza la misma búsqueda en gbif.org. Solo se envían los nombres o los filtros.
+
+**Las consultas públicas piden tu sí cuando la pregunta es sobre ti.** Si una pregunta es personal o sensible, o tus documentos la responden, y además necesitaría una fuente pública, la respuesta se escribe sin consultarla y ofrece *Buscar también en fuentes públicas*, con los nombres que se enviarían. El sí vale solo para esa pregunta.
+
+### 4. Explorar el procesamiento
+
+*Explorar procesamiento*, bajo una respuesta, abre **Cómo se hizo esta respuesta**:
+
+- **Lecturas:** ejecución local o distribuida, nivel de privacidad, carril de contenido, microtareas, razón de contexto ρ, tiempo total, cobertura efectiva, método de similitud. Cada una marcada como *medida*, *estimada* o *desconocida*.
+- **Qué salió de esta computadora:** el recibo de privacidad. Cada destino y su clase: *local*, *tu red* (modo mis propios dispositivos), *círculo de confianza* (con el círculo y el miembro), *salto por relé* o *tercero*; los bytes, los pasajes de tus documentos por destino, el ámbito (personal o proyecto) y el consentimiento. Cada paquete pasa por la compuerta de salida antes de escribirse; un par rechazado aparece como un intento bloqueado, nunca como un envío.
+- **Pipeline:** las 14 etapas dibujadas como una doble hélice. Cada una está *completada*, *parcial*, *omitida* o *fallida*. Una etapa que no aplicaba aparece *omitida*, nunca como completada. *Verificación* es *parcial* a propósito: se comprueban las firmas, y el compromiso de la Capa 1 aún no tiene una construcción normativa.
+- **Intentos:** cada intento de microtarea: tarea, por qué se envió (primer intento, cobertura o reintento), nodo, familia de modelo, estado, tiempo y código de error.
+- **Consenso y costuras:** dónde las réplicas coincidieron mucho, algo o poco, y cómo se unieron las piezas.
+- **Advertencias** y un **informe** en JSON, Markdown o HTML, con el detalle de Ajustes → Resultados.
+
+### 5. Enjambre
+
+**Red local** enciende o apaga el descubrimiento (pregunta la primera vez). **Buscar ahora** envía una consulta nueva. **Conectar por dirección** une una computadora directamente cuando tu red bloquea el descubrimiento; su identidad se verifica igual.
+
+- **Salud:** nodos descubiertos, conectados y autenticados, trabajadores libres y ocupados, nodos inaccesibles, familias de modelos, latencia, tiempo activo, peticiones compartidas y microtareas.
+- **Mapa:** esta computadora en el centro con sus modelos locales y los pares alrededor. Un pulso recorre un enlace solo cuando se envía una microtarea real.
+- **Pares:** la dirección de cada nodo, el enlace (*directo* o *por relé*), el estado, el rol, los modelos, la latencia y las tareas en curso.
+- **Tu contribución:** tareas servidas a otros, tiempo de proceso, tokens, datos de entrada y salida. Tus propias peticiones no cuentan.
+
+**Compartir esta computadora.** *Compartir esta computadora* convierte tu nodo en trabajador para otros. Se controla en Ajustes → Enjambre:
+
+| Ajuste | Significado |
+|---|---|
+| Modelos ofrecidos a otros | Qué modelos instalados pueden usar los trabajadores (por defecto, tu modelo de chat) |
+| Tareas a la vez | Microtareas simultáneas |
+| Tokens por tarea | Límite superior de cada respuesta |
+| Segundos máximos por tarea | La generación se detiene en el plazo |
+| Solo inactivo · Solo conectado a la corriente | Servir solo cuando el procesador está casi libre, o con la computadora enchufada |
+| Pausar | Dejar de servir sin salir del enjambre |
+
+Los trabajadores sirven solo el modelo base. Tu memoria, tus fuentes y tus conversaciones nunca se usan para tareas de otros.
+
+**Roles del nodo.** Un rol del nodo describe lo que esta máquina ofrece como trabajadora; no es el rol de modelo por respuesta de Ajustes → Modelos. Un nodo anuncia `large_model` para los modelos compartidos que alcanzan el *Umbral de modelo grande* (Ajustes → Enjambre, 7 B por defecto) y `reasoner` para los modelos compartidos que marques como de razonamiento, solo mientras compartes. Un rol nunca amplía un permiso. Si ningún nodo tiene el rol, una tarea `large_model` o `reasoner` puede ir al mejor trabajador genérico y lo dice («rol X no disponible, ejecutado en Y»).
+
+**Ejecutores de búsqueda y corpus** (apagados por defecto, Ajustes → Enjambre). *Compartir búsqueda pública* permite que este trabajador haga una consulta pública para un miembro de un círculo: solo viaja una consulta pública corta, derivada de las palabras del solicitante sin sus términos privados, y el recibo del solicitante dice que no puede verificar qué buscador respondió. *Corpus a compartir* presta un proyecto local, con nombre y tamaño (S/M/L), a los círculos que elijas; la recuperación devuelve unos pocos pasajes con una cita neutral, que para quien los recibe son material de terceros y salen como documentos.
+
+**Créditos de reciprocidad.** Cuando aceptas una respuesta verificada de un miembro de tus círculos, firmas un recibo de crédito para ese trabajador (círculo, emisor, trabajador, un hash del intento, tokens, modelo, caducidad a los 90 días). Se queda en la cartera local del trabajador (**Enjambre → Créditos de reciprocidad**) y puede ofrecerse dentro del mismo círculo para esperar un turno ocupado en vez de ser rechazado. No es dinero: no se transfiere, no se vende, no hay libro contable compartido y nunca salta una regla. Un recibo gastado dos veces se le marca a su emisor (detección, no prevención).
+
+### 6. Círculos de confianza
+
+Un **círculo** es una lista de miembros firmada por su dueño. Cada versión tiene un número y una fecha de caducidad, y es lo único que autoriza a un par.
+
+1. **Crea** un círculo en **Enjambre → Círculos de confianza** y ponle nombre. Este dispositivo es el dueño.
+2. **Invita:** la app muestra un código (`SWC1…`), un enlace y un QR. La invitación está firmada, caduca (7 días por defecto) y se usa una vez.
+3. **Acepta** en el otro dispositivo: abre el enlace, o pega el código en **Aceptar invitación**. Un voluntario que empieza tiene una guía de tres pasos, *Unirse a un círculo*: comprobar el modelo (solo lee lo instalado), enviar la solicitud y enviar un mensaje de prueba al dueño.
+4. **Aprueba** la solicitud en el dispositivo del dueño. El dueño firma una versión nueva del manifiesto; los dos nodos se listan entonces.
+5. **Miembros** muestra cada nodo, sus direcciones y su rol. El dueño puede **revocar** a un miembro o borrar el círculo; un miembro puede **salir**. La revocación se comprueba en cada tarea, aunque la conexión ya esté abierta.
+
+**Quién puede conectarse.** Una instalación nueva solo admite un par cuando los dos nodos están en un manifiesto de círculo vigente (*Solo mis círculos*). Una instalación anterior a 3.5 conserva *Mis propios dispositivos* (cualquier par autenticado de la LAN) hasta que elijas en **Ajustes → Enjambre → Admisión de pares**. Aceptar una invitación no es ser miembro: hasta que el dueño apruebe, la conexión solo lleva la solicitud.
+
+**Pasajes de documentos** es un interruptor por círculo, apagado por defecto: la receta 4 adjunta pasajes de tus documentos a los ítems enviados a ese círculo solo cuando está encendido. Es independiente del ajuste para servicios de modelos `privacy.third_party_passages`. Protege la clave del nodo: una clave robada puede suplantar a un miembro hasta que el dueño lo revoque.
+
+**Miembros en otras redes: el relé.** El relé de un círculo permite que miembros en redes distintas se alcancen. El dueño lo configura una vez en la tarjeta del círculo con **Configurar relay…**: la dirección y el **pin SHA-256** del certificado (obligatorio), más el **código de alta** de un solo uso del operador si el relé lo pide, o una sola línea pegada `relay://host:port#sha256=<pin>&code=<code>`. **Probar y guardar…** comprueba por separado el TLS, el pin y el registro firmado; solo se puede guardar un relé probado. La dirección y el pin van firmados en el manifiesto y viajan en cada invitación, así que los miembros no escriben nada. El código se queda en la computadora del dueño, se envía una vez con el primer manifiesto firmado y luego se borra. Desde entonces, la App del dueño envía al relé cada versión nueva del manifiesto, así una revocación le llega antes del siguiente emparejamiento.
+
+Siempre se prueban primero las direcciones directas y después el relé. Un par por relé pasa por la misma admisión, política de trabajador y compuerta de salida que uno directo; los dos nodos llevan su propio TLS 1.3 a través del relé, que solo reenvía datos cifrados. El recibo nombra el salto por el relé. El operador ve la lista de miembros y quién se conectó, cuándo y cuántos bytes, nunca el contenido: usa tu propio relé ([guía de alojamiento](https://github.com/Sebastardito/SwarmblyAI/blob/main/relay/deploy/HOSTING.md)) o confía en su operador. Un pin que no coincide detiene ese relé con un aviso de seguridad.
+
+**Conectividad.** El panel **Conectividad** muestra, por miembro, cómo se le alcanza ahora (LAN directa, dirección directa, relé, inaccesible), el último saludo, el tiempo de ida y vuelta y un motivo cuando no se le alcanza (`relay_unreachable`, `pin_mismatch`, `not_in_current_manifest`, `revoked`, `member_offline`, `version_mismatch`). **Probar conexión con el dueño** envía una sonda firmada que no lleva prompt, documento ni respuesta.
+
+### 7. Equipos
+
+Un **equipo** es un plan que guardas y vuelves a usar: pasos con nombre, cada uno con una instrucción y, si hace falta, un rol de nodo (`search`, `corpus`, `large_model`, `reasoner`), más dependencias de pasos anteriores. Es una plantilla, no un agente: nunca elige un destino ni añade un permiso.
+
+**Crea uno** en **Equipos → Nuevo equipo**: ponle nombre, escribe cada paso (usa `{request}` donde va tu mensaje; al menos un paso lo necesita), elige un rol solo cuando un paso lo requiera y marca los pasos anteriores de los que depende. Límites: 12 pasos, nombres de 60 caracteres, 2.000 caracteres por instrucción. Los equipos se guardan en esta computadora, o dentro de la carpeta del proyecto. Los tres ejemplos incorporados son de solo lectura: **Duplicar** crea una copia editable.
+
+**Úsalo** eligiendo el equipo en el selector **Equipo** del chat. La respuesta, *Explorar procesamiento* y el recibo muestran los pasos y dónde corrió cada uno. **Respuestas parciales:** un paso que no puede terminar ya no pierde toda la respuesta; la app ensambla los pasos terminados y nombra cada paso que falta y por qué, y un paso que dependía de él queda *bloqueado por* ese paso. Los metadatos dicen `complete`, `partial` o `failed`. **Detener** deja *stopped*, no una respuesta parcial.
+
+### 8. Memoria
+
+La Extensión Cognitiva Local (LCE) guarda una memoria personal en esta computadora. Es opcional y nunca cambia lo que reciben otros nodos.
+
+| Nivel | Añade | En esta versión |
+|---|---|---|
+| C0 | Nada: Swarmbly sin la extensión | Disponible |
+| C1 | Tus fuentes, recuperación sobre ellas con citas, notas y glosario | **La usa el chat** (recomendado); evaluado con un conjunto de desarrollo (una persona) |
+| C2 | Digestión automática de las fuentes en afirmaciones | Fase posterior |
+| C3 | Cápsulas de conocimiento firmadas entre nodos | Fase posterior |
+| C4 | Ajuste fino personal (LoRA) | Experimental en la LCE, sin veredicto |
+
+Cada nivel lista sus requisitos y si esta computadora los cumple. **Tus fuentes** abre la carpeta de tus documentos personales; se leen, nunca se modifican.
+
+### 9. Ajustes
+
+El **Perfil**, arriba, decide cuánto ves: *Automático*, *Personalizado* o *Avanzado*. Cada cambio se valida y se guarda al instante, y se puede revertir.
+
+| Pestaña | Contenido |
+|---|---|
+| Recomendado | Lo medido en esta computadora, los valores propuestos con sus razones, *Aplicar* y *Revertir* |
+| General | Idioma, tema (oscuro o claro), movimiento reducido, carpeta de salida, el aviso de actualizaciones |
+| Modelos | Servidor de modelos y dirección, modelo del chat, modelos por rol, ventana de contexto, presupuesto de razonamiento, límites de respuesta, descargas |
+| Ollama | El servidor Ollama: estado, programa, aceleración y sus ajustes (longitud de contexto, Flash Attention, caché KV, …) con sugerencias, *Reiniciar* y el registro |
+| Búsqueda en línea | Qué páginas de una búsqueda aprobada se leen, cuántas, pasajes por página, espera por página, robots.txt, fuentes abiertas (OpenAlex, Europe PMC), sitios de confianza |
+| Enjambre | Modo por defecto, red local, respuestas por microtarea, plazos, compartir esta computadora, roles del nodo, admisión de pares |
+| Privacidad | Nivel de privacidad (LOCAL, GLOBAL), evidencia pública, pasajes a terceros |
+| Herramientas | Servidores MCP y skills, con aprobación por llamada |
+| Resultados | Formato de exportación, detalle del informe, guardar un informe por cada petición compartida |
+| Permisos | Descubrimiento en la red local, descarga de modelos |
+| Sistema | Comprobación del sistema con instalaciones consentidas, el entorno de código, la exportación de diagnóstico |
+
+**Respuestas por microtarea.** El mínimo es cuántas réplicas salen desde el principio; dos o más muestran dónde discrepan los modelos, con un coste proporcional. El máximo incluye intentos extra para trabajadores lentos o fallidos.
+
+**Las descargas** (Ajustes → Modelos) muestran tamaño y licencia y necesitan el permiso de descarga; el progreso se ve en la app y se puede cancelar.
+
+**Aviso de actualizaciones** (Ajustes → General, apagado por defecto). Encendido, la app consulta la API pública de versiones de GitHub al arrancar y cada 24 h, y muestra un aviso con la versión nueva. No se envía nada que te identifique. **Descargar y verificar** guarda un archivo solo si su SHA-256 coincide con las sumas de la versión; nada se instala por ti.
+
+### 10. Primer arranque: el entorno de código y la exportación de diagnóstico
+
+**La receta de código se compila una vez.** La receta 5 (datos con código) corre en un Python WebAssembly que se compila una vez: unos 5 s y 3,3 GB de memoria en un Mac con Apple Silicon, unos 60 s en una máquina de 2 vCPU con 8 GB. Un aviso en el primer arranque ofrece **Preparar ahora** / **Más tarde**; la compilación corre en segundo plano y el chat sigue funcionando. Con menos de 4 GB libres no empieza sola; **Preparar de todos modos** la inicia tras un aviso (también `--prepare-sandbox --force`). El script aprobado corre con `/data`, de solo lectura, como directorio de trabajo, un `/tmp` escribible nuevo, sin red, y `/out` como única carpeta cuyos archivos se informan; los archivos que quedan tras un error se marcan como parciales.
+
+**Exportación de diagnóstico.** **Ajustes → Sistema → Exportación de diagnóstico → Revisar y guardar…** escribe un JSON y un texto legible, que se muestran antes de guardar. Adjunta cualquiera de los dos a un informe de error. Contiene versiones, sistema, Python, clase de CPU/RAM/GPU, complementos, si Ollama responde y sus etiquetas de modelo, el estado del entorno de código, contadores P2P y de conectividad sin contenido, y los últimos códigos de error. Nunca contiene identificadores de nodo, claves, nombres, nombres de círculos o de miembros, direcciones, nombres de host, rutas bajo tu carpeta personal, nombres de proyectos, títulos de documentos, preguntas, respuestas, glosario, memoria, claves API ni el host del relé. En la terminal: `swarmbly-app doctor-export`.
+
+### 11. Sin ventana (headless)
+
+```bash
+./launch.sh --headless                        # o: swarmbly-app headless
+swarmbly-app config set swarm.worker_enabled true
+swarmbly-app config set swarm.lan_enabled true
+swarmbly-app config set model.model_name llama3.2:3b
+```
+
+Para una segunda computadora o una Raspberry Pi que solo presta cómputo. `swarmbly-app status` imprime la versión, el id del nodo y la carpeta de datos. Con la distribución, `./launch.sh --background` corre la App sin terminal y `./launch.sh --stop` la detiene.
+
+### 12. Teclado y accesibilidad
+
+Todo control se alcanza con el teclado y muestra un foco visible; *Saltar al contenido* es la primera parada del tabulador. *Movimiento reducido* (Ajustes → General, o la preferencia del sistema) apaga pulsos y animaciones. El tema es oscuro por defecto; hay un tema claro en Ajustes → General.
