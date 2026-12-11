@@ -13,7 +13,7 @@
   "distinct_families": 3,
   "prereg": "docs/PREREGISTRATION_C1_C2_EN.md",
   "prereg_sha256": "f60937a51e52aa3099429d6718334e420089d0dc09c079255e34df6585cae362",
-  "mcq_file": "/Users/seb/Desktop/Dev/P2PAI/LCE/lce_validation/data/mmlu_test_1500.json",
+  "mcq_file": "lce_validation/data/mmlu_test_1500.json",
   "mcq_sha256": "c8991d3bab8578d037c96be881156f83b7e05e8580464c8c7854bf617acd52e9",
   "git_commit": "f7a89197ec83d11dae525c3e33c660002232d2e0",
   "platform": "macOS-27.0.1-arm64-arm-64bit",

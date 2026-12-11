@@ -1,9 +1,9 @@
 {
-    "adapter_path": "/Users/seb/Documents/Harness/LCE/results/bench_adapter/adapter_mara",
+    "adapter_path": "results/bench_adapter/adapter_mara",
     "batch_size": 2,
     "clear_cache_threshold": 0,
     "config": null,
-    "data": "/Users/seb/Documents/Harness/LCE/results/bench_adapter/data",
+    "data": "results/bench_adapter/data",
     "fine_tune_type": "lora",
     "grad_accumulation_steps": 1,
     "grad_checkpoint": false,
