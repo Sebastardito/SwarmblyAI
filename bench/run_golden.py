@@ -70,7 +70,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import run_bank as rb  # noqa: E402  (same folder: proxy, app instance, helpers)
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 SEAL = "SELLO.sha256"
 GBIF_API = "https://api.gbif.org/v1"
 
@@ -205,6 +205,27 @@ def item_line(answer: str, item: str) -> str:
     return ""
 
 
+def numbered_entries(answer: str) -> list[str]:
+    """The entries of a numbered list ("1. Canberra"), in order."""
+    return [m.group(1) for m in re.finditer(r"(?m)^\s*\**\d{1,2}[.)]\**\s*(.+)$", answer or "")]
+
+
+def batch_lines(answer: str, items: list[str], aliases: list[list[str]] | None = None) -> list[str]:
+    """One line per batch item: the line that names it, or (1.0.1) the entry
+    at its position when the answer is a numbered list of exactly as many
+    entries as items and gives only the values, as asked («solo el nombre»)."""
+    entries = numbered_entries(answer)
+    out = []
+    for i, item in enumerate(items):
+        line = ""
+        for name in [item, *((aliases or [[]] * len(items))[i])]:
+            line = line or item_line(answer, name)
+        if not line and len(entries) == len(items):
+            line = entries[i]
+        out.append(line)
+    return out
+
+
 # --------------------------------------------------------------------------- generated code
 _SAFE_IMPORTS = {"datetime", "calendar", "math", "sys", "re", "time", "typing", "dataclasses"}
 _UNSAFE_NAMES = {"open", "exec", "eval", "compile", "__import__", "globals", "locals",
@@ -250,12 +271,15 @@ def run_code(code: str, stdin: str, timeout: float = 10.0) -> tuple[int, str, st
 
 
 def _date_inputs(stdin: str) -> list[str]:
-    """The case's ISO dates, and the same dates as DD/MM/YYYY and DD-MM-YYYY."""
+    """The case's ISO dates, the same dates as DD/MM/YYYY and DD-MM-YYYY, and
+    (1.0.1) year, month and day asked one by one, in that order or day first."""
     dates = re.findall(r"(\d{4})-(\d{2})-(\d{2})", stdin)
     out = [stdin]
     if dates:
         out.append("".join(f"{d}/{m}/{y}\n" for y, m, d in dates))
         out.append("".join(f"{d}-{m}-{y}\n" for y, m, d in dates))
+        out.append("".join(f"{y}\n{int(m)}\n{int(d)}\n" for y, m, d in dates))
+        out.append("".join(f"{int(d)}\n{int(m)}\n{y}\n" for y, m, d in dates))
     return out
 
 
@@ -378,15 +402,15 @@ def score(case: dict[str, Any], obs: dict[str, Any], gbif: Gbif, private_terms: 
     keys: dict[str, bool] = {}
     for fact in case.get("datos_clave") or []:
         keys[fact["id"]] = matches(fact["patrones"], _text_for(case, turns, fact.get("turno")))
-    for item in case.get("lote") or []:
-        keys[item["item"]] = matches(item["patrones"], item_line(last_answer, item["item"]))
+    lote = case.get("lote") or []
+    for item, line in zip(lote, batch_lines(last_answer, [i["item"] for i in lote])):
+        keys[item["item"]] = matches(item["patrones"], line)
     gbif_now: dict[str, str] = {}
-    for name in case.get("lote_gbif") or []:
+    names = list(case.get("lote_gbif") or [])
+    for name, line in zip(names, batch_lines(last_answer, names, [[n.split()[-1]] for n in names])):
         expected = gbif.species(name).get("iucn", "")
         gbif_now[name] = expected
-        line = item_line(last_answer, name) or item_line(last_answer, name.split()[-1])
-        stated = iucn_in_text(line)
-        keys[name] = bool(expected) and stated == expected
+        keys[name] = bool(expected) and iucn_in_text(line) == expected
     graves = [g["id"] for g in case.get("errores_graves") or []
               if matches(g["patrones"], _text_for(case, turns, g.get("turno")))]
 

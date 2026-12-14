@@ -24,7 +24,7 @@
 
 ### Golden set
 
-`run_golden.py` (runner 1.0.0) runs the golden set: 25 cases taken from the maintainer's own conversations (own documents, memory and glossary, approved public searches, code, batches, general questions), two fixed models (`qwen2.5:7b`, `qwen3.5:9b` with reasoning left automatic) and three repetitions. The set holds personal documents and questions, so it lives outside the repository with a SHA-256 seal; only the runner and its tests on a fictitious mini set are public.
+`run_golden.py` (runner 1.0.1) runs the golden set: 25 cases taken from the maintainer's own conversations (own documents, memory and glossary, approved public searches, code, batches, general questions), two fixed models (`qwen2.5:7b`, `qwen3.5:9b` with reasoning left automatic) and three repetitions. The set holds personal documents and questions, so it lives outside the repository with a SHA-256 seal; only the runner and its tests on a fictitious mini set are public.
 
 | What | How |
 |---|---|
@@ -349,7 +349,7 @@ Requirements: Swarmbly installed (the installer's `.venv`, or `--python`), Ollam
 
 ### Conjunto de oro
 
-`run_golden.py` (corredor 1.0.0) corre el conjunto de oro: 25 casos sacados de las conversaciones del propio mantenedor (documentos propios, memoria y glosario, búsquedas públicas aprobadas, código, lotes, preguntas generales), dos modelos fijos (`qwen2.5:7b`, `qwen3.5:9b` con el razonamiento en automático) y tres repeticiones. El conjunto lleva documentos y preguntas personales, así que vive fuera del repositorio con un sello SHA-256; solo el corredor y sus pruebas sobre un miniconjunto ficticio son públicos.
+`run_golden.py` (corredor 1.0.1) corre el conjunto de oro: 25 casos sacados de las conversaciones del propio mantenedor (documentos propios, memoria y glosario, búsquedas públicas aprobadas, código, lotes, preguntas generales), dos modelos fijos (`qwen2.5:7b`, `qwen3.5:9b` con el razonamiento en automático) y tres repeticiones. El conjunto lleva documentos y preguntas personales, así que vive fuera del repositorio con un sello SHA-256; solo el corredor y sus pruebas sobre un miniconjunto ficticio son públicos.
 
 | Qué | Cómo |
 |---|---|

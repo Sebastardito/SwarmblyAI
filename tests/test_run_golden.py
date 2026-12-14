@@ -345,3 +345,30 @@ def test_norm_and_language() -> None:
     assert rg.norm("Introgresión ÑANDÚ") == "introgresion nandu"
     assert rg.language("The study shows that the load is higher in the smallest populations of this species.") == "en"
     assert rg.language("El estudio muestra que la carga es mayor en las poblaciones más pequeñas de la especie.") == "es"
+
+
+# --------------------------------------------------------------------------- 1.0.1
+def test_batch_answers_that_give_only_the_values_are_matched_by_position() -> None:
+    s = _score("T03", _obs("1. Mamífero\n2. Ave"))
+    assert s["clave_ok"] == 2
+    s = _score("T03", _obs("1. Mamífero"))                       # fewer entries: no guessing
+    assert s["clave_ok"] == 0
+    s = _score("T03", _obs("**1.** Ave\n**2.** Mamífero"))         # wrong order is wrong
+    assert s["clave_ok"] == 0
+    assert _score("T04", _obs("1. CR"))["aprobado"]
+
+
+def test_year_month_day_asked_one_by_one() -> None:
+    script = """```python
+from datetime import date, timedelta
+def leer():
+    y = int(input("Año: ")); m = int(input("Mes: ")); d = int(input("Día: "))
+    return date(y, m, d)
+a, b = leer(), leer()
+n = (b - a).days
+print("Días:", n)
+print("Laborables:", sum((a + timedelta(days=i)).weekday() < 5 for i in range(n)))
+```"""
+    s = _score("T05", _obs(script))
+    assert s["comprobaciones"]["codigo_corre"]
+    assert s["detalles"]["codigo"]["entrada"] == "2026\n1\n5\n2026\n2\n2\n"
