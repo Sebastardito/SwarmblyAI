@@ -1332,20 +1332,28 @@ _ASK_STEMS = {"lista", "crea", "creat", "busqu", "inter", "publi", "actua", "eje
               "polit", "resum", "infor", "tabla", "fuent"}
 
 
-def relevant_sources(question: str, sources: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def relevant_sources(question: str, sources: list[dict[str, Any]],
+                     place_aliases: bool = False) -> list[dict[str, Any]]:
     """The passages that share enough of the question's topic to be used.
 
     A passage stays when it carries a code the question names ("AB1"), or at
     least two of the question's topic words (one when the question has two or
     fewer).  Rank-fused retrieval scores carry no absolute relevance, so a
     question about Ecuadorian mammals got paragraphs of a mockingbird paper
-    that only shared "Ecuador" (7 Dec 2026)."""
+    that only shared "Ecuador" (7 Dec 2026).
+
+    With ``place_aliases`` (T15.2, ``lce.place_aliases``) a place the question
+    names matches a passage that names it in the other language: «los grillos
+    de Norteamérica» kept no paragraph of a paper that says "North America"
+    (golden set G04, 14 Dec 2026)."""
     asked = _request_stems(question) - _QUESTION_WORDS - _ASK_STEMS
     codes = {c.lower() for c in _codes(question)}
     if not asked and not codes:
         return list(sources)
     need = 1 if len(asked) <= 2 else 2
     anchors = _anchors(question)
+    if place_aliases:
+        anchors = _with_place_aliases(anchors)
     kept = []
     for s in sources:
         text = str(s.get("text", ""))
@@ -1366,6 +1374,30 @@ def _anchors(question: str) -> list[Any]:
     out: list[Any] = [rx for rx, _ in _TAXON_RE if rx.search(question or "")]
     folded = " " + " ".join(re.findall(r"[a-z]+", fold(question or ""))) + " "
     out += [p for p in _PUBLIC_PLACES if f" {p} " in folded]
+    return out
+
+
+# Continents and regions under their Spanish and English names; countries
+# come from web_search._PLACE_ALIASES. Used only to match an anchor.
+_REGION_ALIASES = [g.replace("_", " ").split("/") for g in """
+norteamerica/north_america/america_del_norte sudamerica/south_america/suramerica/america_del_sur
+centroamerica/central_america/america_central latinoamerica/latin_america/america_latina
+europa/europe antartida/antarctica caribe/caribbean mediterraneo/mediterranean
+amazonia/amazon africa/africa asia/asia oceania/oceania
+""".split()]
+
+
+def _with_place_aliases(anchors: list[Any]) -> list[Any]:
+    """Each place anchor with its names in the other language."""
+    from .web_search import _PLACE_ALIASES
+    groups = [*_PLACE_ALIASES, *_REGION_ALIASES]
+    out = list(anchors)
+    for a in anchors:
+        if not isinstance(a, str):
+            continue
+        for group in groups:
+            if a in group:
+                out += [name for name in group if name not in out]
     return out
 
 

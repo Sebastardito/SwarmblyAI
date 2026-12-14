@@ -206,6 +206,22 @@ class OllamaBackend:
         answer_text = "".join(text_parts)
         thought_text = "".join(thought_parts)
         if thought_text and not answer_text.strip():
+            if thinks and thinking.SWITCHES["fallback"]:
+                st.done(model=model, helper=helper, finish=finish_reason, thinking_exhausted=True)
+                # T15.2: once more with the reasoning off instead of failing
+                # (the reasoning already shown stays in the request's record)
+                thinking.note({"kind": "fallback", "model": model, "finish": finish_reason,
+                               "thinking_chars": len(thought_text)})
+                mode_token = thinking.set_mode(False)
+                try:
+                    retried = self.stream_chat(messages, model=model, max_tokens=max_tokens,
+                                               temperature=temperature, on_delta=on_delta,
+                                               interrupt=interrupt, system=system, think=False)
+                finally:
+                    thinking.reset_mode(mode_token)
+                retried.meta = {**(retried.meta or {}), "think_fallback": True,
+                                "thinking_chars": len(thought_text)}
+                return retried
             # The model reasoned and never answered: say so instead of
             # returning an empty message (an empty answer looked like a hang).
             raise BackendError(f"thinking_exhausted: {finish_reason}")

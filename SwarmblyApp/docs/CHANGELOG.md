@@ -1,5 +1,93 @@
 # Changelog
 
+## 0.9.0b2 — T15.2: changes measured on the golden set (unreleased)
+
+Every change below has a setting, on by default; all of them off is 0.9.0b1. Each one is measured on the private golden set (umbrella `bench/run_golden.py`) against the 0.9.0b1 baseline of 14 December 2026, and can be switched off for an ablation with `--set`.
+
+**Your documents and general knowledge (T15.2, from the golden set).** Three
+switches under `grounding`, each on by default; off gives back 0.9.0b1:
+
+- `grounding.general_knowledge`: when the passages lack what is asked and it is
+  well-established general knowledge (the family of an animal, whether an
+  insect glows, a capital), the answer says so in one sentence and then gives
+  it, starting «Fuera de tus fuentes:» / "Outside your sources:", with no
+  label. What could only come from your own documents (your acronyms, figures
+  from your data, names from your work, references, table rows) still stays
+  out. Before, the answer stopped at «las fuentes no mencionan que brillen».
+- `grounding.general_batches`: an enumerated batch of general items (three
+  numbered items or more) that says nothing about documents, notes, papers,
+  the glossary or you is answered without document passages. Before, every
+  item said «las fuentes no dicen su clasificación». The glossary still
+  reaches the model.
+- `grounding.absence_labels`: a document label is removed from a clause that
+  says the documents do not contain something («[D1 p22] Mimus …: no se
+  menciona su categoría»); a label on a fact in the same sentence is kept.
+  The answer's metadata counts them (`absence_labels_removed`).
+
+**Reasoning models (T15.2, golden set of 14 December 2026).** On the golden
+set qwen3.5:9b spent its whole reasoning budget and wrote nothing in 20 of 75
+answers, most of them the simplest (the capitals of ten countries, eight IUCN
+categories, the class of ten animals).
+
+- `model.think_fallback` (on by default): when a reasoning model spends its
+  whole budget thinking and writes no answer, the same call is made once more
+  with the reasoning off instead of failing. The reasoning already shown stays;
+  the answer's metadata says `thinking_fallback`. Off, the old error is shown.
+- `model.think_skip_simple` (on by default): an enumerated batch of short
+  items under one per-item operation, or a single sentence of at most ten
+  words, is answered without reasoning when the chat's Reasoning switch is not
+  set. Questions about documents or notes, about the user, code, comparisons,
+  compositions, approved searches, recipes, tools, teams and follow-ups keep
+  the configured reasoning. The metadata says `think_skipped: batch|short`.
+- Both are in Settings → Models (advanced). Turning both off reproduces
+  0.9.0b1.
+
+**Retrieval of your own documents (F3).** From the baseline of 14 December
+2026 (App 0.9.0b1). Each change has a setting; all four off is 0.9.0b1.
+
+- `lce.place_aliases` (on): a place the question names matches passages that
+  name it in the other language («Norteamérica» / "North America", «Estados
+  Unidos» / "United States"). The topic filter kept a passage only if it
+  named the place as the question wrote it, so a Spanish question about
+  North American crickets kept no paragraph of the English paper when the
+  model's keywords said "North American" (G04, qwen3.5:9b: no document, an
+  answer from general knowledge).
+- `lce.document_focus` (on): passages of a document whose best passage
+  scores below half of the best one are left out (the user's notes and
+  glossary stay). One file may fill only part of the slots and the rest
+  went to the next document however low it ranked: «el rascón» got the rail
+  paper and three paragraphs of a mockingbird paper of the same islands, and
+  the model gave the mockingbirds' colonisation dates for the rail (G06).
+- `lce.other_language_strict` (on): when the question's own search already
+  found paragraphs in the other language, the other-language step adds more
+  of those documents only and brings in no new one (it kept the first two
+  foreign paragraphs with no keyword in common, which put the mockingbird
+  paper back).
+- `lce.dedupe_roots` (on): a folder listed both as the personal sources and
+  as an extra folder is read once; every passage was a candidate twice and a
+  short note went into the prompt twice (G08).
+
+**Answers built from an approved search (T15.2, golden set of 14 December 2026).**
+With qwen2.5:7b, nine to twelve results in the prompt gave answers without a
+single [W…] label that ended by recommending an online search, and a table of
+«critically endangered» species mixed in species GBIF lists as EN, VU or LC.
+Each remedy has its own setting, on by default; all off is 0.9.0b1.
+
+- `web.cite_retry`: an answer that used search results and carries no [W…]
+  label is written once more with the citation rule next to the question; the
+  new text is kept only if it has labels and stays in the conversation's language.
+- `web.cite_by_code`: if it still has none, a prose sentence or table row gets
+  the label of the one result it clearly shares words or a scientific name with;
+  ties and vague sentences get nothing, and no label outside the search is used.
+- `web.no_search_advice`: the results block asks not to end with «search
+  online / official sources», and such sentences are removed from the answer
+  when they carry no [W…] label.
+- `web.category_rows` (`drop` | `mark` | `off`): when the question asks for
+  critically endangered species and the species check finds a row's species in
+  another IUCN category, the row is dropped (marked instead if the table would
+  be left empty) and one line says which and why.
+- Metadata: `web_citations`, `search_advice_removed`, `category_rows`.
+
 ## 0.9.0b1 — beta over the internet (unreleased)
 
 Joining and running a circle over the internet, for beta volunteers. The
