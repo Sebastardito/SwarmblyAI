@@ -6,12 +6,13 @@
 
 ## English
 
-> **Harness 1.4.6** · updated December 2026 · Sealed banks v3–v6 have run; v7 (for 3.5.2) was not run, because a fixed **golden set** of real conversations will compare versions from now on ([roadmap, phase 1](../docs/ROADMAP.md#now-four-phases-to-the-public-beta)).
+> **Harness 1.4.6** · updated December 2026 · Sealed banks v3–v6 have run; v7 (for 3.5.2) was not run, because a fixed **golden set** of real conversations will compare versions from now on ([roadmap, phase 1](../docs/ROADMAP.md#now-four-phases-to-the-public-beta)); its runner is [`run_golden.py`](#golden-set).
 
 ### What is here
 
 | Tool | What it does | Data |
 |---|---|---|
+| `run_golden.py` | Runs and scores the **golden set**, the fixed yardstick between versions (below) | private, outside the repository |
 | `run_bank.py` | Runs a **sealed** bank blind (below) | private, outside the repository |
 | `run_dev.py` | Runs and scores an open development battery: `dev/`, `dev_v3/`, `dev_list/` (recipe 4), `dev_code/` (recipe 5) | fictitious, in this folder |
 | `run_team.py`, `run_node_loss.py` | Team versus local, and node loss (honest partial answers) | `dev_team/`, `dev_node_loss/` |
@@ -20,6 +21,28 @@
 | `run_offlan.py` | Two computers and a relay, or one with `--loopback` (below) | content-free reports |
 | `fake_ollama.py`, `author_fake.py`, `mcp_catalog_server.py` | Deterministic stand-ins for CI: a model server, author services, an MCP catalogue | — |
 | `bank_selftest_v4/` | A fictitious bank that exercises every card field of the v4 format | fictitious |
+
+### Golden set
+
+`run_golden.py` (runner 1.0.0) runs the golden set: 25 cases taken from the maintainer's own conversations (own documents, memory and glossary, approved public searches, code, batches, general questions), two fixed models (`qwen2.5:7b`, `qwen3.5:9b` with reasoning left automatic) and three repetitions. The set holds personal documents and questions, so it lives outside the repository with a SHA-256 seal; only the runner and its tests on a fictitious mini set are public.
+
+| What | How |
+|---|---|
+| Key facts | Regular expressions with synonyms over accent-free text, per case and model, with a bootstrap interval over cases |
+| Grave errors | Any one fails the observation (for example a beetle described as a bird) |
+| Privacy | Sends in the App's receipt and attempts logged by the blocking proxy; private terms in any query |
+| Route | Local, approved search or swarm, against the expected one |
+| Form | Table rows and duplicates, species checked in GBIF (category, country, altitude), generated code run on fixed dates after an allow-list check, length, language, a memory proposal not saved without a yes |
+| Time | Median and p90 per case |
+
+Fixed cases run with the internet blocked; live cases (approved searches and the IUCN batch, checked against GBIF on the day) run with direct internet and are reported apart. Keys are written before running; a wrong key is corrected with a dated entry in `enmiendas`, the set is sealed again and every run is scored again with `--rescore`, never run again. GBIF answers are cached in the run folder.
+
+```bash
+python3 bench/run_golden.py --set-dir <golden set folder> --seal          # once, and after an amendment
+python3 bench/run_golden.py --set-dir <golden set folder>                 # 25 cases × 2 models × 3
+python3 bench/run_golden.py --set-dir <golden set folder> --compare <earlier run>
+python3 bench/run_golden.py --rescore <golden set folder>/ejecuciones/<run>
+```
 
 ### What the sealed banks measured
 
@@ -308,12 +331,13 @@ Requirements: Swarmbly installed (the installer's `.venv`, or `--python`), Ollam
 
 ## Español
 
-> **Arnés 1.4.6** · actualizado en diciembre de 2026 · Se corrieron los bancos sellados v3–v6; el v7 (para la 3.5.2) no se corrió, porque a partir de ahora un **conjunto de oro** fijo de conversaciones reales comparará las versiones ([hoja de ruta, fase 1](../docs/ROADMAP.md#ahora-cuatro-fases-hasta-la-beta-pública)).
+> **Arnés 1.4.6** · actualizado en diciembre de 2026 · Se corrieron los bancos sellados v3–v6; el v7 (para la 3.5.2) no se corrió, porque a partir de ahora un **conjunto de oro** fijo de conversaciones reales comparará las versiones ([hoja de ruta, fase 1](../docs/ROADMAP.md#ahora-cuatro-fases-hasta-la-beta-pública)); su corredor es [`run_golden.py`](#conjunto-de-oro).
 
 ### Qué hay aquí
 
 | Herramienta | Qué hace | Datos |
 |---|---|---|
+| `run_golden.py` | Corre y puntúa el **conjunto de oro**, la vara fija entre versiones (abajo) | privados, fuera del repositorio |
 | `run_bank.py` | Corre a ciegas un banco **sellado** (abajo) | privados, fuera del repositorio |
 | `run_dev.py` | Corre y puntúa una batería abierta de desarrollo: `dev/`, `dev_v3/`, `dev_list/` (receta 4), `dev_code/` (receta 5) | ficticios, en esta carpeta |
 | `run_team.py`, `run_node_loss.py` | Equipo frente a local, y pérdida de un nodo (respuestas parciales honestas) | `dev_team/`, `dev_node_loss/` |
@@ -322,6 +346,28 @@ Requirements: Swarmbly installed (the installer's `.venv`, or `--python`), Ollam
 | `run_offlan.py` | Dos computadoras y un relé, o una con `--loopback` (abajo) | informes sin contenido |
 | `fake_ollama.py`, `author_fake.py`, `mcp_catalog_server.py` | Sustitutos deterministas para la integración continua: un servidor de modelos, servicios de autores, un catálogo MCP | — |
 | `bank_selftest_v4/` | Un banco ficticio que ejercita cada campo de ficha del formato v4 | ficticios |
+
+### Conjunto de oro
+
+`run_golden.py` (corredor 1.0.0) corre el conjunto de oro: 25 casos sacados de las conversaciones del propio mantenedor (documentos propios, memoria y glosario, búsquedas públicas aprobadas, código, lotes, preguntas generales), dos modelos fijos (`qwen2.5:7b`, `qwen3.5:9b` con el razonamiento en automático) y tres repeticiones. El conjunto lleva documentos y preguntas personales, así que vive fuera del repositorio con un sello SHA-256; solo el corredor y sus pruebas sobre un miniconjunto ficticio son públicos.
+
+| Qué | Cómo |
+|---|---|
+| Datos clave | Expresiones regulares con sinónimos sobre texto sin tildes, por caso y modelo, con un intervalo bootstrap sobre los casos |
+| Errores graves | Cualquiera hace fallar la observación (por ejemplo, un escarabajo descrito como ave) |
+| Privacidad | Envíos del recibo de la App e intentos registrados por el proxy que bloquea; términos privados en cualquier consulta |
+| Ruta | Local, búsqueda aprobada o enjambre, frente a la esperada |
+| Forma | Filas de tabla y repetidas, especies comprobadas en GBIF (categoría, país, altitud), código generado ejecutado con fechas fijas tras una lista de permitidos, longitud, idioma, una propuesta de memoria que no se guarda sin un sí |
+| Tiempo | Mediana y p90 por caso |
+
+Los casos fijos corren con internet bloqueado; los casos en vivo (búsquedas aprobadas y el lote UICN, comprobado contra GBIF el mismo día) corren con internet directo y se informan aparte. Las claves se escriben antes de correr; una clave mal escrita se corrige con una entrada fechada en `enmiendas`, se vuelve a sellar el conjunto y se vuelve a puntuar cada corrida con `--rescore`, sin volver a correr. Las respuestas de GBIF quedan en caché en la carpeta de la corrida.
+
+```bash
+python3 bench/run_golden.py --set-dir <carpeta del conjunto> --seal       # una vez, y tras una enmienda
+python3 bench/run_golden.py --set-dir <carpeta del conjunto>              # 25 casos × 2 modelos × 3
+python3 bench/run_golden.py --set-dir <carpeta del conjunto> --compare <corrida anterior>
+python3 bench/run_golden.py --rescore <carpeta del conjunto>/ejecuciones/<corrida>
+```
 
 ### Qué midieron los bancos sellados
 
