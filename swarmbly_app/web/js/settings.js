@@ -65,6 +65,8 @@ const Settings = (() => {
       { key: "model.context_min", type: "number", min: 2048, max: 262144, step: 1024 },
       { key: "model.context_max", type: "number", min: 2048, max: 262144, step: 1024 },
       { key: "model.think_budget", type: "number", min: 512, max: 65536, step: 512 },
+      { key: "model.think_fallback", type: "bool", advanced: true },
+      { key: "model.think_skip_simple", type: "bool", advanced: true },
       { key: "model.temperature", type: "number", min: 0, max: 2, step: 0.1 },
       { key: "model.max_tokens_per_fragment", type: "number", min: 16, max: 8192, advanced: true },
       { key: "model.embedder", type: "select", options: [["hash", "embedder.hash"], ["server", "embedder.server"]] },

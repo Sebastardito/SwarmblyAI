@@ -271,14 +271,14 @@ class AppState:
         cfg = self.config.all().get("lce") or {}
         personal = self.lce.personal_roots(cfg.get("sources_dirs") or [])
         if not project_id:
-            return personal
+            return _unique_roots(personal) if cfg.get("dedupe_roots", True) else personal
         project = self.projects.get(project_id)
         if project is None:
             return []
         roots = project.roots()
         if project.include_personal and self._personal_c1():
             roots += personal
-        return roots
+        return _unique_roots(roots) if cfg.get("dedupe_roots", True) else roots
 
     def _embedding_choice(self, allow_fallback: bool = True):
         """Who computes embeddings for this request (the ``embeddings`` role)."""
@@ -779,3 +779,21 @@ class AppState:
     def _client_stats(self, **fields: int) -> None:
         import datetime
         self.db.add_stats(datetime.date.today().isoformat(), **fields)
+
+
+def _unique_roots(roots: list) -> list:
+    """Each folder once (T15.2, ``lce.dedupe_roots``): the personal sources
+    folder also listed as an extra folder was read twice, so every passage
+    was a candidate twice and a short note went into the prompt twice
+    (golden set G08, 14 Dec 2026)."""
+    from pathlib import Path
+    out, seen = [], set()
+    for root in roots:
+        try:
+            key = str(Path(root).expanduser().resolve())
+        except OSError:
+            key = str(root)
+        if key not in seen:
+            seen.add(key)
+            out.append(root)
+    return out

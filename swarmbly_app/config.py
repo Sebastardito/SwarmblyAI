@@ -46,6 +46,8 @@ DEFAULTS: dict[str, Any] = {
         "context_min": 8192,          # Ollama num_ctx: never below this (Ollama's own default is 4096)
         "context_max": 32768,         # ... and never above (memory grows with it)
         "think_budget": 6144,         # tokens a reasoning model may think before its answer
+        "think_fallback": True,       # T15.2: budget spent with no answer → once more without reasoning
+        "think_skip_simple": True,    # T15.2: no reasoning for batches and one short sentence (Reasoning switch unset)
         "embedder": "hash",           # hash (lexical) | server (Ollama /embeddings)
         "embed_model": "nomic-embed-text",
         "max_tokens_per_fragment": 400,
@@ -240,6 +242,33 @@ DEFAULTS: dict[str, Any] = {
         # Hybrid retrieval: BM25 fused with vectors from model.embed_model
         # (local Ollama); falls back to BM25 alone if the model is missing.
         "dense_retrieval": True,
+        # T15.2 (golden set, 14 Dec 2026), each off = 0.9.0b1:
+        # a place the question names in Spanish matches passages that name it
+        # in English ("Norteamérica" / "North America") in the topic filter
+        "place_aliases": True,
+        # the other-language step brings no new document when the question's
+        # own search already found paragraphs in that language
+        "other_language_strict": True,
+        # a folder listed twice (personal sources and an extra folder) is read once
+        "dedupe_roots": True,
+        # passages of a document that ranked far below the best one (it only
+        # filled the slots another file could not take) are left out
+        "document_focus": True,
+    },
+    # T15.2 (golden set, December 2026): the user's documents and general
+    # knowledge. Each switch off gives back 0.9.0b1.
+    "grounding": {
+        # what the passages do not say but is well-established general
+        # knowledge (a family, a capital, whether an insect glows) is given,
+        # marked «Fuera de tus fuentes:», instead of only "the sources do not
+        # say it" (G10, G11 of the golden set)
+        "general_knowledge": True,
+        # an enumerated batch of general items (animals, capitals, categories)
+        # with no word about documents gets no document passages (G21, G23)
+        "general_batches": True,
+        # a document label is removed from a sentence that says the documents
+        # do not contain something ("[D1 p22] … no se menciona su categoría")
+        "absence_labels": True,
     },
     # P2 prototype: public evidence for batch items (only item texts are sent
     # to the provider, only for PUBLIC requests). Off until the user enables it.
@@ -302,6 +331,11 @@ DEFAULTS: dict[str, Any] = {
         "europepmc": True,            # life-science papers; open-access ones in full
         "species_check": True,        # scientific names of an answer checked in GBIF
         "species_query": True,        # "10 CR amphibians of the Andes": the list from GBIF
+        # T15.2 (golden set, 14 Dec 2026): answers built from an approved search
+        "cite_retry": True,           # no [W…] label: regenerate once with the rule next to the question
+        "cite_by_code": True,         # still none: label sentences that clearly rest on one result
+        "no_search_advice": True,     # no «busca en línea / fuentes oficiales» after the search
+        "category_rows": "drop",      # table rows whose GBIF IUCN category is not the one asked: drop | mark | off
         # JavaScript engine for pages that are empty without one: "auto"
         # (Obscura if installed, else this computer's Chrome), "obscura",
         # "chrome" or "off".
@@ -492,6 +526,7 @@ _ENUMS = {
     "evidence.local_lang": {"es", "en", "pt", "fr"},
     "evidence.searxng_managed": {"", "docker", "native"},
     "web.read_pages": {"trusted", "all", "none"},
+    "web.category_rows": {"drop", "mark", "off"},
     "web.js_engine": {"auto", "obscura", "chrome", "off"},
     "results.export_format": {"markdown", "json", "html"},
     "results.report_detail": {"minimal", "standard", "full"},

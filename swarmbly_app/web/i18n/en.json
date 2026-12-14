@@ -1144,6 +1144,14 @@
    "label": "Reasoning budget",
    "help": "Tokens a reasoning model may use to think before answering, on top of the answer’s own. If the reasoning is cut short, raise it."
   },
+  "model__think_fallback": {
+   "label": "Answer without reasoning if the budget runs out",
+   "help": "When a reasoning model spends its whole budget thinking and writes nothing, Swarmbly asks once more with the reasoning off instead of showing an error."
+  },
+  "model__think_skip_simple": {
+   "label": "No reasoning for simple requests",
+   "help": "Batches of short items (capitals, categories, classes) and one short sentence are answered without reasoning unless you turn Reasoning on in the chat. Questions about your documents, code, comparisons and searches keep it."
+  },
   "web__read_pages": {
    "label": "Pages opened",
    "help": "Which results of an approved search are opened to read their text. It can be changed for each search."

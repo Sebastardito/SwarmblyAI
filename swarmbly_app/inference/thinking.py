@@ -26,6 +26,10 @@ THINK_BUDGET_TOKENS = 6144
 # prompt on 7 Dec 2026).  Settings → Models changes these (model.context_min,
 # model.context_max, model.think_budget).
 SETTINGS = {"context_min": 8192, "context_max": 32768, "think_budget": THINK_BUDGET_TOKENS}
+# T15.2 (golden set, 14 Dec 2026): 20 of 75 answers of qwen3.5:9b spent the
+# whole budget reasoning and wrote nothing. With ``model.think_fallback`` the
+# call is made once more with the reasoning off instead of failing.
+SWITCHES = {"fallback": True}
 
 _SINK: contextvars.ContextVar[Callable[[str], None] | None] = contextvars.ContextVar(
     "swarmbly_thinking_sink", default=None)
@@ -45,6 +49,7 @@ def configure(model_cfg: dict) -> None:
     number("context_min", 2048, 262144)
     number("context_max", 2048, 262144)
     number("think_budget", 512, 65536)
+    SWITCHES["fallback"] = model_cfg.get("think_fallback", True) is not False
     if SETTINGS["context_max"] < SETTINGS["context_min"]:
         SETTINGS["context_max"] = SETTINGS["context_min"]
 
@@ -78,6 +83,25 @@ def context_size(url: str, model: str, prompt_chars: int, num_predict: int) -> t
     size = min(size, SETTINGS["context_max"])
     _LAST_CTX[(url, model)] = size
     return size, estimate
+
+
+# What happened to the reasoning of this request (fallbacks), for its metadata.
+_EVENTS: contextvars.ContextVar[list | None] = contextvars.ContextVar(
+    "swarmbly_thinking_events", default=None)
+
+
+def set_events(events: list | None) -> contextvars.Token:
+    return _EVENTS.set(events)
+
+
+def reset_events(token: contextvars.Token) -> None:
+    _EVENTS.reset(token)
+
+
+def note(event: dict) -> None:
+    events = _EVENTS.get()
+    if events is not None:
+        events.append(dict(event))
 
 
 def set_sink(sink: Callable[[str], None] | None) -> contextvars.Token:

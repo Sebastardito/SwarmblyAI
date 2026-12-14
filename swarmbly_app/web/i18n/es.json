@@ -1144,6 +1144,14 @@
    "label": "Presupuesto de razonamiento",
    "help": "Tokens que un modelo con razonamiento puede usar para pensar antes de responder, además de los de la respuesta. Si el razonamiento se corta, súbelo."
   },
+  "model__think_fallback": {
+   "label": "Responder sin razonar si se acaba el presupuesto",
+   "help": "Cuando un modelo con razonamiento gasta todo su presupuesto pensando y no escribe nada, Swarmbly lo pide otra vez sin razonamiento en vez de mostrar un error."
+  },
+  "model__think_skip_simple": {
+   "label": "Sin razonamiento en peticiones simples",
+   "help": "Los lotes de ítems cortos (capitales, categorías, clases) y una sola frase corta se responden sin razonamiento, salvo que actives Razonamiento en el chat. Las preguntas sobre tus documentos, el código, las comparaciones y las búsquedas lo mantienen."
+  },
   "web__read_pages": {
    "label": "Páginas que se abren",
    "help": "Qué resultados de una búsqueda aprobada se abren para leer su texto. Se puede cambiar en cada búsqueda."
