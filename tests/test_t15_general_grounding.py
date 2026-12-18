@@ -48,7 +48,7 @@ def _prompt(fake) -> str:
 def test_defaults_are_on(app_state):
     grounding = app_state.config.get("grounding")
     assert grounding == {"general_knowledge": True, "general_batches": True,
-                         "absence_labels": True}
+                         "absence_labels": True, "own_terms": True}
 
 
 # --- 1. general knowledge the passages lack, marked -------------------------------------

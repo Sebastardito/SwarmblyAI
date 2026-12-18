@@ -269,6 +269,9 @@ DEFAULTS: dict[str, Any] = {
         # a document label is removed from a sentence that says the documents
         # do not contain something ("[D1 p22] … no se menciona su categoría")
         "absence_labels": True,
+        # 0.9.0b3 (golden set G07): an acronym of the user's documents that
+        # they never expand is not defined from general knowledge.
+        "own_terms": True,
     },
     # P2 prototype: public evidence for batch items (only item texts are sent
     # to the provider, only for PUBLIC requests). Off until the user enables it.
@@ -360,6 +363,9 @@ DEFAULTS: dict[str, Any] = {
         # passages) are sent, never the question or a passage.
         "local_answers": True,
         "local_max_entities": 3,
+        # 0.9.0b3 (golden set G23): an enumerated batch gets one name per item
+        # (up to max_items), not local_max_entities.
+        "batch_entities": True,
         "local_lang": "en",
         # P2e: model that writes the answers fusing local sources and public
         # evidence ("" = the conversation's model).
