@@ -1,6 +1,26 @@
 # Changelog
 
-## 0.9.0b2 — T15.2: changes measured on the golden set (unreleased)
+## 0.9.0b3 — two fixes from the golden set on 0.9.0b2 (unreleased)
+
+Measured first: on the golden set of 15 December 2026, 0.9.0b2 raised
+qwen3.5:9b from 27 % to 45 % of cases passed (paired difference +19 points,
+interval +4 to +35) with no answer left unwritten (20 of 75 before); qwen2.5:7b
+moved +3 (−5 to +11). Two faults it showed are fixed here, each behind a
+setting that is on by default (off gives back 0.9.0b2):
+
+- `grounding.own_terms`: an acronym of the question that the user's passages
+  use but never expand (a term of the user's own work) is not defined from
+  general knowledge. A sentence such as «fuera de tus fuentes: un TRU es un
+  tipo de panel o unidad de control industrial» becomes «Tus fuentes no dicen
+  qué significa TRU.», and an expansion in brackets whose initials spell the
+  acronym is removed. Acronyms the documents expand («runs of homozygosity
+  (ROH)») and terms they never use are left alone. The metadata lists them in
+  `own_terms_guarded`.
+- `evidence.batch_entities`: an enumerated batch gets one public lookup per
+  item (up to `evidence.max_items`) instead of `evidence.local_max_entities`
+  (3); the IUCN batch of eight species had three of them looked up.
+
+## 0.9.0b2 — T15.2: changes measured on the golden set (15 December 2026)
 
 Every change below has a setting, on by default; all of them off is 0.9.0b1. Each one is measured on the private golden set (umbrella `bench/run_golden.py`) against the 0.9.0b1 baseline of 14 December 2026, and can be switched off for an ablation with `--set`.
 

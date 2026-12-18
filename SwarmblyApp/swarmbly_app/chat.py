@@ -1228,8 +1228,15 @@ class ChatService:
                             if self.glossary_entries else [])
                     except Exception:
                         known, pairs = "", []
-                entities = public_entities(user_text, expansion, sources,
-                                           int(ev_cfg.get("local_max_entities", 3)), pairs)
+                max_entities = int(ev_cfg.get("local_max_entities", 3))
+                if ev_cfg.get("batch_entities", True):
+                    # 0.9.0b3 (golden set G23): an enumerated batch of species
+                    # had 3 of its 8 names looked up; one name per item now.
+                    n_items = _batch_item_count(user_text)
+                    if n_items > max_entities:
+                        max_entities = min(n_items, int(ev_cfg.get("max_items", 24)))
+                        request.receipt_ctx["batch_entities"] = max_entities
+                entities = public_entities(user_text, expansion, sources, max_entities, pairs)
                 # 3.1: about you (your documents, a personal or sensitive
                 # question) → a public lookup needs your yes for this question.
                 lane_now = request.receipt_ctx.get("lane")
@@ -1854,6 +1861,16 @@ class ChatService:
                     except Exception:
                         pass
                     extra["absence_labels_removed"] = n_removed
+            if sources and (cfg.get("grounding") or {}).get("own_terms", True):
+                guarded, own = _strip_own_term_definitions(
+                    answer_text, user_text, [str(x.get("text", "")) for x in sources], lang_now)
+                if own:
+                    answer_text = guarded
+                    try:
+                        result.text = answer_text
+                    except Exception:
+                        pass
+                    extra["own_terms_guarded"] = own
             if entity_mis:
                 from .compose import abstain_foreign_claims
                 answer_text, replaced = abstain_foreign_claims(
@@ -4779,6 +4796,73 @@ _CLAUSE_SPLIT = re.compile(r"(,\s+(?:pero|aunque|mientras\s+que|sin\s+embargo|bu
                            re.I)
 
 
+_OUTSIDE_MARK = re.compile(r"fuera de tus fuentes|outside your sources", re.I)
+_DEFINES = (r"(?:es|son|era|ser[ií]a|suele ser|puede ser|significa|quiere decir|se refiere a|"
+            r"stands for|is|are|means|refers to|is likely|could be|usually is)")
+_CONNECTOR_END = re.compile(r"[\s,;:]*(?:por lo tanto|por tanto|así que|asi que|sin embargo|"
+                            r"aunque|pero|therefore|so|however|but)[\s,;:]*$", re.I)
+
+
+def _own_terms(question: str, source_texts: list[str]) -> list[str]:
+    """Acronyms of the question that the user's passages use but never expand:
+    terms of the user's own world ("TRU"), not general knowledge (0.9.0b3)."""
+    joined = "\n".join(source_texts)
+    out = []
+    for term in dict.fromkeys(re.findall(r"\b[A-Z][A-Z0-9]{1,5}\b", question or "")):
+        if not re.search(r"\b" + re.escape(term) + r"s?\b", joined):
+            continue                                   # not a term of these documents
+        initials = r"\b" + r"\w*[\s-]+".join(re.escape(c) for c in term) + r"\w*"
+        expanded = (re.search(re.escape(term) + r"s?\s*\(([^)]{4,80})\)", joined)
+                    or re.search(r"\(\s*" + re.escape(term) + r"s?\s*\)", joined)
+                    or re.search(initials + r"\s*\(\s*" + re.escape(term), joined, re.I))
+        if not expanded:
+            out.append(term)
+    return out
+
+
+def _strip_own_term_definitions(text: str, question: str, source_texts: list[str],
+                                lang: str = "es") -> tuple[str, list[str]]:
+    """Golden set G07 (0.9.0b2): «fuera de tus fuentes: un TRU es un tipo de
+    panel o unidad de control industrial». What one of the user's own acronyms
+    stands for, or what kind of thing it is, cannot come from general
+    knowledge: such a sentence is replaced by one saying the sources do not
+    say it, and an expansion in brackets whose initials spell the acronym is
+    removed (setting ``grounding.own_terms``)."""
+    terms = _own_terms(question, source_texts)
+    if not terms or not text:
+        return text, []
+    hit: list[str] = []
+    note = {"es": "Tus fuentes no dicen qué significa {t}.",
+            "en": "Your sources do not say what {t} stands for."}
+    out_paras = []
+    for para in text.split("\n"):
+        sentences = re.split(r"(?<=[.!?])\s+", para)
+        outside = False
+        kept = []
+        for sent in sentences:
+            if _OUTSIDE_MARK.search(sent):
+                outside = True
+            new = sent
+            for t in terms:
+                letters = r"[\s-]+".join(c + r"\w*" for c in t)
+                br = re.compile(r"\s*\((?:" + letters + r")\)", re.I)
+                if re.search(r"\b" + re.escape(t) + r"\b" + br.pattern, new):
+                    new = re.sub(r"(\b" + re.escape(t) + r"\b)" + br.pattern, r"\1", new)
+                    hit.append(t)
+                mark = _OUTSIDE_MARK.search(new)
+                defines = re.search(r"\b" + re.escape(t) + r"s?\b[^.;:]{0,12}\b" + _DEFINES + r"\b",
+                                    new[mark.end():] if mark else new, re.I)
+                if outside and defines:
+                    head = new[:mark.start()] if mark and mark.start() > 0 else ""
+                    head = _CONNECTOR_END.sub("", head).rstrip(" ,;:")
+                    tail = note.get(lang, note["en"]).format(t=t)
+                    new = (head.rstrip(".") + ". " + tail) if head else tail
+                    hit.append(t)
+            kept.append(new)
+        out_paras.append(" ".join(kept))
+    return "\n".join(out_paras), sorted(set(hit))
+
+
 def _strip_absence_labels(text: str) -> tuple[str, int]:
     """Remove document labels ([D1 p22]) from the clauses of an answer that
     say the documents do not contain something: "[D3 p170] Mimus melanotis:
@@ -5150,6 +5234,22 @@ def _lane_for_receipt(text: str) -> dict[str, Any]:
 
 # --------------------------------------------------------------------------- T15.2 reasoning
 _SIMPLE_MAX_WORDS = 10
+
+
+def _batch_item_count(text: str) -> int:
+    """Number of items of an enumerated batch request, 0 when it is not one."""
+    if simple_request_reason(text) != "batch":
+        return 0
+    try:
+        from swarmbly_v0 import planner
+        from .engine import admission
+        enumerated = planner.split_enumerated((text or "").strip())
+        if enumerated is None:
+            rewritten = admission.normalise_inline_list((text or "").strip())
+            enumerated = planner.split_enumerated(rewritten) if rewritten else None
+        return len(enumerated[1]) if enumerated else 0
+    except Exception:
+        return 0
 
 
 def simple_request_reason(text: str, *, web_query: str = "", recipe: str = "",
