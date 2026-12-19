@@ -372,3 +372,13 @@ print("Laborables:", sum((a + timedelta(days=i)).weekday() < 5 for i in range(n)
     s = _score("T05", _obs(script))
     assert s["comprobaciones"]["codigo_corre"]
     assert s["detalles"]["codigo"]["entrada"] == "2026\n1\n5\n2026\n2\n2\n"
+
+
+# --------------------------------------------------------------------------- 1.0.2
+def test_the_iucn_category_is_the_current_or_the_first_named() -> None:
+    line = "Ranita ficticia: casi amenazada (Near Threatened); antes de 2020 se clasificaba como en peligro."
+    assert rg.iucn_in_text(line) == "NT"                       # 1.0.1 read EN (fixed order)
+    assert rg.iucn_in_text("Antes vulnerable; su categoría actual es en peligro.") == "EN"
+    assert rg.iucn_in_text("En peligro crítico (CR)") == "CR"
+    assert rg.iucn_in_text("Critically Endangered") == "CR"
+    assert rg.iucn_in_text("Vive en islas") == ""

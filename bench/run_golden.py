@@ -70,7 +70,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import run_bank as rb  # noqa: E402  (same folder: proxy, app instance, helpers)
 
-VERSION = "1.0.1"
+VERSION = "1.0.2"
 SEAL = "SELLO.sha256"
 GBIF_API = "https://api.gbif.org/v1"
 
@@ -180,22 +180,36 @@ def binomial(text: str) -> str:
     return f"{match.group(1)} {match.group(2)}" if match else ""
 
 
+_IUCN_WORDS = [
+    ("CR", r"\bCR\b", r"en peligro critico|critically endangered|criticamente amenazad"),
+    ("EN", r"\bEN\b", r"en peligro(?! critico)|(?<!critically )\bendangered\b"),
+    ("VU", r"\bVU\b", r"vulnerable"),
+    ("NT", r"\bNT\b", r"casi amenazad|near threatened"),
+    ("LC", r"\bLC\b", r"preocupacion menor|least concern"),
+    ("DD", r"\bDD\b", r"datos insuficientes|data deficient"),
+]
+_NOW = re.compile(r"(actual|actualmente|ahora|hoy|vigente|current|currently|now|today)\b[^.;]{0,40}$")
+
+
 def iucn_in_text(raw: str) -> str:
-    """The IUCN category one line of an answer states ('' when none)."""
+    """The IUCN category one line of an answer states ('' when none).
+
+    1.0.2: a line may name more than one («casi amenazada; antes de 2020 se
+    clasificaba como en peligro»). The category right after a word for now
+    («actual», «currently») wins; otherwise the first one the line names.
+    Before 1.0.2 the categories were tried in a fixed order (CR, EN, …)."""
     folded = norm(raw)
-    if re.search(r"\bCR\b", raw) or re.search(r"peligro critico|critically endangered|critico", folded):
-        return "CR"
-    if re.search(r"\bEN\b", raw) or re.search(r"en peligro|\bendangered\b", folded):
-        return "EN"
-    if re.search(r"\bVU\b", raw) or "vulnerable" in folded:
-        return "VU"
-    if re.search(r"\bNT\b", raw) or re.search(r"casi amenazad|near threatened", folded):
-        return "NT"
-    if re.search(r"\bLC\b", raw) or re.search(r"preocupacion menor|least concern", folded):
-        return "LC"
-    if re.search(r"\bDD\b", raw) or re.search(r"datos insuficientes|data deficient", folded):
-        return "DD"
-    return ""
+    found: list[tuple[int, str]] = []
+    for code, abbrev, words in _IUCN_WORDS:
+        found += [(m.start(), code) for m in re.finditer(abbrev, raw)]
+        found += [(m.start(), code) for m in re.finditer(words, folded)]
+    if not found:
+        return ""
+    found.sort()
+    for pos, code in found:
+        if _NOW.search(folded[max(0, pos - 60):pos]):
+            return code
+    return found[0][1]
 
 
 def item_line(answer: str, item: str) -> str:
