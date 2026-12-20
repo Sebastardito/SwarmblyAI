@@ -65,7 +65,9 @@ def fusion_prompt(sources: list[dict[str, Any]], hits: list[dict[str, Any]],
     lines += ["", f"{t['question']} {question.strip()}", "", t["ask"]]
     return "\n".join(lines)
 # Latin epithets end like these; "Goat eradication" or "Según tu" do not.
-_LATIN_END = re.compile(r"(?:us|um|a|ae|is|i|ii|ei|er|ix|ax|ex|ensis|oides|otis|atus|ata|ens|ans)$")
+# 0.9.0rc1 (golden set G23): Greek endings too ("Camarhynchus heliobates").
+_LATIN_END = re.compile(r"(?:us|um|a|ae|is|i|ii|ei|er|ix|ax|ex|ensis|oides|otis|atus|ata|ens|ans|"
+                        r"ates|odes|ops|odon|yx|ys)$")
 # Capitalised words that start a binomial-looking pair but are not genera.
 _NOT_GENUS = frozenset("""Para Como Cual Cuando Donde Desde Hasta Entre Sobre Segun Según Mientras
 Esta Este Estos Estas Esto Aquel Dime Dame Escribe Explica Relaciona Indica Compara Cuantos Cuántos

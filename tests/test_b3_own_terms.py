@@ -127,3 +127,10 @@ def test_a_batch_gets_one_lookup_per_item(app_state, fake_chat):
 def test_batch_entities_off_gives_back_the_limit(app_state, fake_chat):
     asked = _batch_lookups(app_state, fake_chat, batch_entities=False)
     assert len(asked) == 3
+
+
+def test_greek_epithets_are_scientific_names_since_0_9_0rc1():
+    from swarmbly_app.local_context import binomials
+    assert binomials("1. Camarhynchus heliobates\n2. Rondelia acuta") == ["Camarhynchus heliobates",
+                                                                         "Rondelia acuta"]
+    assert binomials("Para cada uno de los siguientes países, indica su capital") == []

@@ -1,6 +1,28 @@
 # Changelog
 
-## 0.9.0b3 — two fixes from the golden set on 0.9.0b2 (unreleased)
+## 0.9.0rc1 — frozen after the ablations of 19 December 2026 (unreleased)
+
+The four groups of T15.2 were switched off one at a time on the golden set
+(2 models × 3 repetitions, only the cases of each group) and compared case by
+case with 0.9.0b3:
+
+| Group off | qwen2.5:7b, cases passed | qwen3.5:9b, cases passed | Decision |
+|---|---|---|---|
+| Web answers (`web.*`) | −20 points [−33, −7] | −47 [−80, −0] | kept |
+| General knowledge (`grounding.*`) | +0 (key facts −16) | −19 [−38, +0] | kept |
+| Reasoning (`model.think_*`) | +0 | +4 [−11, +22]; 5 of 27 answers unwritten, batches 10–30 times slower | kept |
+| Retrieval (`lce.*`) | +4 [−12, +25] | +0 | partly |
+
+- `lce.document_focus` and `lce.other_language_strict` are now off by default:
+  heuristics whose threshold came from one case, with no measured gain. Both
+  stay in the settings. `lce.place_aliases` and `lce.dedupe_roots` stay on:
+  they fix concrete defects (a place name in another language; one folder read
+  twice).
+- A two-word batch item with a Greek epithet ending (-ates, -odes, -ops,
+  -odon, -yx, -ys) is a scientific name: *Camarhynchus heliobates* was the one
+  species of eight not looked up (golden set G23).
+
+## 0.9.0b3 — two fixes from the golden set on 0.9.0b2 (19 December 2026)
 
 Measured first: on the golden set of 15 December 2026, 0.9.0b2 raised
 qwen3.5:9b from 27 % to 45 % of cases passed (paired difference +19 points,
