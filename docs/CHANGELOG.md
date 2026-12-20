@@ -1,6 +1,23 @@
 # Changelog
 
-## 0.9.0rc1 — frozen after the ablations of 19 December 2026 (unreleased)
+## 0.9.0 — beta over the internet, measured on the golden set (20 December 2026)
+
+0.9.0rc1 measured on the full golden set (25 cases × 2 models × 3, 20 December
+2026) against 0.9.0b3: qwen2.5:7b +1 point of cases passed [−3, +7],
+qwen3.5:9b +7 [+1, +13]; no regression. Against the baseline of 0.9.0b1
+(14 December): qwen3.5:9b 27 % → 53 % of cases passed (+27 [+12, +43]),
+key facts 48 % → 72 %; qwen2.5:7b 37 % → 41 % (+4 [−4, +12]). Zero privacy
+findings in every run. What it still gets wrong is listed in
+LIMITATIONS: both models read the cricket paper's starting assumption as its
+finding (G04), and one answer in 150 ended with an unexpected error.
+
+- An unexpected error in a chat request is written to the App's log with its
+  trace, and the answer's metadata says where it happened (`error_where`, file
+  and line only, no data) and its type (`error_type`). The one such error of
+  the golden-set run on 0.9.0rc1 («list index out of range», after an approved
+  search) left no trace to find it.
+
+## 0.9.0rc1 — frozen after the ablations of 19 December 2026
 
 The four groups of T15.2 were switched off one at a time on the golden set
 (2 models × 3 repetitions, only the cases of each group) and compared case by

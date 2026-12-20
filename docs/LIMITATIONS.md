@@ -70,7 +70,7 @@ Limitations are documented, never hidden. Each one stays here until a change rem
 40. **When the passages and a skill do not fit, the skill yields.** Both are sent from one budget: a large skill body is shortened (with a marker) or reduced to its labelled header. The passages are never cut for the skill.
 41. **The language check only acts on a clear drift.** A very short or ambiguous English answer to a Spanish question is not regenerated; list and code prompts take the conversation's language, and a retry is recorded in `meta.language_retry`.
 
-### New in 0.9 (42–50)
+### New in 0.9 (42–53)
 
 42. **Many sites refuse automated readers.** The page reader identifies itself and obeys robots.txt, so publishers that block it (HTTP 403 or 429, or a robots rule) are not read; the App moves to the next result or a legal open copy, and says what it could not read. Paywalled full texts stay unread. A page that needs JavaScript is rendered only if Obscura or a Chromium browser is installed. Passages are chosen by overlap with the question, so a page's answer can be missed. Page text is given to the model as data with an instruction not to follow it; that lowers, but does not remove, the risk that a page steers an answer.
 43. **Ranking and filtering of results are heuristics.** Results from several sources are ranked together by how much of the query they share; results about another country than the one asked for, and sources that name none of the places asked about, are left out. These rules can drop a relevant result or keep an irrelevant one, and *not used* is listed so you can check.
@@ -83,7 +83,10 @@ Limitations are documented, never hidden. Each one stays here until a change rem
 
 ### Measurement
 
-50. **Nothing since 0.8.2 has been measured with real models on a fixed set.** Each sealed bank is new and runs once on one release, so its results are not a trend; the open batteries do not contain the cases the banks found. A fixed evaluation set of real conversations, run on every release with two models and three repetitions, is the next step of the [roadmap](https://github.com/Sebastardito/SwarmblyAI/blob/main/docs/ROADMAP.md). Until then, version-to-version comparisons in the changelog are about mechanisms, not quality.
+50. **Measured on a fixed set since 0.9.0, on one person's conversations.** A golden set of 25 real conversations (own documents, memory, approved searches, code, batches, general questions), run with qwen2.5:7b and qwen3.5:9b three times each, compares releases: from 0.9.0b1 to 0.9.0, cases passed went from 27 % to 53 % with qwen3.5:9b and from 37 % to 41 % with qwen2.5:7b, with no privacy finding. The set is private (it holds the maintainer's documents), it is scored by regular expressions, and its intervals are wide (25 cases): differences under about 15 points between two releases are not distinguishable from chance.
+51. **A model can read a paper's starting assumption as its finding.** With the cricket paper in front of them, both models said that the species «follow the islands-of-speciation model», which the paper sets out to test and rejects (golden set G04, 6 of 6 answers on 0.9.0). Check claims about a paper's conclusions against its abstract.
+52. **Answering simple requests without reasoning trades a little accuracy for speed.** Batches and one-line questions skip the model's reasoning (`model.think_skip_simple`): batches answer in seconds instead of minutes and no answer is left unwritten, but qwen3.5:9b without reasoning named Colombo, not Sri Jayawardenepura Kotte, as the capital of Sri Lanka. Turn the setting off to keep reasoning everywhere.
+53. **One answer in 150 ended with an unexpected error** in the golden-set run on 0.9.0rc1 («list index out of range», after an approved search). Since 0.9.0 such an error is logged with its trace and the answer says where it happened; retry the question.
 
 ### Upstream (audited repositories)
 
@@ -166,7 +169,7 @@ The App keeps its MINOR-safe extension list in item 16, so this appendix lives h
 40. **Si los pasajes y una skill no caben, cede la skill.** Ambos salen de un mismo presupuesto: el cuerpo de una skill grande se acorta (con una marca) o se reduce a su cabecera. Los pasajes nunca se recortan por la skill.
 41. **La comprobación de idioma solo actúa ante una desviación clara.** Una respuesta en inglés muy corta o ambigua a una pregunta en español no se regenera; las peticiones de lista y de código toman el idioma de la conversación, y un reintento queda en `meta.language_retry`.
 
-### Novedades de la 0.9 (42–50)
+### Novedades de la 0.9 (42–53)
 
 42. **Muchos sitios rechazan a los lectores automáticos.** El lector de páginas se identifica y obedece robots.txt, así que los editores que lo bloquean (HTTP 403 o 429, o una regla de robots) no se leen; la App pasa al siguiente resultado o a una copia abierta legal, y dice lo que no pudo leer. Los textos completos de pago no se leen. Una página que necesita JavaScript solo se dibuja si están instalados Obscura o un navegador Chromium. Los pasajes se eligen por coincidencia con la pregunta, así que la respuesta de una página puede perderse. El texto de la página llega al modelo como dato con la instrucción de no seguirlo; eso reduce, pero no elimina, el riesgo de que una página desvíe una respuesta.
 43. **Ordenar y filtrar resultados son heurísticas.** Los resultados de varias fuentes se ordenan juntos según cuánto comparten con la consulta; se dejan fuera los que tratan de otro país que el pedido y las fuentes que no nombran ninguno de los lugares preguntados. Estas reglas pueden quitar un resultado útil o dejar uno inútil, y los *no usados* se listan para que lo compruebes.
@@ -179,7 +182,10 @@ The App keeps its MINOR-safe extension list in item 16, so this appendix lives h
 
 ### Medición
 
-50. **Nada de lo posterior a la 0.8.2 se ha medido con modelos reales en un conjunto fijo.** Cada banco sellado es nuevo y se corre una vez sobre una versión, así que sus resultados no forman una tendencia; las baterías abiertas no contienen los casos que encontraron los bancos. Un conjunto fijo de evaluación con conversaciones reales, corrido en cada versión con dos modelos y tres repeticiones, es el siguiente paso de la [hoja de ruta](https://github.com/Sebastardito/SwarmblyAI/blob/main/docs/ROADMAP.md). Hasta entonces, las comparaciones entre versiones del changelog hablan de mecanismos, no de calidad.
+50. **Medido en un conjunto fijo desde la 0.9.0, con las conversaciones de una persona.** Un conjunto de oro de 25 conversaciones reales (documentos propios, memoria, búsquedas aprobadas, código, lotes, preguntas generales), corrido con qwen2.5:7b y qwen3.5:9b tres veces cada uno, compara versiones: de la 0.9.0b1 a la 0.9.0, los casos aprobados pasaron del 27 % al 53 % con qwen3.5:9b y del 37 % al 41 % con qwen2.5:7b, sin ningún hallazgo de privacidad. El conjunto es privado (lleva documentos del mantenedor), se puntúa con expresiones regulares y sus intervalos son anchos (25 casos): diferencias de menos de unos 15 puntos entre dos versiones no se distinguen del azar.
+51. **Un modelo puede tomar la hipótesis de partida de un artículo por su hallazgo.** Con el artículo de los grillos delante, los dos modelos dijeron que las especies «siguen el modelo de islas de especiación», que es lo que el artículo pone a prueba y rechaza (conjunto de oro G04, 6 de 6 respuestas en la 0.9.0). Contrasta lo que se diga de las conclusiones de un artículo con su resumen.
+52. **Responder sin razonar a las peticiones simples cambia un poco de exactitud por velocidad.** Los lotes y las preguntas de una línea no usan el razonamiento del modelo (`model.think_skip_simple`): los lotes responden en segundos en vez de minutos y ninguna respuesta queda sin escribir, pero qwen3.5:9b sin razonar dio Colombo, no Sri Jayawardenepura Kotte, como capital de Sri Lanka. Apaga el ajuste para razonar siempre.
+53. **Una respuesta de 150 terminó con un error inesperado** en la corrida del conjunto de oro sobre la 0.9.0rc1 («list index out of range», tras una búsqueda aprobada). Desde la 0.9.0 ese error queda en el registro con su traza y la respuesta dice dónde ocurrió; repite la pregunta.
 
 ### Repositorios de origen (auditados)
 
