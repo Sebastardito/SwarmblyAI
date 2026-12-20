@@ -247,13 +247,15 @@ DEFAULTS: dict[str, Any] = {
         # in English ("Norteamérica" / "North America") in the topic filter
         "place_aliases": True,
         # the other-language step brings no new document when the question's
-        # own search already found paragraphs in that language
-        "other_language_strict": True,
+        # own search already found paragraphs in that language (0.9.0rc1:
+        # off by default, no measured gain in the ablation of 19 Dec 2026)
+        "other_language_strict": False,
         # a folder listed twice (personal sources and an extra folder) is read once
         "dedupe_roots": True,
         # passages of a document that ranked far below the best one (it only
         # filled the slots another file could not take) are left out
-        "document_focus": True,
+        # (0.9.0rc1: off by default, no measured gain in the ablation)
+        "document_focus": False,
     },
     # T15.2 (golden set, December 2026): the user's documents and general
     # knowledge. Each switch off gives back 0.9.0b1.

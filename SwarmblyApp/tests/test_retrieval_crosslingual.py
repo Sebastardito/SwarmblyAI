@@ -158,8 +158,17 @@ def _ask_rail(app_state, tmp_path, settings: dict | None = None):
     return "\n".join(str(m.get("content", "")) for m in fake.calls[-1])
 
 
+ON = {"document_focus": True, "other_language_strict": True}
+
+
+def test_both_heuristics_are_off_by_default_since_0_9_0rc1(app_state):
+    lce = app_state.config.get("lce")
+    assert lce["document_focus"] is False and lce["other_language_strict"] is False
+    assert lce["place_aliases"] is True and lce["dedupe_roots"] is True
+
+
 def test_a_document_that_only_filled_slots_is_left_out(app_state, tmp_path):
-    prompt = _ask_rail(app_state, tmp_path)
+    prompt = _ask_rail(app_state, tmp_path, ON)
     assert "goat eradication programme succeeded" in prompt
     assert "1.6 and 5.5 million" not in prompt and "stepping-stone" not in prompt
 
@@ -172,10 +181,10 @@ def test_focus_and_strict_off_is_the_previous_behaviour(app_state, tmp_path):
 
 def test_each_switch_alone_lets_the_mockingbirds_back(app_state, tmp_path):
     # focus alone: the other-language step adds them again as "first two"
-    prompt = _ask_rail(app_state, tmp_path, {"other_language_strict": False})
+    prompt = _ask_rail(app_state, tmp_path, {"document_focus": True, "other_language_strict": False})
     assert "1.6 and 5.5 million" in prompt or "stepping-stone" in prompt
     # strictness alone: the question's own search keeps them
-    prompt = _ask_rail(app_state, tmp_path, {"document_focus": False})
+    prompt = _ask_rail(app_state, tmp_path, {"document_focus": False, "other_language_strict": True})
     assert "1.6 and 5.5 million" in prompt or "stepping-stone" in prompt
 
 
