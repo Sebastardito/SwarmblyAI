@@ -2,7 +2,7 @@
 
 Acceptance tests with real computers: two on one network, five on one network, and two on different networks through a circle's relay.
 
-> **Updated for 0.9.0b1** (December 2026) · **[English](#english)** · **[Español](#español)** · What these tests do not cover: [section 6](#6-what-this-validates-and-what-it-does-not).
+> **Updated for 0.9.0** (December 2026) · **[English](#english)** · **[Español](#español)** · What these tests do not cover: [section 6](#6-what-this-validates-and-what-it-does-not).
 
 ---
 

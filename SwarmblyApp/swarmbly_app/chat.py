@@ -2152,7 +2152,20 @@ class ChatService:
             else:
                 self._fail(request, str(exc))
         except Exception as exc:  # never leave a request hanging in "running"
-            self._fail(request, f"unexpected error: {exc}")
+            # 0.9.0 (golden set, 20 Dec 2026): one "list index out of range"
+            # with no trace to find it. The trace goes to the App's log and
+            # the place of the error (file and line, no data) to the answer.
+            import logging
+            import traceback
+            logging.getLogger("swarmbly.chat").exception("unexpected error in a chat request")
+            frames = traceback.extract_tb(exc.__traceback__)
+            where = ""
+            for fr in reversed(frames):
+                if "swarmbly_app" in fr.filename:
+                    where = f"{Path(fr.filename).name}:{fr.lineno} ({fr.name})"
+                    break
+            self._fail(request, f"unexpected error: {exc}", error_where=where,
+                       error_type=type(exc).__name__)
 
     # -- recipe 5: data with code (3.4) ----------------------------------------
     def _code_cfg(self) -> dict[str, int]:
@@ -3752,10 +3765,15 @@ class ChatService:
 
     def _fail(self, request: ActiveRequest, error: str,
               stages: list[dict[str, Any]] | None = None,
-              swarm: dict[str, Any] | None = None) -> None:
+              swarm: dict[str, Any] | None = None,
+              error_where: str = "", error_type: str = "") -> None:
         meta: dict[str, Any] = {"status": "failed", "error": error,
                                 "mode": request.mode, "model": request.model,
                                 "request_id": request.request_id}
+        if error_where:
+            meta["error_where"] = error_where
+        if error_type:
+            meta["error_type"] = error_type
         if swarm:
             meta["swarm"] = swarm
         if request.thinking_text:

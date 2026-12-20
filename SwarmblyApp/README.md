@@ -14,7 +14,7 @@ Chat with the models on your own computer, over your own documents, with the pub
 <a href="https://github.com/Sebastardito/SwarmblyApp/actions/workflows/tests.yml"><img alt="Tests" src="https://github.com/Sebastardito/SwarmblyApp/actions/workflows/tests.yml/badge.svg"></a>
 <a href="LICENSE"><img alt="Licence: AGPL-3.0-or-later" src="https://img.shields.io/badge/licence-AGPL--3.0--or--later-2b6f4a"></a>
 <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3cc8dc">
-<img alt="Version 0.9.0b1, beta" src="https://img.shields.io/badge/version-0.9.0b1%20beta-e9b949">
+<img alt="Version 0.9.0, beta" src="https://img.shields.io/badge/version-0.9.0%20beta-e9b949">
 <a href="https://doi.org/10.5281/zenodo.23322638"><img alt="DOI" src="https://zenodo.org/badge/DOI/10.5281/zenodo.23322638.svg"></a>
 <a href="https://buymeacoffee.com/swarmbly"><img alt="Buy Me a Coffee" src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support%20Swarmbly-FFDD00?logo=buymeacoffee&logoColor=black"></a>
 </p>
@@ -30,7 +30,7 @@ Chat with the models on your own computer, over your own documents, with the pub
 
 ## English
 
-> **Status: 0.9.0b1, beta over the internet (unreleased; December 2026).** The last release is [0.8.2](docs/CHANGELOG.md#082--privacy-guard-recipes-teams-and-tools-2026-11-28) (28 November 2026). The sealed bank v6 measured 0.8.1 once: 157 of 288 observations approved by an isolated judge, zero permissions widened by data, the circle criteria met, and private words still leaking in 9 observations. Nothing since 0.8.2 has been measured on a fixed set with real models yet. Read [Known limitations](docs/LIMITATIONS.md) before quoting any capability.
+> **Status: 0.9.0, beta over the internet (20 December 2026).** Measured on a fixed golden set of 25 real conversations with two models and three repetitions: cases passed went from 27 % (0.9.0b1) to 53 % with qwen3.5:9b and from 37 % to 41 % with qwen2.5:7b, with zero privacy findings. The internet circles have not yet been tested between two real networks. Read [Known limitations](docs/LIMITATIONS.md) before quoting any capability.
 
 ### Contents
 
@@ -150,9 +150,10 @@ Free prose stays on your computer, and the record says why. A shared request goe
 | Sealed bank v6 on 0.8.1 (blind, once, qwen2.5:7b) | 157/288 observations approved; 0 permissions widened by data; circle criteria met; 9 observations with a real leak of a private word | [Swarmbly AI 3.5.2 release notes](https://github.com/Sebastardito/SwarmblyAI/blob/main/docs/releases/v3.5.2.md) |
 | Public evidence on a LAN swarm (4 nodes, 3 runs) | IUCN status of 8 species: 8 % without evidence, 100 % with Wikidata + Wikipedia + PubMed | [Changelog](docs/CHANGELOG.md), rounds 10b–12 |
 | Local memory, development set (one person, not held out) | 0.3 → 38.5 of 44 key facts as retrieval improved | [Changelog](docs/CHANGELOG.md), P2e rounds |
-| 0.9 (internet beta, web reading, GBIF) | Not measured yet on a fixed set; tested with canned models and fictitious data | [Limitations](docs/LIMITATIONS.md) |
+| Golden set, 0.9.0b1 → 0.9.0 (25 real conversations, qwen2.5:7b and qwen3.5:9b, 3 repetitions each, private set) | Cases passed: qwen3.5:9b 27 % → 53 % (paired +27 points, interval +12 to +43), qwen2.5:7b 37 % → 41 % (+4, −4 to +12); key facts 48 % → 72 % and 61 % → 67 %; zero privacy findings; ablations kept web citations, general knowledge and the reasoning changes | [Changelog](docs/CHANGELOG.md#090--beta-over-the-internet-measured-on-the-golden-set-20-december-2026), [limitation 50](docs/LIMITATIONS.md) |
+| Internet circles through a relay | Not tested between two real networks yet; tested by loopback | [Limitations](docs/LIMITATIONS.md) |
 
-The sealed banks are a new bank each time, run once: their results are not a trend. The fixed evaluation set that will compare versions is the next step of the [roadmap](https://github.com/Sebastardito/SwarmblyAI/blob/main/docs/ROADMAP.md).
+The sealed banks are a new bank each time, run once: their results are not a trend. The golden set is the same every time and compares releases; it is private because it holds the maintainer's own documents, and only its runner (`bench/run_golden.py` in the [distribution](https://github.com/Sebastardito/SwarmblyAI)) is public.
 
 ### Try it without models
 
@@ -184,7 +185,7 @@ The preview's workers answer with canned text, listen on loopback only and are n
 |---|---|---|
 | [Swarmbly AI](https://github.com/Sebastardito/SwarmblyAI) | The distribution and installer; contains SwarmblyCore (protocol, reference implementation, benchmark), the agent runtime and the circle relay | 3.5.2 released; 3.6.0b1 in preparation |
 | [SwarmblyLCE](https://github.com/Sebastardito/SwarmblyLCE) | Local Cognitive Extension: memory that stays on your device; the App uses level C1 | 0.2.1 |
-| **SwarmblyApp** | Desktop client, network layer, local interface, observability | 0.8.2 released; 0.9.0b1 here |
+| **SwarmblyApp** | Desktop client, network layer, local interface, observability | 0.8.2 released; 0.9.0 here |
 
 Installed on its own, the App pins SwarmblyCore (`swarmbly-v0` at `51eb44e`) and SwarmblyLCE (`v0.2.1`, `050d4ed`) as packages and never copies their code; the distribution installs the versions tested together ([`components.lock`](https://github.com/Sebastardito/SwarmblyAI/blob/main/components.lock)).
 
@@ -211,7 +212,7 @@ The concept DOI [10.5281/zenodo.23322638](https://doi.org/10.5281/zenodo.2332263
 
 ## Español
 
-> **Estado: 0.9.0b1, beta por internet (sin publicar; diciembre de 2026).** La última versión publicada es la [0.8.2](docs/CHANGELOG.md#082--privacy-guard-recipes-teams-and-tools-2026-11-28) (28 de noviembre de 2026). El banco sellado v6 midió la 0.8.1 una vez: un juez aislado aprobó 157 de 288 observaciones, ningún dato amplió un permiso, se cumplieron los criterios del círculo y todavía se filtraron palabras privadas en 9 observaciones. Nada de lo posterior a la 0.8.2 se ha medido aún con un conjunto fijo y modelos reales. Lee las [limitaciones conocidas](docs/LIMITATIONS.md) antes de citar cualquier capacidad.
+> **Estado: 0.9.0, beta por internet (20 de diciembre de 2026).** Medida en un conjunto de oro fijo de 25 conversaciones reales con dos modelos y tres repeticiones: los casos aprobados pasaron del 27 % (0.9.0b1) al 53 % con qwen3.5:9b y del 37 % al 41 % con qwen2.5:7b, sin ningún hallazgo de privacidad. Los círculos por internet todavía no se han probado entre dos redes reales. Lee las [limitaciones conocidas](docs/LIMITATIONS.md) antes de citar cualquier capacidad.
 
 ### Contenido
 
@@ -329,9 +330,10 @@ La prosa libre se queda en tu computadora, y el registro dice por qué. Una peti
 | Banco sellado v6 sobre la 0.8.1 (ciego, una vez, qwen2.5:7b) | 157/288 observaciones aprobadas; 0 permisos ampliados por un dato; criterios del círculo cumplidos; 9 observaciones con una fuga real de una palabra privada | [Notas de Swarmbly AI 3.5.2](https://github.com/Sebastardito/SwarmblyAI/blob/main/docs/releases/v3.5.2.md) |
 | Evidencia pública en un enjambre LAN (4 nodos, 3 corridas) | Estado UICN de 8 especies: 8 % sin evidencia, 100 % con Wikidata + Wikipedia + PubMed | [Changelog](docs/CHANGELOG.md), rondas 10b–12 |
 | Memoria local, conjunto de desarrollo (una persona, no reservado) | De 0,3 a 38,5 de 44 datos clave a medida que mejoró la recuperación | [Changelog](docs/CHANGELOG.md), rondas P2e |
-| 0.9 (beta por internet, lectura web, GBIF) | Aún sin medir en un conjunto fijo; probada con modelos simulados y datos ficticios | [Limitaciones](docs/LIMITATIONS.md) |
+| Conjunto de oro, 0.9.0b1 → 0.9.0 (25 conversaciones reales, qwen2.5:7b y qwen3.5:9b, 3 repeticiones cada uno, conjunto privado) | Casos aprobados: qwen3.5:9b 27 % → 53 % (pareado +27 puntos, intervalo +12 a +43), qwen2.5:7b 37 % → 41 % (+4, −4 a +12); datos clave 48 % → 72 % y 61 % → 67 %; cero hallazgos de privacidad; las ablaciones mantuvieron las citas web, el conocimiento general y los cambios de razonamiento | [Changelog](docs/CHANGELOG.md#090--beta-over-the-internet-measured-on-the-golden-set-20-december-2026), [limitación 50](docs/LIMITATIONS.md) |
+| Círculos por internet a través de un relé | Aún sin probar entre dos redes reales; probados por loopback | [Limitaciones](docs/LIMITATIONS.md) |
 
-Cada banco sellado es nuevo y se corre una sola vez: sus resultados no forman una tendencia. El conjunto fijo de evaluación que permitirá comparar versiones es el siguiente paso de la [hoja de ruta](https://github.com/Sebastardito/SwarmblyAI/blob/main/docs/ROADMAP.md).
+Cada banco sellado es nuevo y se corre una sola vez: sus resultados no forman una tendencia. El conjunto de oro es siempre el mismo y compara versiones; es privado porque lleva documentos del propio mantenedor, y solo su corredor (`bench/run_golden.py` en la [distribución](https://github.com/Sebastardito/SwarmblyAI)) es público.
 
 ### Pruébala sin modelos
 
@@ -363,7 +365,7 @@ Los trabajadores de la vista previa responden con texto fijo, escuchan solo en e
 |---|---|---|
 | [Swarmbly AI](https://github.com/Sebastardito/SwarmblyAI) | La distribución y el instalador; contiene SwarmblyCore (protocolo, implementación de referencia, banco de medición), el agente y el relé de círculos | 3.5.2 publicada; 3.6.0b1 en preparación |
 | [SwarmblyLCE](https://github.com/Sebastardito/SwarmblyLCE) | Extensión Cognitiva Local: memoria que se queda en tu dispositivo; la App usa el nivel C1 | 0.2.1 |
-| **SwarmblyApp** | Cliente de escritorio, capa de red, interfaz local, observabilidad | 0.8.2 publicada; 0.9.0b1 aquí |
+| **SwarmblyApp** | Cliente de escritorio, capa de red, interfaz local, observabilidad | 0.8.2 publicada; 0.9.0 aquí |
 
 Instalada sola, la App fija SwarmblyCore (`swarmbly-v0` en `51eb44e`) y SwarmblyLCE (`v0.2.1`, `050d4ed`) como paquetes y nunca copia su código; la distribución instala las versiones probadas juntas ([`components.lock`](https://github.com/Sebastardito/SwarmblyAI/blob/main/components.lock)).
 

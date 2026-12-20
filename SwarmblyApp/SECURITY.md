@@ -1,6 +1,6 @@
 # Security policy · Política de seguridad
 
-> **Updated for 0.9.0b1** (December 2026) · **[English](#english)** · **[Español](#español)**
+> **Updated for 0.9.0** (December 2026) · **[English](#english)** · **[Español](#español)**
 
 ---
 

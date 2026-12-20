@@ -134,3 +134,17 @@ def test_greek_epithets_are_scientific_names_since_0_9_0rc1():
     assert binomials("1. Camarhynchus heliobates\n2. Rondelia acuta") == ["Camarhynchus heliobates",
                                                                          "Rondelia acuta"]
     assert binomials("Para cada uno de los siguientes países, indica su capital") == []
+
+
+def test_an_unexpected_error_says_where_it_happened(app_state, caplog):
+    def broken(config=None):
+        raise IndexError("list index out of range")
+    app_state.backends.resolve = broken
+    conv = app_state.chat.create_conversation(mode="local")
+    with caplog.at_level("ERROR", logger="swarmbly.chat"):
+        app_state.chat.send(conv["id"], "¿Cuál es la capital de Francia?", mode="local", run_async=False)
+    meta = app_state.chat.get_messages(conv["id"])[-1]["meta"]
+    assert meta["status"] == "failed" and meta["error_type"] == "IndexError"
+    assert meta["error_where"].startswith("test_b3_own_terms.py") is False      # the App's own frame
+    assert ".py:" in meta["error_where"]
+    assert "Traceback" in caplog.text or caplog.records
