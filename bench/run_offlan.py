@@ -40,6 +40,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import zlib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Iterable
@@ -200,14 +201,22 @@ def decode_invitation(text: str) -> dict[str, Any]:
     return payload
 
 
+APP_INVITATION_PREFIX = "SWC1."
+
+
 def decode_app_invitation(text: str) -> dict[str, Any]:
     """Read the App's signed invitation just enough to name the circle/relay."""
     text = str(text or "").strip()
     if text.startswith(INVITE_PREFIX):
         text = text[len(INVITE_PREFIX):].strip()
     try:
-        payload = json.loads(b64url_decode(text))
-    except (ValueError, UnicodeDecodeError) as exc:
+        if text.startswith(APP_INVITATION_PREFIX):
+            # App 0.9: "SWC1." + base64url of zlib-compressed canonical JSON
+            payload = json.loads(zlib.decompress(
+                b64url_decode(text[len(APP_INVITATION_PREFIX):])).decode("utf-8"))
+        else:
+            payload = json.loads(b64url_decode(text))
+    except (ValueError, UnicodeDecodeError, zlib.error) as exc:
         raise OffLanError("the App invitation is not valid base64url JSON") from exc
     if not isinstance(payload, dict) or payload.get("type") != "circle_invitation":
         raise OffLanError("the App invitation has the wrong type")

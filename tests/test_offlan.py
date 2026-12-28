@@ -89,3 +89,20 @@ def test_both_roles_count_the_bytes_they_send_and_receive(tmp_path):
     # requests one way, replies the other: each side sees both directions
     assert owner["bytes"]["received"] == member["bytes"]["sent"] > 0
     assert owner["bytes"]["sent"] == member["bytes"]["received"] > 0
+
+
+def test_an_app_0_9_invitation_is_read():
+    import base64
+    import zlib
+    body = {"type": "circle_invitation", "v": "0.2", "circle_id": "c" * 22, "owner": "o" * 43,
+            "endpoints": ["127.0.0.1:9765"], "expires_at": 4102444800, "nonce": "n" * 22,
+            "relay": {"host": "relay.example.org", "port": 8765, "tls_cert_sha256": "ab" * 32},
+            "sig": "s" * 86}
+    packed = base64.urlsafe_b64encode(zlib.compress(json.dumps(body).encode(), 9)).decode().rstrip("=")
+    for text in (f"SWC1.{packed}", f"{offlan.INVITE_PREFIX}SWC1.{packed}"):
+        decoded = offlan.decode_app_invitation(text)
+        assert decoded["circle_id"] == "c" * 22
+        assert offlan.relay_address(decoded["relay"]).port == 8765
+    import pytest
+    with pytest.raises(offlan.OffLanError):
+        offlan.decode_app_invitation("SWC1.not-zlib")
