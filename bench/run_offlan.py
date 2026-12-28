@@ -392,6 +392,7 @@ async def _owner_worker(client: RelayClient, *, tasks: int,
     recording["handshake_ms"] = (time.monotonic() - started) * 1000.0
     recording["tls_version"] = tls.version()
     received = 0
+    sent = 0
     for _ in range(tasks):
         line = await _read_line(tls)
         request = json.loads(line)
@@ -399,8 +400,9 @@ async def _owner_worker(client: RelayClient, *, tasks: int,
         prompt = str(request.get("prompt") or "")
         answer = canned_answer(prompt)
         payload = {"id": request.get("id"), "answer": answer}
-        await _send_json(tls, payload)
+        sent += await _send_json(tls, payload)      # the replies count too (28 Dec 2026)
     recording["received"] = received
+    recording["sent"] = sent
     await tls.close()
 
 
@@ -416,6 +418,7 @@ async def _member_tasks(client: RelayClient, *, owner_id: str, tasks: int,
     recording["tls_version"] = tls.version()
     latencies: list[float] = []
     sent = 0
+    received = 0
     items = fictitious_items(tasks)
     for index, item in enumerate(items):
         request = {"id": index + 1, "prompt": item}
@@ -423,6 +426,7 @@ async def _member_tasks(client: RelayClient, *, owner_id: str, tasks: int,
         request_started = time.monotonic()
         line = await _read_line(tls)
         latencies.append((time.monotonic() - request_started) * 1000.0)
+        received += len(line) + 1
         reply = json.loads(line)
         if reply.get("id") != index + 1:
             raise OffLanError("the peer answered a different task id")
@@ -430,6 +434,7 @@ async def _member_tasks(client: RelayClient, *, owner_id: str, tasks: int,
             raise OffLanError("the peer did not use the canned test answer")
     recording["latencies"] = latencies
     recording["sent"] = sent
+    recording["received"] = received
     await tls.close()
 
 
@@ -507,8 +512,8 @@ async def run_loopback(*, out: Path, tasks: int = TEST_TASKS,
         reports = []
         peer_latencies = member_recording.get("latencies", [])
         for role, rec in (("owner", owner_recording), ("member", member_recording)):
-            # The owner measures the byte count and the member measures each
-            # task round trip; both reports carry the same end-to-end numbers.
+            # Each role counts its own bytes; the member measures each
+            # task round trip, and both reports carry those latencies.
             latencies = rec.get("latencies", []) or peer_latencies
             report = report_payload(
                 role=role, mode="loopback", circle_id=circle_id,
@@ -517,10 +522,9 @@ async def run_loopback(*, out: Path, tasks: int = TEST_TASKS,
                 relay=address, handshake_ms=rec.get("handshake_ms", 0.0),
                 registration_ms=registration_ms,
                 latencies=latencies,
-                sent=max(int(rec.get("sent", 0)),
-                         int(member_recording.get("sent", 0))),
-                received=max(int(rec.get("received", 0)),
-                             int(owner_recording.get("received", 0))),
+                # each role counts what it sent and received (28 Dec 2026)
+                sent=int(rec.get("sent", 0)),
+                received=int(rec.get("received", 0)),
                 nonmember_refused=nonmember, tasks=tasks,
                 extra={"tls_version": rec.get("tls_version", "")})
             reports.append(report)
@@ -854,7 +858,7 @@ async def run_owner(args: argparse.Namespace) -> dict[str, Any]:
             owner_id=owner.node_id, member_id=member.node_id, relay=address,
             handshake_ms=recording.get("handshake_ms", 0.0),
             registration_ms=registration_ms, latencies=[],
-            sent=0, received=recording.get("received", 0),
+            sent=recording.get("sent", 0), received=recording.get("received", 0),
             nonmember_refused=nonmember, tasks=args.tasks,
             extra={"tls_version": recording.get("tls_version", "")})
         write_report(Path(args.out) / "owner-report.json", report)
@@ -894,7 +898,7 @@ async def run_member(args: argparse.Namespace) -> dict[str, Any]:
             relay=address, handshake_ms=recording.get("handshake_ms", 0.0),
             registration_ms=registration_ms,
             latencies=recording.get("latencies", []),
-            sent=recording.get("sent", 0), received=0,
+            sent=recording.get("sent", 0), received=recording.get("received", 0),
             nonmember_refused=nonmember, tasks=args.tasks,
             extra={"tls_version": recording.get("tls_version", "")})
         write_report(Path(args.out) / "member-report.json", report)

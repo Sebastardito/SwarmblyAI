@@ -80,3 +80,12 @@ def test_invitation_round_trip_and_validation():
         == "circle-x"
     with pytest.raises(offlan.OffLanError):
         offlan.decode_invitation("not-a-code")
+
+
+def test_both_roles_count_the_bytes_they_send_and_receive(tmp_path):
+    asyncio.run(offlan.run_loopback(out=tmp_path / "out", tasks=3, third=False, keep=False))
+    owner = json.loads((tmp_path / "out" / "owner-report.json").read_text())
+    member = json.loads((tmp_path / "out" / "member-report.json").read_text())
+    # requests one way, replies the other: each side sees both directions
+    assert owner["bytes"]["received"] == member["bytes"]["sent"] > 0
+    assert owner["bytes"]["sent"] == member["bytes"]["received"] > 0
