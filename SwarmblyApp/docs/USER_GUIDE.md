@@ -2,7 +2,7 @@
 
 How to use Swarmbly App once it is running. Installing it is in [INSTALL.md](INSTALL.md), or, for the whole distribution, in the [Swarmbly AI installer](https://github.com/Sebastardito/SwarmblyAI/blob/main/docs/INSTALL.md).
 
-> **Updated for 0.9.0** (December 2026) · **[English](#english)** · **[Español](#español)** · What is partial or unmeasured: [Known limitations](LIMITATIONS.md).
+> **Updated for 0.10.0b1** (December 2026) · **[English](#english)** · **[Español](#español)** · What is partial or unmeasured: [Known limitations](LIMITATIONS.md).
 
 ---
 
@@ -142,6 +142,14 @@ Workers serve the base model only. Your memory, sources and conversations are ne
 ### 6. Trusted circles
 
 A **circle** is a list of members signed by its owner. Each version has a number and an expiry date, and it is the only thing that authorises a peer.
+
+**The simple way (0.10): Connect with someone.** Two people, each on their own network, do this:
+
+1. One presses **Connect with someone** in **Swarm → Trusted circles**. The first time, the App asks for the name others will see and, if this computer has no relay yet, the relay address (`relay://host:port#sha256=<pin>`). A code like `7KQ4-M2XD` appears, valid once for 15 minutes, plus a whole line `swarmbly-pair:…` that also carries the relay.
+2. The other presses **I have a code** and types the code (or pastes the line, if their computer has no relay yet).
+3. The first sees «*Ana · 9F2B* wants to connect with you», with a 6-digit safety number that is the same on both screens, and presses **Accept**.
+
+Both are then in the first person's own small circle (up to 5 people, named «*name*'s connections»), reached through the relay. Names always show 4 characters of the computer's key (`Seb · K7PX`): two people may share a name, never the suffix. The relay never sees the code: both Apps derive from it, with scrypt, a mailbox name for the relay and a key that authenticates every message, so the relay cannot read or alter them. A wrong code is refused and the relay limits wrong guesses. To ask each other, each turns on **Share this computer**, allows sending to circles (privacy GLOBAL) and picks the **Swarm LAN** mode in the chat; the App offers both switches right after connecting. The steps below remain for larger circles (**Advanced**).
 
 1. **Create** a circle in **Swarm → Trusted circles** and name it. This device is the owner.
 2. **Invite:** the app shows a code (`SWC1…`), a link and a QR. The invitation is signed, expires (7 days by default) and is used once.
@@ -364,6 +372,14 @@ Los trabajadores sirven solo el modelo base. Tu memoria, tus fuentes y tus conve
 ### 6. Círculos de confianza
 
 Un **círculo** es una lista de miembros firmada por su dueño. Cada versión tiene un número y una fecha de caducidad, y es lo único que autoriza a un par.
+
+**La forma simple (0.10): Conectar con alguien.** Dos personas, cada una en su red, hacen esto:
+
+1. Una pulsa **Conectar con alguien** en **Enjambre → Círculos de confianza**. La primera vez, la App pide el nombre que verán los demás y, si esta computadora aún no tiene relé, la dirección del relé (`relay://host:puerto#sha256=<pin>`). Aparece un código como `7KQ4-M2XD`, válido una vez durante 15 minutos, y una línea completa `swarmbly-pair:…` que además lleva el relé.
+2. La otra pulsa **Tengo un código** y escribe el código (o pega la línea, si su computadora todavía no tiene relé).
+3. La primera ve «*Ana · 9F2B* quiere conectarse contigo», con un número de seguridad de 6 cifras que es el mismo en las dos pantallas, y pulsa **Aceptar**.
+
+Desde ese momento las dos están en el círculo pequeño de la primera persona (hasta 5 personas, llamado «Conexiones de *nombre*») y se alcanzan por el relé. Los nombres siempre llevan 4 caracteres de la clave de la computadora (`Seb · K7PX`): dos personas pueden llamarse igual, nunca tener el mismo sufijo. El relé nunca ve el código: las dos Apps derivan de él, con scrypt, el nombre de un buzón para el relé y una clave que autentica cada mensaje, así que el relé no puede leerlos ni cambiarlos. Un código equivocado se rechaza y el relé limita los intentos. Para preguntarse entre ustedes, cada una activa **Compartir esta computadora**, permite enviar a sus círculos (privacidad GLOBAL) y elige el modo **Enjambre LAN** en el chat; la App ofrece los dos interruptores justo después de conectar. Los pasos de abajo siguen sirviendo para círculos más grandes (**Opciones avanzadas**).
 
 1. **Crea** un círculo en **Enjambre → Círculos de confianza** y ponle nombre. Este dispositivo es el dueño.
 2. **Invita:** la app muestra un código (`SWC1…`), un enlace y un QR. La invitación está firmada, caduca (7 días por defecto) y se usa una vez.

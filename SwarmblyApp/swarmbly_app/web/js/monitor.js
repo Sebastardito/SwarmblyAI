@@ -281,9 +281,18 @@ const Monitor = (() => {
   function renderCircles() {
     clear(els.circles);
     const data = circles || {};
-    els.circles.appendChild(h("div.form-actions",
-      button(t("circle.create"), createCircleDialog, "small"),
-      button(t("circle.accept"), acceptInvitationDialog, "ghost small")));
+    // 0.10: the simple path first. Two people meet with a short code at the
+    // relay; one presses Accept. Invitations stay for larger circles.
+    els.circles.appendChild(h("div.pair-intro",
+      h("p", t("pair.youAre").replace("{label}", data.node_label || data.node_name || "")),
+      h("div.form-actions",
+        button(t("pair.connect"), pairHostDialog, "primary small"),
+        button(t("pair.haveCode"), pairJoinDialog, "small"))));
+    els.circles.appendChild(h("details.pair-advanced",
+      h("summary", t("pair.advanced")),
+      h("div.form-actions",
+        button(t("circle.create"), createCircleDialog, "ghost small"),
+        button(t("circle.accept"), acceptInvitationDialog, "ghost small"))));
     if (data.own_devices_notice) {
       els.circles.appendChild(h("div.warnings", { role: "status" },
         h("strong", t("circle.noticeTitle")),
@@ -320,7 +329,7 @@ const Monitor = (() => {
   function circleCard(circle, data) {
     const members = circle.members || [];
     const rows = members.map((member) => h("tr",
-      h("td", member.name,
+      h("td", member.label || member.name,
         member.node_id === data.node_id ? h("span.chip", t("circle.you")) : null),
       h("td", h("code", { title: member.node_id }, UI.shortId(member.node_id))),
       h("td", (member.endpoints || []).join(", ") || "—"),
@@ -716,6 +725,181 @@ const Monitor = (() => {
       await Api.post("/api/circles/own-devices/passages", { enabled });
       await refresh();
     } catch (e) { UI.toast(e.message, "error"); await refresh(); }
+  }
+
+  // ---- «Connect with someone» (0.10) -----------------------------------------
+  const PAIR_FINAL = ["connected", "declined", "expired", "cancelled", "error"];
+
+  /* The name others see and, if this computer has none yet, the relay.
+     Returns the pairing status, or null when the person cancelled. */
+  async function pairProfileStep({ needRelay }) {
+    let status;
+    try { status = await Api.get("/api/pair"); }
+    catch (e) { UI.toast(e.message, "error"); return null; }
+    const askName = !status.me.name_set;
+    const askRelay = needRelay && !status.relay_ready;
+    if (!askName && !askRelay) return status;
+    const name = h("input", { type: "text", maxlength: 64, value: status.me.name || "" });
+    const relay = h("input", { type: "text", placeholder: "relay://host:8765#sha256=…" });
+    const ok = await UI.modal(t("pair.profileTitle"),
+      h("div.form",
+        askName ? h("label.field", h("span", t("pair.yourName")), name) : null,
+        askName ? h("p.muted", t("pair.yourNameHelp")) : null,
+        askRelay ? h("label.field", h("span", t("pair.relay")), relay) : null,
+        askRelay ? h("p.muted", t("pair.relayHelp")) : null),
+      [{ label: t("common.cancel"), value: false, kind: "ghost" },
+       { label: t("pair.continue"), value: true, kind: "primary" }]);
+    if (!ok) return null;
+    const body = {};
+    if (askName) body.name = name.value.trim();
+    if (askRelay) body.relay = relay.value.trim();
+    try { return await Api.post("/api/pair/profile", body); }
+    catch (e) { UI.toast(e.message, "error"); return null; }
+  }
+
+  function pairStatusText(session) {
+    const peer = session.peer?.label || "";
+    const key = `pair.status.${session.role}.${session.status}`;
+    return t(key, t(`pair.status.${session.status}`, session.status))
+      .replace("{peer}", peer);
+  }
+
+  /* A modal that follows the pairing until it ends (polls the API). */
+  async function pairLiveModal(title, buildExtra) {
+    const status = h("p.pair-status", { role: "status", "aria-live": "polite" });
+    const safety = h("p.pair-safety");
+    const extra = h("div");
+    const decision = h("div.form-actions");
+    const after = h("div");
+    let last = null;
+    let timer = null;
+    const update = async () => {
+      let data;
+      try { data = await Api.get("/api/pair"); } catch (_) { return; }
+      const session = data.session;
+      if (!session) return;
+      last = session;
+      status.textContent = pairStatusText(session);
+      status.className = `pair-status ${session.status}`;
+      safety.textContent = session.safety
+        ? t("pair.safety").replace("{n}", session.safety) : "";
+      if (buildExtra) buildExtra(extra, session);
+      clear(decision);
+      if (session.role === "host" && session.status === "asking") {
+        decision.append(
+          button(t("pair.accept"), async () => {
+            try { await Api.post("/api/pair/answer", { accept: true }); }
+            catch (e) { UI.toast(e.message, "error"); }
+            update();
+          }, "primary"),
+          button(t("pair.decline"), async () => {
+            try { await Api.post("/api/pair/answer", { accept: false }); }
+            catch (e) { UI.toast(e.message, "error"); }
+            update();
+          }, "ghost"));
+      }
+      if (session.status === "error" && session.error) {
+        status.textContent += " " + pairErrorText(session.error);
+      }
+      if (PAIR_FINAL.includes(session.status)) {
+        clearInterval(timer);
+        timer = null;
+        if (session.status === "connected" && !after.childNodes.length) {
+          after.appendChild(pairAfterConnect());
+        }
+        refresh();
+      }
+    };
+    timer = setInterval(update, 1000);
+    const done = UI.modal(title,
+      h("div.form", extra, status, safety, decision, after),
+      [{ label: t("common.close"), value: true, kind: "ghost" }]);
+    update();
+    await done;
+    if (timer) clearInterval(timer);
+    if (last && !PAIR_FINAL.includes(last.status)) {
+      try { await Api.post("/api/pair/cancel", {}); } catch (_) {}
+    }
+    refresh();
+  }
+
+  function pairErrorText(error) {
+    const text = String(error || "");
+    if (text.includes("no_such_code")) return t("pair.err.wrongCode");
+    if (text.includes("code_rate_limited")) return t("pair.err.tooMany");
+    if (text.startsWith("E_PAIR_RELAY")) return t("pair.err.relay");
+    return text;
+  }
+
+  /* After connecting: the two switches a person needs to ask each other. */
+  function pairAfterConnect() {
+    const cfg = App.state.config || {};
+    const box = h("div.pair-after",
+      h("p", t("pair.afterIntro")));
+    const actions = h("div.form-actions");
+    if (!cfg.swarm?.worker_enabled) {
+      actions.appendChild(button(t("pair.shareNow"), async () => {
+        try { await Api.post("/api/swarm/worker", { enabled: true }); }
+        catch (e) { UI.toast(e.message, "error"); return; }
+        await App.reloadConfig();
+        UI.toast(t("settings.saved"), "ok");
+      }, "small"));
+    }
+    if ((cfg.privacy?.tier || "LOCAL") === "LOCAL") {
+      actions.appendChild(button(t("pair.allowAsk"), async () => {
+        await App.saveConfig({ privacy: { tier: "GLOBAL" } }, { quiet: true });
+        UI.toast(t("settings.saved"), "ok");
+      }, "small"));
+    }
+    box.appendChild(actions);
+    if ((cfg.privacy?.tier || "LOCAL") === "LOCAL") {
+      box.appendChild(h("p.muted", t("pair.allowAskHelp")));
+    }
+    box.appendChild(h("p.muted", t("pair.afterMode")));
+    return box;
+  }
+
+  async function pairHostDialog() {
+    const status = await pairProfileStep({ needRelay: true });
+    if (!status) return;
+    try { await Api.post("/api/pair/host", {}); }
+    catch (e) { UI.toast(e.message, "error"); return; }
+    let shown = false;
+    await pairLiveModal(t("pair.hostTitle"), (extra, session) => {
+      if (shown || !session.code) return;
+      shown = true;
+      const line = h("input", { type: "text", readonly: true, value: session.link || "" });
+      extra.append(
+        h("p.muted", t("pair.hostHelp")),
+        h("p.pair-code", session.code),
+        h("p.muted", t("pair.expires").replace("{when}",
+          new Date(session.expires_at * 1000).toLocaleTimeString())),
+        h("label.field", h("span", t("pair.line")), line),
+        button(t("pair.copyLine"), async () => {
+          try {
+            await navigator.clipboard.writeText(line.value);
+            UI.toast(t("circle.copied"), "ok");
+          } catch (_) { line.select(); }
+        }, "ghost small"),
+        h("p.muted", t("pair.lineHelp")));
+    });
+  }
+
+  async function pairJoinDialog() {
+    const status = await pairProfileStep({ needRelay: false });
+    if (!status) return;
+    const code = h("input", { type: "text", maxlength: 600,
+      placeholder: "7KQ4-M2XD", autocomplete: "off" });
+    const ok = await UI.modal(t("pair.joinTitle"),
+      h("div.form",
+        h("label.field", h("span", t("pair.code")), code),
+        h("p.muted", t(status.relay_ready ? "pair.codeHelp" : "pair.codeHelpLine"))),
+      [{ label: t("common.cancel"), value: false, kind: "ghost" },
+       { label: t("pair.continue"), value: true, kind: "primary" }]);
+    if (!ok || !code.value.trim()) return;
+    try { await Api.post("/api/pair/join", { code: code.value.trim() }); }
+    catch (e) { UI.toast(pairErrorText(e.message), "error"); return; }
+    await pairLiveModal(t("pair.joinTitle"));
   }
 
   async function createCircleDialog() {

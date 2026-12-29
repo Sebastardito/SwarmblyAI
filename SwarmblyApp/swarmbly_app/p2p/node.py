@@ -896,6 +896,18 @@ class NodeManager:
                 backoff = min(RELAY_BACKOFF_MAX_S, backoff * 2)
                 continue
 
+            if getattr(client, "bootstrap_required", False):
+                # 0.10: the relay does not serve this circle yet and offers an
+                # open bootstrap. The owner's push installs the first manifest;
+                # an idle acceptor here would only be closed by the relay, so
+                # step back and register again in a moment.
+                await client.close()
+                self._relay_clients.discard(client)
+                state.update(status="waiting",
+                             last_error="the relay is waiting for the first "
+                                        "signed manifest")
+                await self._relay_wait(1.0)
+                continue
             backoff = RELAY_BACKOFF_S
             state.update(status="connected", last_error="",
                          security_warning=False)
@@ -1410,7 +1422,11 @@ class NodeManager:
                 address, circle_id, self.node_id, self.identity_manager.sign,
                 timeout=max(3.0, self._relay_timeout_s()),
                 enrolment_code=code,
-                bootstrap_manifest=manifest if code else None)
+                # 0.10: always offered. A relay answers bootstrap_required
+                # only for a circle it does not serve yet: with the one-time
+                # code, or without one for an open small circle (relay
+                # protocol v3). Otherwise the push below runs as before.
+                bootstrap_manifest=manifest)
             self._relay_clients.add(client)
             try:
                 await client.connect()

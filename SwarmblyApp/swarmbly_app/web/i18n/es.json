@@ -1612,7 +1612,7 @@
  "circle": {
   "title": "Círculos de confianza",
   "lede": "Un círculo es una lista de miembros firmada y custodiada por su dueño. Solo los nodos de un manifiesto vigente y sin caducar pueden conectarse y recibir tareas.",
-  "none": "Aún no hay círculos. Crea uno o acepta una invitación de otro nodo.",
+  "none": "Aún no hay círculos. Usa «Conectar con alguien» o «Tengo un código».",
   "create": "Crear círculo",
   "createTitle": "Crear un círculo de confianza",
   "name": "Nombre del círculo",
@@ -1981,5 +1981,61 @@
   "custom": "Lista propia",
   "builtIn": "Lista incluida",
   "agent": "Swarmbly se identifica así al visitar una página: {ua}"
+ },
+ "pair": {
+  "connect": "Conectar con alguien",
+  "haveCode": "Tengo un código",
+  "advanced": "Opciones avanzadas: círculos grandes e invitaciones",
+  "youAre": "Así te ven los demás: {label}",
+  "profileTitle": "Antes de conectar",
+  "yourName": "Tu nombre",
+  "yourNameHelp": "Los demás lo verán con 4 caracteres de tu clave al final (por ejemplo «Ana · 9F2B»), así nadie puede hacerse pasar por ti.",
+  "relay": "Dirección del relé",
+  "relayHelp": "Solo la primera vez. Pégala tal como te la dio quien opera el relé: relay://host:puerto#sha256=…",
+  "continue": "Continuar",
+  "hostTitle": "Conectar con alguien",
+  "hostHelp": "Dale este código a la otra persona (por teléfono o por mensaje). Vale una sola vez.",
+  "expires": "Caduca a las {when}.",
+  "line": "O manda esta línea completa",
+  "copyLine": "Copiar línea",
+  "lineHelp": "La línea incluye el relé: sirve aunque la otra computadora todavía no lo tenga configurado.",
+  "joinTitle": "Tengo un código",
+  "code": "Código o línea de conexión",
+  "codeHelp": "Escribe el código de 8 caracteres (7KQ4-M2XD) o pega la línea swarmbly-pair:… que te mandaron.",
+  "codeHelpLine": "Esta computadora todavía no tiene relé: pega la línea completa swarmbly-pair:… que te mandaron.",
+  "safety": "Número de seguridad: {n}. Si quieren, comprueben que es el mismo en las dos pantallas.",
+  "accept": "Aceptar",
+  "decline": "Rechazar",
+  "afterIntro": "Ya están en el mismo círculo. Para preguntarse entre ustedes:",
+  "shareNow": "Compartir esta computadora",
+  "allowAsk": "Permitir enviar preguntas a mis círculos",
+  "allowAskHelp": "Cambia la privacidad de LOCAL a GLOBAL: los fragmentos de tus preguntas podrán ir a computadoras de tus círculos (nunca a desconocidos).",
+  "afterMode": "Luego, en el chat, elige el modo «Enjambre LAN».",
+  "status": {
+   "starting": "Conectando con el relé…",
+   "expired": "El código caducó. Empieza de nuevo para obtener otro.",
+   "error": "No se pudo conectar.",
+   "host": {
+    "waiting": "Esperando a que la otra persona escriba el código…",
+    "asking": "«{peer}» quiere conectarse contigo.",
+    "connecting": "Conectando con {peer}…",
+    "connected": "Listo: {peer} y tú están conectados por el relé.",
+    "declined": "Rechazaste la conexión.",
+    "cancelled": "Se canceló la conexión."
+   },
+   "guest": {
+    "starting": "Buscando el código en el relé…",
+    "waiting_host": "Esperando a que {peer} acepte…",
+    "connected": "Listo: estás conectado con {peer}.",
+    "declined": "{peer} rechazó la conexión.",
+    "expired": "Pasó el tiempo sin respuesta.",
+    "cancelled": "Se cerró la conexión antes de terminar."
+   }
+  },
+  "err": {
+   "wrongCode": "El código no existe, ya se usó o caducó. Revisa que esté bien escrito.",
+   "tooMany": "Demasiados códigos equivocados desde esta red; espera 15 minutos.",
+   "relay": "No se pudo usar el relé (¿está encendido y actualizado?)."
+  }
  }
 }

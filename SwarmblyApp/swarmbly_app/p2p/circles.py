@@ -130,6 +130,37 @@ def _valid_node_id(value: Any) -> bool:
         return False
 
 
+def _label(name: Any, node_id: Any) -> str:
+    from .pairing import label
+    return label(str(name or ""), str(node_id or ""))
+
+
+def _lan_address() -> str:
+    """This computer's address on its own network, or "" if unknown.
+
+    0.10: ``gethostbyname(gethostname())`` often answers 127.0.0.1 on macOS,
+    so invitations advertised only loopback. A UDP socket "connected" to a
+    documentation address sends nothing but makes the system pick the
+    interface it would route through.
+    """
+    for probe in ("192.0.2.1", "10.255.255.255"):
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+                sock.connect((probe, 9))
+                candidate = sock.getsockname()[0]
+            if candidate and not candidate.startswith(("127.", "0.")):
+                return candidate
+        except OSError:
+            continue
+    try:
+        candidate = socket.gethostbyname(socket.gethostname())
+        if candidate and not candidate.startswith("127."):
+            return candidate
+    except OSError:
+        pass
+    return ""
+
+
 def _normalise_endpoint(value: Any) -> str:
     text = str(value or "").strip()
     if not text or len(text) > 255 or not _ENDPOINT_RE.fullmatch(text):
@@ -729,13 +760,8 @@ class CircleService:
                 port = 9765
         host = str(self.config.get("swarm.p2p_host") or "0.0.0.0")
         if host in ("0.0.0.0", "::", "[::]"):
-            host = "127.0.0.1"
-            try:
-                candidate = socket.gethostbyname(socket.gethostname())
-                if candidate and not candidate.startswith("127."):
-                    host = candidate
-            except OSError:
-                pass
+            host = _lan_address() or "127.0.0.1"
+
         try:
             return [_normalise_endpoint(f"{host}:{int(port)}")]
         except CircleError:
@@ -2009,6 +2035,129 @@ class CircleService:
         return {"left": circle_id}
 
     # -- API payloads --------------------------------------------------------
+    # -- «Connect with someone» (0.10, pairing.py) ---------------------------
+    PAIR_CIRCLE_MAX = 5
+
+    def default_relay(self) -> dict[str, Any] | None:
+        """The relay used for pairing: the setting, else a circle's relay."""
+        text = str(self.config.get("circle.default_relay") or "").strip()
+        if text:
+            try:
+                link = text if text.lower().startswith("relay://") \
+                    else f"relay://{text}"
+                return normalise_relay(parse_relay_link(link)["relay"])
+            except CircleError:
+                pass
+        now = int(time.time())
+        with self._lock:
+            manifests = sorted(self.manifests.values(),
+                               key=lambda m: (m.get("owner") != self.node_id,
+                                              str(m.get("circle_id"))))
+        for manifest in manifests:
+            if not self._valid(manifest, now) \
+                    or not self._is_member(manifest, self.node_id):
+                continue
+            try:
+                relay = normalise_relay(manifest.get("relay"))
+            except CircleError:
+                relay = None
+            if relay is not None:
+                return relay
+        return None
+
+    def set_default_relay(self, relay: Any) -> dict[str, Any] | None:
+        """Save (or with None clear) the pairing relay; accepts a link too."""
+        if relay in (None, "", {}):
+            self.config.update({"circle.default_relay": ""})
+            return None
+        if isinstance(relay, str):
+            text = relay.strip()
+            link = text if text.lower().startswith("relay://") \
+                else f"relay://{text}"
+            clean = normalise_relay(parse_relay_link(link)["relay"])
+        else:
+            clean = normalise_relay(relay)
+        if clean is None:
+            raise CircleError(E_CIRCLE_RELAY, "a relay address is required")
+        self.config.update({"circle.default_relay": (
+            f"{clean['host']}:{clean['port']}#sha256={clean['tls_cert_sha256']}")})
+        return clean
+
+    def _pair_record_path(self) -> Path:
+        return self.store.root / "pairing.json"
+
+    def _pair_circle(self, relay: dict[str, Any]) -> str:
+        """This node's own small circle for people it pairs with."""
+        path = self._pair_record_path()
+        record = CircleStore._read(path, {}) if path.exists() else {}
+        circle_id = str((record or {}).get("circle_id") or "")
+        now = int(time.time())
+        with self._lock:
+            manifest = self.manifests.get(circle_id)
+        usable = (manifest is not None and manifest.get("owner") == self.node_id
+                  and self._valid(manifest, now)
+                  and len(manifest.get("members") or []) < self.PAIR_CIRCLE_MAX)
+        if not usable:
+            spanish = str(self.config.get("language") or "en") == "es"
+            base = self.display_name()
+            name = (f"Conexiones de {base}" if spanish
+                    else f"{base}'s connections")[:MAX_NAME]
+            manifest = self.create_circle(name)
+            circle_id = manifest["circle_id"]
+            CircleStore._atomic_write(path, {"circle_id": circle_id,
+                                             "created_at": now})
+        if normalise_relay(manifest.get("relay")) != normalise_relay(relay):
+            self.set_relay(circle_id, relay)
+        return circle_id
+
+    def pair_add_member(self, relay: dict[str, Any], node_id: str,
+                        name: str, endpoints: Any = None) -> dict[str, Any]:
+        """Host: the person pressed Accept; sign a version that lists them."""
+        if not _valid_node_id(node_id):
+            raise CircleError(E_CIRCLE_SCHEMA, "invalid node id")
+        circle_id = self._pair_circle(relay)
+        manifest = self._manifest(circle_id)
+        try:
+            clean_endpoints = _normalise_endpoints(endpoints)
+        except CircleError:
+            clean_endpoints = []
+        member_name = _normalise_name(name or node_id[:12], "member name")
+        members = [dict(m) for m in manifest["members"]
+                   if m.get("node_id") != node_id]
+        members.append({"node_id": node_id, "name": member_name,
+                        "endpoints": clean_endpoints})
+        updated = self._next_manifest(manifest, members)
+        self._store_manifest(updated)
+        self._broadcast_manifest_sync(updated)
+        self.bus.publish("circle.member_approved", circle_id=circle_id,
+                         node_id=node_id, version=int(updated["version"]),
+                         via="pairing")
+        return updated
+
+    def signed_pair_hello(self, slot: str, purpose: str) -> dict[str, Any]:
+        """Guest: the signed request the host's App checks before asking."""
+        return _sign(self.identity_manager, {
+            "purpose": purpose, "slot": slot, "node_id": self.node_id,
+            "name": self.display_name(), "endpoints": self.endpoints(),
+            "issued_at": int(time.time())})
+
+    def pair_join(self, manifest: Any, host_id: str) -> str:
+        """Guest: store the host's signed manifest that now lists us."""
+        if not isinstance(manifest, dict):
+            raise CircleError(E_CIRCLE_SCHEMA, "the host sent no manifest")
+        validate_manifest(manifest, now=int(time.time()))
+        if host_id and manifest.get("owner") != host_id:
+            raise CircleError(E_CIRCLE_SIGNATURE,
+                              "the manifest is not signed by the person "
+                              "who accepted")
+        if not self._is_member(manifest, self.node_id):
+            raise CircleError(E_CIRCLE_NOT_MEMBER,
+                              "the manifest does not list this computer")
+        self._store_manifest(manifest)
+        self.bus.publish("circle.joined", circle_id=manifest["circle_id"],
+                         owner=manifest["owner"], via="pairing")
+        return str(manifest["circle_id"])
+
     def list_payload(self) -> dict[str, Any]:
         now = int(time.time())
         with self._lock:
@@ -2039,7 +2188,9 @@ class CircleService:
                 "version": int(manifest["version"]),
                 "issued_at": int(manifest["issued_at"]),
                 "expires_at": int(manifest["expires_at"]),
-                "members": [dict(m) for m in manifest["members"]],
+                "members": [dict(m, label=_label(m.get("name"),
+                                                 m.get("node_id")))
+                            for m in manifest["members"]],
                 "circle_passages": self.circle_passages(manifest["circle_id"]),
                 "relay": normalise_relay(manifest.get("relay")),
                 "relay_enrolment": self.relay_enrolment_present(
@@ -2062,6 +2213,7 @@ class CircleService:
             and self.mode() == "own_devices",
             "node_id": self.node_id,
             "node_name": self.display_name(),
+            "node_label": _label(self.display_name(), self.node_id),
             "circles": circles,
             "outgoing_joins": outgoing,
         }

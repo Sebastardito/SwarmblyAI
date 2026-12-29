@@ -134,6 +134,9 @@ DEFAULTS: dict[str, Any] = {
         "admission_mode": "circle",   # circle | own_devices
         "notice_pending": False,      # upgrade notice, cleared when acknowledged
         "node_name": "",              # display name in manifests ("" = host name)
+        # 0.10: the relay «Connect with someone» uses, as host:port#sha256=pin
+        # ("" = the relay of a circle this node is in, if any).
+        "default_relay": "",
         "manifest_ttl_days": 30,      # owner re-signs a manifest after this
         "invitation_ttl_s": 604800,   # invitation lifetime (7 days)
         # D-017: in the explicit my-own-devices mode, document passages may
@@ -704,6 +707,13 @@ def validate_changes(changes: dict[str, Any]) -> dict[str, Any]:
                 raise ConfigError(
                     "updates.dismissed_version must be at most 64 printable "
                     "characters")
+            flat[key] = text
+        if key == "circle.default_relay":
+            text = str(value or "").strip()
+            if len(text) > 512 or any(ord(ch) < 32 or ord(ch) == 127
+                                      for ch in text):
+                raise ConfigError(
+                    "circle.default_relay must be host:port#sha256=<pin>")
             flat[key] = text
         if key == "circle.node_name":
             text = str(value or "").strip()
