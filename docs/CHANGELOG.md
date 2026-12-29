@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.10.0b2 — the first App task across two networks, and what it showed (29 December 2026)
+
+On 29 December 2026 two Macs on different networks (home and a phone
+hotspot) paired with a code through the relay on a Raspberry Pi, and an
+8-item question from one ran on the other through the relay (TLS through the
+relay, 162 ms round trip, receipt naming the relay hop, relay saw metadata
+only). The Connectivity panel had shown the member as «unreachable» before
+anyone asked, although it answered at once. 0.10.0b2 fixes what that showed:
+
+- **The two computers connect right after pairing** (the guest dials, then
+  the host), so the dialog says «Connection open through the relay (162 ms)»
+  and Connectivity shows how the other is reached without a first question.
+- **«No connection open» is not «unreachable».** Peers connect on demand;
+  a member nobody has tried yet, or that dropped after a successful
+  connection, shows as *no connection open — not tried yet*. «Unreachable»
+  needs a failed attempt (or a relay or pin problem) and only that counts
+  in the panel's unreachable total.
+- **The owner can test a member** (Connectivity → Test, any member). Members
+  now answer a content-free probe from any other member of the same circle;
+  until 0.10.0b1 only the owner answered.
+- Re-pairing someone who is already in a full paired circle reuses it instead
+  of starting a new one. A relay older than protocol v3 is named as such.
+- Connectivity shows names with their 4-character suffix.
+
 ## 0.10.0b1 — «Connect with someone» (29 December 2026)
 
 The first App test across two networks (28 December) showed that an

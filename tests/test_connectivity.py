@@ -37,13 +37,15 @@ def peer(**overrides):
     return SimpleNamespace(**data)
 
 
-def build(*, peers=None, relay_state=None, departed=None):
+def build(*, peers=None, relay_state=None, departed=None, attempts=None):
     circle = manifest()
     return connectivity.build_payload(
         node_id="owner_node", node_name="Owner",
         circles=[{**circle, "name": "Familia"}],
         peers=peers or {}, relay_states={"circle_0001": relay_state or {}},
-        departed=departed or {}, now=2000.0)
+        departed=departed or {}, now=2000.0, attempts=attempts)
+
+FAILED = {"member_node": {"at": 1990.0, "ok": False, "reason": "unreachable"}}
 
 
 def test_direct_lan_member_has_a_handshake_and_an_rtt():
@@ -55,7 +57,7 @@ def test_direct_lan_member_has_a_handshake_and_an_rtt():
     assert row["rtt_ms"] == 12.5
     assert data["summary"] == {
         "circles": 1, "members": 2, "reachable": 1, "unreachable": 0,
-        "by_reachability": {"self": 1, "direct_lan": 1},
+        "idle": 0, "by_reachability": {"self": 1, "direct_lan": 1},
         "reason_codes": []}
 
 
@@ -102,7 +104,7 @@ def test_a_bootstrap_connection_without_a_claim_is_not_in_the_manifest():
 
 
 def test_absent_member_is_offline_and_departed_member_is_revoked():
-    row = build(departed={"circle_0001": {
+    row = build(attempts=FAILED, departed={"circle_0001": {
         "gone_node": {"node_id": "gone_node", "name": "Gone",
                       "removed_at": 900.0}}})
     member = row["circles"][0]["members"][1]
@@ -115,11 +117,45 @@ def test_absent_member_is_offline_and_departed_member_is_revoked():
 
 
 def test_self_row_is_present_and_not_counted_unreachable():
-    row = build()
+    row = build(attempts=FAILED)
     self_row = row["circles"][0]["members"][0]
     assert self_row["is_self"] is True
     assert self_row["reachability"] == connectivity.REACH_SELF
     assert row["summary"]["unreachable"] == 1
+
+
+def test_a_member_nobody_has_tried_yet_is_idle_not_unreachable():
+    """0.10.0b2: peers connect on demand. Before any attempt the panel says
+    «no connection open, not tried yet», and the summary does not count the
+    member as unreachable (the first App test across networks showed
+    «unreachable» for a member that answered at once when asked)."""
+    row = build()
+    member = row["circles"][0]["members"][1]
+    assert member["reachability"] == connectivity.REACH_IDLE
+    assert member["reason"] == connectivity.R_NOT_TRIED
+    assert member["last_attempt_at"] is None
+    assert row["summary"]["unreachable"] == 0
+    assert row["summary"]["idle"] == 1
+    assert row["summary"]["reachable"] == 0
+
+
+def test_a_successful_attempt_then_a_drop_is_idle_again():
+    ok = {"member_node": {"at": 1500.0, "ok": True, "reason": ""}}
+    member = build(attempts=ok)["circles"][0]["members"][1]
+    assert member["reachability"] == connectivity.REACH_IDLE
+    assert member["last_attempt_at"] == 1500.0
+
+
+def test_a_failed_attempt_is_unreachable_with_its_reason():
+    member = build(attempts=FAILED)["circles"][0]["members"][1]
+    assert member["reachability"] == connectivity.REACH_UNREACHABLE
+    assert member["reason"] == connectivity.R_OFFLINE
+
+
+def test_relay_trouble_is_shown_even_before_any_attempt():
+    member = build(relay_state={"status": "down"})["circles"][0]["members"][1]
+    assert member["reachability"] == connectivity.REACH_UNREACHABLE
+    assert member["reason"] == connectivity.R_RELAY_UNREACHABLE
 
 
 def test_every_reason_and_reachability_has_a_ui_string():

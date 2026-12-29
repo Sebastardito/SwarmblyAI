@@ -1709,7 +1709,8 @@
    "direct_lan": "direct LAN",
    "direct_address": "direct address",
    "relay": "through the relay",
-   "unreachable": "unreachable"
+   "unreachable": "unreachable",
+   "idle": "no connection open"
   },
   "reason": {
    "relay_unreachable": "the relay is unreachable",
@@ -1717,7 +1718,8 @@
    "not_in_current_manifest": "not in the current manifest",
    "revoked": "removed from the circle",
    "member_offline": "the member is offline",
-   "version_mismatch": "the member holds an older manifest version"
+   "version_mismatch": "the member holds an older manifest version",
+   "not_tried": "not tried yet: it connects when you ask or press «Test»"
   },
   "relayLink": "Paste a relay link (optional)",
   "relayLinkHelp": "One line: relay://host:port#sha256=<pin>&code=<code>. If you paste it, the fields below can stay empty.",
@@ -1744,7 +1746,9 @@
   "relayCodeAccepted": "The operator code was accepted; it will be spent when you save.",
   "relayPushBadCode": "the operator enrolment code is invalid, already used or expired",
   "relayPushCodeRequired": "the relay requires an operator enrolment code for this circle",
-  "relayPushCodeRateLimited": "too many failed enrolment attempts; the relay asks to wait"
+  "relayPushCodeRateLimited": "too many failed enrolment attempts; the relay asks to wait",
+  "testMember": "Test",
+  "probeMemberOk": "{name} answered in {ms} ms."
  },
  "teams": {
   "title": "Teams",
@@ -2025,7 +2029,14 @@
   "err": {
    "wrongCode": "That code does not exist, was used or expired. Check how it is written.",
    "tooMany": "Too many wrong codes from this network; wait 15 minutes.",
-   "relay": "The relay could not be used (is it on and updated?)."
+   "relay": "The relay could not be used (is it on and updated?).",
+   "relayOld": "The relay does not support connection codes yet: it needs an update (protocol v3)."
+  },
+  "link": {
+   "relayed": "Connection open through the relay ({ms} ms).",
+   "direct": "Direct connection open ({ms} ms).",
+   "unreachable": "The connection could not be opened yet; it will be tried again when you ask or press «Test» in Connectivity.",
+   "opening": "Opening the connection…"
   }
  }
 }

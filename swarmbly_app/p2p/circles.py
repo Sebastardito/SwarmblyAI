@@ -1469,8 +1469,10 @@ class CircleService:
         result["enrolment_supplied"] = bool(code)
         return result
 
-    def probe(self, circle_id: str) -> dict[str, Any]:
-        """Member: a content-free test message to the circle owner.
+    def probe(self, circle_id: str,
+              node_id: str | None = None) -> dict[str, Any]:
+        """A content-free test message to the circle owner, or (0.10.0b2) to
+        the member ``node_id`` — so the owner can test a member too.
 
         It uses the same signed control plane, admission and relay fallback as
         a task, but carries no prompt or answer. The result tells the first-run
@@ -1495,10 +1497,15 @@ class CircleService:
             raise CircleError(E_CIRCLE_NOT_MEMBER,
                               "only a member of the circle can test it")
         owner = str(manifest["owner"])
+        target = str(node_id or owner)
+        if target != owner and not self._is_member(manifest, target):
+            raise CircleError(E_CIRCLE_NOT_MEMBER,
+                              "that node is not a member of this circle")
         base = {"circle_id": circle_id, "owner": owner,
-                "owner_short": owner[:12],
+                "owner_short": owner[:12], "target": target,
+                "target_short": target[:12],
                 "manifest_version": int(manifest["version"])}
-        if owner == self.node_id:
+        if target == self.node_id:
             return {**base, "ok": True, "self": True, "transport": "self",
                     "rtt_ms": None, "reason": "", "detail": ""}
         node = self.node
@@ -1507,7 +1514,7 @@ class CircleService:
                     "transport": "unreachable", "rtt_ms": None,
                     "reason": "member_offline",
                     "detail": "the P2P service is not running"}
-        result = node.probe_peer(owner, circle_id, timeout=20.0)
+        result = node.probe_peer(target, circle_id, timeout=20.0)
         return {**base, **result}
 
     def renew(self, circle_id: str) -> dict[str, Any]:
@@ -1799,13 +1806,18 @@ class CircleService:
 
     def _on_probe(self, node_id: str,
                   message: dict[str, Any]) -> dict[str, Any]:
-        """Owner answers a member's content-free reachability probe."""
+        """Answer a content-free reachability probe from a circle member.
+
+        Until 0.10.0b1 only the owner answered (members tested the owner);
+        now any member answers a probe from another member of the same
+        valid circle, so the owner can test a member too.
+        """
         circle_id = str(message.get("circle_id") or "")
         manifest = self._manifest(circle_id)
         validate_manifest(manifest, now=int(time.time()))
-        if manifest.get("owner") != self.node_id:
+        if not self._is_member(manifest, self.node_id):
             raise CircleError(E_CIRCLE_PROBE,
-                              "only the circle owner answers a probe")
+                              "this node is not in that circle")
         if not self._is_member(manifest, node_id):
             raise CircleError(E_CIRCLE_NOT_MEMBER,
                               "the requester is not a member of this circle")
@@ -2086,7 +2098,7 @@ class CircleService:
     def _pair_record_path(self) -> Path:
         return self.store.root / "pairing.json"
 
-    def _pair_circle(self, relay: dict[str, Any]) -> str:
+    def _pair_circle(self, relay: dict[str, Any], node_id: str = "") -> str:
         """This node's own small circle for people it pairs with."""
         path = self._pair_record_path()
         record = CircleStore._read(path, {}) if path.exists() else {}
@@ -2096,7 +2108,8 @@ class CircleService:
             manifest = self.manifests.get(circle_id)
         usable = (manifest is not None and manifest.get("owner") == self.node_id
                   and self._valid(manifest, now)
-                  and len(manifest.get("members") or []) < self.PAIR_CIRCLE_MAX)
+                  and (len(manifest.get("members") or []) < self.PAIR_CIRCLE_MAX
+                       or (bool(node_id) and self._is_member(manifest, node_id))))
         if not usable:
             spanish = str(self.config.get("language") or "en") == "es"
             base = self.display_name()
@@ -2115,7 +2128,7 @@ class CircleService:
         """Host: the person pressed Accept; sign a version that lists them."""
         if not _valid_node_id(node_id):
             raise CircleError(E_CIRCLE_SCHEMA, "invalid node id")
-        circle_id = self._pair_circle(relay)
+        circle_id = self._pair_circle(relay, node_id)
         manifest = self._manifest(circle_id)
         try:
             clean_endpoints = _normalise_endpoints(endpoints)
@@ -2246,8 +2259,14 @@ class CircleService:
         with self._lock:
             departed = {cid: {nid: dict(record) for nid, record in bucket.items()}
                         for cid, bucket in self._departed.items()}
+        attempts: dict[str, dict[str, Any]] = {}
+        if node is not None and hasattr(node, "reach_attempts"):
+            try:
+                attempts = dict(node.reach_attempts())
+            except Exception:
+                attempts = {}
         return build_payload(node_id=self.node_id,
                              node_name=self.display_name(),
                              circles=listed, peers=peers,
                              relay_states=relay_states, departed=departed,
-                             now=time.time())
+                             now=time.time(), attempts=attempts)
