@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.10.0b3 — Spanish batches reach the swarm (29 December 2026)
+
+In the same test, «Para cada uno de los siguientes países, indica solo el
+nombre de su capital: 1. Perú 2. Chile 3. Kenia 4. Noruega 5. Japón» ran
+locally with a worker connected: «the router judged the request not
+decomposable». Two causes:
+
+- The upstream router (SwarmblyCore `swarmbly_v0`, a measurement harness left
+  unchanged) only knows English cues («for each», «one per», «extract»): the
+  Spanish request scored 0.44 against its threshold of 0.62. An enumerated
+  batch that passed the App's structural admission (data items, an operation
+  stated first, not one composition) and has an explicit per-item operation
+  in any language («para cada», «for each», «pour chaque») is now
+  fragmentable; the answer's metadata says so (`router.override:
+  per_item_batch`). `swarm.per_item_batches` switches it off for an ablation.
+- A numbered list typed on one line («…capital: 1. Perú 2. Chile 3. Kenia»)
+  was not seen as a batch. It is rewritten locally into one item per line,
+  losslessly, when the numbers run 1, 2, 3… after an operation ending in «:»
+  or «?», with at least three short items.
+
+Not changed on purpose: a request for **one program in linked parts** («three
+scripts that work together») stays whole. Its parts share names, columns and
+file formats; written by different models they would not fit. Dividing such
+work needs a plan of the interfaces first (a future recipe), not the batch
+splitter.
+
 ## 0.10.0b2 — the first App task across two networks, and what it showed (29 December 2026)
 
 On 29 December 2026 two Macs on different networks (home and a phone

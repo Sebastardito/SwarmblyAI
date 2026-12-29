@@ -2,7 +2,7 @@
 
 How to use Swarmbly App once it is running. Installing it is in [INSTALL.md](INSTALL.md), or, for the whole distribution, in the [Swarmbly AI installer](https://github.com/Sebastardito/SwarmblyAI/blob/main/docs/INSTALL.md).
 
-> **Updated for 0.10.0b2** (December 2026) · **[English](#english)** · **[Español](#español)** · What is partial or unmeasured: [Known limitations](LIMITATIONS.md).
+> **Updated for 0.10.0b3** (December 2026) · **[English](#english)** · **[Español](#español)** · What is partial or unmeasured: [Known limitations](LIMITATIONS.md).
 
 ---
 
@@ -40,7 +40,7 @@ Two conditions must hold before anything is shared: a swarm mode **and** a priva
 
 > Extract one key fact per item from the following list of five items: apples, bridges, comets, drums, electrons. List 5 bullet points, one per item, separately.
 
-Free prose ("write an essay about …") is answered locally and the processing record says why. Messages with attachments are answered locally too.
+In Spanish (or on one line) this works too: «Para cada uno de los siguientes países, indica solo el nombre de su capital: 1. Perú 2. Chile 3. Kenia 4. Noruega 5. Japón». Say the operation first and make it per item («for each», «para cada»). Free prose ("write an essay about …") and one program in linked parts ("three scripts that work together") are answered locally, whole, and the processing record says why. Messages with attachments are answered locally too.
 
 **What do you want to do?** An empty conversation offers five recipes:
 
@@ -270,7 +270,7 @@ Para compartir algo hacen falta dos condiciones: un modo de enjambre **y** un ni
 
 > Extract one key fact per item from the following list of five items: apples, bridges, comets, drums, electrons. List 5 bullet points, one per item, separately.
 
-La prosa libre («escribe un ensayo sobre …») se responde localmente y el registro del procesamiento dice por qué. Los mensajes con adjuntos también se responden localmente.
+En español (o en una sola línea) también funciona: «Para cada uno de los siguientes países, indica solo el nombre de su capital: 1. Perú 2. Chile 3. Kenia 4. Noruega 5. Japón». Di primero la operación y que sea por ítem («para cada», «for each»). La prosa libre («escribe un ensayo sobre …») y un programa en partes vinculadas («tres scripts que trabajan juntos») se responden localmente, enteros, y el registro del procesamiento dice por qué. Los mensajes con adjuntos también se responden localmente.
 
 **¿Qué quieres hacer?** Una conversación vacía ofrece cinco recetas:
 
