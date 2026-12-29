@@ -28,6 +28,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from .open_circles import OpenCircles, default_path as open_circles_path
+from .rendezvous import RendezvousHub
 from .enrolment import EnrolmentCode, EnrolmentStore, default_state_path
 from .health import HealthServer
 from .limits import CodeAttemptLimiter, LimitTracker, PushRateLimiter
@@ -71,6 +73,14 @@ class RelayConfig:
     code_failure_window: float = 900.0
     status_host: str = "127.0.0.1"
     status_port: int = 0  # 0 disables; the CLI defaults to 8766
+    # Protocol v3: circles of at most this many members may start without an
+    # operator code (0 keeps the operator-only behaviour).
+    open_circles: int = 0
+    open_circles_per_source_per_day: int = 3
+    open_circles_max: int = 200
+    # Protocol v3: pairing rendezvous slots (in memory only).
+    rendezvous_ttl: float = 900.0
+    rendezvous_max_slots: int = 256
     logger: logging.Logger | None = None
 
 
@@ -88,6 +98,7 @@ class Session:
     in_splice: bool = False
     closed: bool = False
     bootstrap_code_id: str = ""
+    open_bootstrap: bool = False
 
 
 @dataclass
@@ -118,6 +129,13 @@ class RelayServer:
             config.max_code_failures, config.code_failure_window)
         state_path = config.statefile or default_state_path(config.manifests)
         self.enrolments = EnrolmentStore(state_path) if state_path else None
+        self.open_circles = OpenCircles(
+            open_circles_path(state_path), max_members=config.open_circles,
+            per_source_per_day=config.open_circles_per_source_per_day,
+            max_total=config.open_circles_max)
+        self.rendezvous = RendezvousHub(
+            ttl=config.rendezvous_ttl, max_slots=config.rendezvous_max_slots,
+            code_limits=self.code_limits, log=self.log)
         self.port = config.port
         self._server: asyncio.Server | None = None
         self._health: HealthServer | None = None
@@ -190,7 +208,14 @@ class RelayServer:
                           peer_host=self._peer_host(writer))
         self._sessions.add(session)
         try:
-            await self._register(session)
+            first = await read_frame(session.reader,
+                                     max_bytes=self.config.max_frame_bytes,
+                                     timeout=self.config.register_timeout)
+            if first.get("type") == "rendezvous":
+                await self.rendezvous.serve(session.reader, session.writer,
+                                            session.peer_host, first)
+                return
+            await self._register(session, first)
             await self._control_loop(session)
         except RelayError as exc:
             self.log.info("relay error peer=%s code=%s", peer, exc.code)
@@ -244,9 +269,12 @@ class RelayServer:
                       source, record.id[:8])
         return record
 
-    async def _register(self, session: Session) -> None:
-        frame = await read_frame(session.reader, max_bytes=self.config.max_frame_bytes,
-                                 timeout=self.config.register_timeout)
+    async def _register(self, session: Session,
+                        frame: dict[str, Any] | None = None) -> None:
+        if frame is None:
+            frame = await read_frame(session.reader,
+                                     max_bytes=self.config.max_frame_bytes,
+                                     timeout=self.config.register_timeout)
         if frame.get("type") != "register":
             raise RelayError("expected_register")
         circle_id = str(frame.get("circle_id") or "")
@@ -254,10 +282,21 @@ class RelayServer:
         self.store.reload()
         manifest = self.store.get(circle_id)
         bootstrap_record: EnrolmentCode | None = None
+        open_bootstrap = False
         if manifest is None:
-            if not self._enrolment_enabled(self.enrolments):
+            presented = frame.get("enrolment_code")
+            if (self.open_circles.enabled
+                    and not (isinstance(presented, str) and presented.strip())):
+                allowed, reason = self.open_circles.may_start(session.peer_host)
+                if not allowed:
+                    self.log.info("open circle refused source=%s reason=%s",
+                                  session.peer_host, reason)
+                    raise RelayError("open_limit", reason)
+                open_bootstrap = True
+            elif not self._enrolment_enabled(self.enrolments):
                 raise RelayError("unknown_circle")
-            bootstrap_record = self._check_enrolment(session, frame)
+            else:
+                bootstrap_record = self._check_enrolment(session, frame)
         else:
             if not manifest.contains(node_id):
                 raise RelayError("not_a_member")
@@ -286,13 +325,18 @@ class RelayServer:
         session.authenticated = True
         if bootstrap_record is not None:
             session.bootstrap_code_id = bootstrap_record.id
-        self._by_node[(circle_id, node_id)].add(session)
+        session.open_bootstrap = open_bootstrap
+        if not open_bootstrap:
+            # An open bootstrap session is not reachable for pairing: it
+            # must send its first manifest at once or it is closed.
+            self._by_node[(circle_id, node_id)].add(session)
         await write_frame(session.writer, registered_frame(
             circle_id, node_id,
-            bootstrap_required=bootstrap_record is not None))
+            bootstrap_required=bootstrap_record is not None or open_bootstrap))
         self.log.info("register circle=%s node=%s peer=%s bootstrap=%s",
                       self._short(circle_id), self._short(node_id), session.peer,
-                      "yes" if bootstrap_record is not None else "no")
+                      "code" if bootstrap_record is not None
+                      else "open" if open_bootstrap else "no")
 
     async def _control_loop(self, session: Session) -> None:
         # A manifest push may legitimately exceed the 64 KiB control-frame cap;
@@ -301,6 +345,16 @@ class RelayServer:
         read_limit = max(self.config.max_frame_bytes,
                          self.config.max_manifest_frame_bytes,
                          self.config.max_manifest_bytes + 4096)
+        if session.open_bootstrap:
+            frame = await read_frame(session.reader, max_bytes=read_limit,
+                                     timeout=self.config.register_timeout)
+            if frame.get("type") != "bootstrap_manifest":
+                raise RelayError("bootstrap_expected",
+                                 "an open circle must send its first manifest")
+            await self._open_bootstrap(session, frame)
+            if session.open_bootstrap:
+                return  # refused: the session ends
+            self._by_node[(session.circle_id, session.node_id)].add(session)
         while not session.in_splice and not session.closed:
             try:
                 frame = await read_frame(
@@ -427,6 +481,74 @@ class RelayServer:
             self._short(circle_id), parsed.version, self._short(session.node_id),
             len(parsed.members), code_id[:8])
 
+    # -- open small circles (protocol v3) ---------------------------------
+    def _install_open_bootstrap(
+            self, session: Session, document: dict[str, Any]
+    ) -> tuple[str, str, CircleManifest | None]:
+        """Validate and install the first manifest of an open circle.
+
+        Called under ``_manifest_lock``.  Authority is the Ed25519
+        registration alone: the document must verify, its owner must be the
+        registered node and it may list at most ``open_circles`` members.
+        """
+        circle_id = session.circle_id
+        self.store.reload()
+        if self.store.get(circle_id) is not None:
+            return ("circle_exists",
+                    "the relay already serves this circle; push a new version",
+                    None)
+        if not isinstance(document, dict):
+            return ("bad_signature", "bootstrap_manifest needs a signed "
+                    "manifest object", None)
+        if frame_size(document) > self.config.max_manifest_bytes:
+            return ("too_large",
+                    f"manifest exceeds {self.config.max_manifest_bytes} bytes",
+                    None)
+        if (document_circle_id(document) or "") != circle_id:
+            return ("circle_mismatch", "the manifest names another circle", None)
+        try:
+            parsed = parse_manifest(document, source="bootstrap")
+        except ManifestError as exc:
+            code = "expired" if exc.code == "manifest_expired" else "bad_signature"
+            return (code, exc.message, None)
+        if parsed.owner_node_id != session.node_id:
+            return ("owner_mismatch",
+                    "the manifest owner must be the node that registered", None)
+        cap = self.open_circles.max_members
+        if len(parsed.members) > cap:
+            return ("too_many_members",
+                    f"open circles on this relay have at most {cap} members",
+                    None)
+        allowed, reason = self.open_circles.may_start(session.peer_host)
+        if not allowed:
+            return ("open_limit", reason, None)
+        try:
+            self.store.commit(parsed, document)
+            self.open_circles.record(circle_id, session.peer_host)
+        except (OSError, ManifestError) as exc:
+            self.log.exception("open bootstrap could not be persisted circle=%s",
+                               self._short(circle_id))
+            return ("persist_failed", str(exc), None)
+        return ("", "", parsed)
+
+    async def _open_bootstrap(self, session: Session,
+                              frame: dict[str, Any]) -> None:
+        async with self._manifest_lock:
+            code, message, parsed = self._install_open_bootstrap(
+                session, frame.get("manifest"))
+        if code:
+            await self._refuse_bootstrap(session, code, message)
+            return
+        assert parsed is not None
+        session.open_bootstrap = False
+        await write_frame(session.writer,
+                          bootstrap_ack_frame(session.circle_id, parsed.version,
+                                              len(parsed.members), "open"))
+        self.log.info(
+            "open circle bootstrapped circle=%s version=%d node=%s members=%d",
+            self._short(session.circle_id), parsed.version,
+            self._short(session.node_id), len(parsed.members))
+
     async def _refuse_bootstrap(self, session: Session, code: str,
                                 message: str = "") -> None:
         self.log.info("bootstrap refused circle=%s node=%s code=%s",
@@ -477,6 +599,11 @@ class RelayServer:
         if parsed.owner_node_id != held.owner_node_id:
             return ("owner_change_refused",
                     "the owner cannot be changed by a push in this version",
+                    None, None, set())
+        cap = self.open_circles.cap_for(circle_id)
+        if cap is not None and len(parsed.members) > cap:
+            return ("too_many_members",
+                    f"this open circle allows at most {cap} members",
                     None, None, set())
         if parsed.version <= held.version:
             return ("stale_version",
@@ -761,6 +888,10 @@ class RelayServer:
             "circles_served": len(circles),
             "members_connected": len(connected),
             "splices_active": splices,
+            "pairing_codes_open": self.rendezvous.active(),
+            "open_circles": {"enabled": self.open_circles.enabled,
+                             "max_members": self.open_circles.max_members,
+                             "served": self.open_circles.count()},
             "circles": [
                 {"circle": circle.circle_id[:12],
                  "version": circle.version,
@@ -828,6 +959,15 @@ def _parser() -> argparse.ArgumentParser:
                         help="failed enrolment attempts per source before refusal")
     parser.add_argument("--code-failure-window", type=float, default=900.0,
                         help="window in seconds for failed enrolment attempts")
+    parser.add_argument("--open-circles", type=int, default=0, metavar="N",
+                        help="let circles of at most N members start without "
+                             "an operator code (default 0: off)")
+    parser.add_argument("--open-circles-per-source", type=int, default=3,
+                        help="new open circles per source address per day")
+    parser.add_argument("--open-circles-max", type=int, default=200,
+                        help="open circles this relay serves in total")
+    parser.add_argument("--pairing-ttl", type=float, default=900.0,
+                        help="seconds a pairing code stays open (default 900)")
     parser.add_argument("--status-host", default="127.0.0.1",
                         help="loopback address for the health/status endpoint")
     parser.add_argument("--status-port", type=int, default=8766,
@@ -870,6 +1010,10 @@ def main(argv: list[str] | None = None) -> int:
         code_failure_window=args.code_failure_window,
         status_host=args.status_host,
         status_port=args.status_port,
+        open_circles=args.open_circles,
+        open_circles_per_source_per_day=args.open_circles_per_source,
+        open_circles_max=args.open_circles_max,
+        rendezvous_ttl=args.pairing_ttl,
         logger=logging.getLogger("swarmbly.relay"))
     try:
         asyncio.run(_serve(config, asyncio.Event()))

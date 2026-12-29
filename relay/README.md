@@ -172,6 +172,38 @@ Failed code attempts are rate-limited per source IP in memory (8 in 15
 minutes by default), and the same limiter counts failed bootstrap manifests.
 The code never appears in a log; only its short id does.
 
+## Pairing and open small circles (protocol v3)
+
+Version 3 lets two people connect their Apps with a short one-time code
+instead of an invitation plus an operator code (App 0.10).
+
+**Pairing rendezvous** (`relay/rendezvous.py`).  A connection may start with
+`{"type": "rendezvous", "v": 3, "slot": <64 hex>, "role": "host"|"guest"}`
+instead of `register`.  The host opens the slot and waits (15 minutes by
+default, `--pairing-ttl`); one guest may join it; the relay then forwards up
+to 8 small JSON messages (16 KiB each) per side and forgets the slot.  The
+relay never sees the code: the Apps derive the slot from it with scrypt and
+authenticate every message with a key derived from the same code, so the
+relay cannot read the code, forge a message or change one.  Nothing is
+written to disk.  A guest with a wrong, used or expired code (`no_such_code`)
+counts as a failed code attempt for its source address (same limiter as
+enrolment codes); a source may hold 4 open codes and open 30 per hour.
+
+**Open small circles** (`--open-circles N`, off by default).  A `register`
+without an enrolment code for a circle the relay does not serve is answered
+with `bootstrap_required` when N > 0; the next frame must be
+`bootstrap_manifest` (within the registration timeout), signed by the
+registered node, listing at most N members.  Later pushes to that circle stay
+capped at N (`too_many_members`).  A source address may start 3 open circles
+per day (`--open-circles-per-source`) and the relay serves at most 200
+(`--open-circles-max`); refusals answer `open_limit`.  The circle id, its cap
+and the time are kept in `open-circles.json` next to the operator state; no
+node id, address or name.  Operator codes keep working for larger circles.
+The service unit in `deploy/` enables `--open-circles 5`.
+
+Version 3 is additive: version 1 and 2 clients never send `rendezvous` and
+keep registering, bootstrapping with codes and pairing as before.
+
 ## Owner push (D-023)
 
 Once the operator has bootstrapped a circle, its owner keeps the relay current

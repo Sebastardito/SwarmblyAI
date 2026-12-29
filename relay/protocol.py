@@ -19,7 +19,11 @@ from typing import Any, Callable
 # the ``bootstrap_manifest`` / ``bootstrap_ack`` pair.  Version 1 peers never
 # send those fields and keep working unchanged; a version 1 relay refuses the
 # new message type with ``unknown_message`` instead of breaking framing.
-PROTOCOL_VERSION = 2
+# Version 3 adds the pairing rendezvous (``rendezvous`` as a first frame, see
+# ``rendezvous.py``) and open small circles (``register`` without a code for
+# an unknown circle answers ``bootstrap_required`` when the operator allows
+# it).  Older clients never send either and keep working.
+PROTOCOL_VERSION = 3
 MAX_FRAME_BYTES = 64 * 1024
 REGISTER_DOMAIN = b"swarmbly-relay-register-v1\n"
 ENROLMENT_CODE_PREFIX = "swe1_"

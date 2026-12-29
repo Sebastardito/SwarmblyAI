@@ -75,7 +75,7 @@ def test_frame_size_matches_the_encoded_body():
 
 def test_manifest_ack_carries_metadata_not_members():
     ack = manifest_ack_frame("circle-test", 4, 7)
-    assert ack == {"type": "manifest_ack", "v": 2, "circle_id": "circle-test",
+    assert ack == {"type": "manifest_ack", "v": 3, "circle_id": "circle-test",
                    "version": 4, "member_count": 7}
     refused = manifest_refused_frame("stale_version", "already held")
     assert refused["type"] == "manifest_refused"
@@ -84,18 +84,19 @@ def test_manifest_ack_carries_metadata_not_members():
 
 
 
-def test_version_two_bootstrap_frames_are_additive():
-    assert PROTOCOL_VERSION == 2
+def test_bootstrap_frames_are_additive():
+    # Version 3 (pairing rendezvous, open circles) keeps these frames as is.
+    assert PROTOCOL_VERSION == 3
     registered = registered_frame("circle", "node")
-    assert registered["v"] == 2 and "bootstrap_required" not in registered
+    assert registered["v"] == 3 and "bootstrap_required" not in registered
     bootstrap = registered_frame("circle", "node", bootstrap_required=True)
     assert bootstrap["bootstrap_required"] is True
     # A version 1 reader ignores the extra field and still sees the type.
     assert bootstrap["type"] == "registered"
     ack = bootstrap_ack_frame("circle", 3, 5, "8f3a1c2b90")
-    assert ack == {"type": "bootstrap_ack", "v": 2, "circle_id": "circle",
+    assert ack == {"type": "bootstrap_ack", "v": 3, "circle_id": "circle",
                    "version": 3, "member_count": 5, "code_id": "8f3a1c2b90"}
     refused = bootstrap_refused_frame("bad_signature", "no", "8f3a1c2b90")
-    assert refused == {"type": "bootstrap_refused", "v": 2,
+    assert refused == {"type": "bootstrap_refused", "v": 3,
                        "code": "bad_signature", "message": "no",
                        "code_id": "8f3a1c2b90"}
