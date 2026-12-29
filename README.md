@@ -14,7 +14,7 @@ Chat with the models on your own computer, over your own documents, with the pub
 <a href="https://github.com/Sebastardito/SwarmblyApp/actions/workflows/tests.yml"><img alt="Tests" src="https://github.com/Sebastardito/SwarmblyApp/actions/workflows/tests.yml/badge.svg"></a>
 <a href="LICENSE"><img alt="Licence: AGPL-3.0-or-later" src="https://img.shields.io/badge/licence-AGPL--3.0--or--later-2b6f4a"></a>
 <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3cc8dc">
-<img alt="Version 0.9.0, beta" src="https://img.shields.io/badge/version-0.9.0%20beta-e9b949">
+<img alt="Version 0.10.0b1, beta" src="https://img.shields.io/badge/version-0.10.0b1%20beta-e9b949">
 <a href="https://doi.org/10.5281/zenodo.23322638"><img alt="DOI" src="https://zenodo.org/badge/DOI/10.5281/zenodo.23322638.svg"></a>
 <a href="https://buymeacoffee.com/swarmbly"><img alt="Buy Me a Coffee" src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support%20Swarmbly-FFDD00?logo=buymeacoffee&logoColor=black"></a>
 </p>
@@ -30,7 +30,7 @@ Chat with the models on your own computer, over your own documents, with the pub
 
 ## English
 
-> **Status: 0.9.0, beta over the internet (20 December 2026).** Measured on a fixed golden set of 25 real conversations with two models and three repetitions: cases passed went from 27 % (0.9.0b1) to 53 % with qwen3.5:9b and from 37 % to 41 % with qwen2.5:7b, with zero privacy findings. The internet circles have not yet been tested between two real networks. Read [Known limitations](docs/LIMITATIONS.md) before quoting any capability.
+> **Status: 0.9.0, beta over the internet (20 December 2026).** Measured on a fixed golden set of 25 real conversations with two models and three repetitions: cases passed went from 27 % (0.9.0b1) to 53 % with qwen3.5:9b and from 37 % to 41 % with qwen2.5:7b, with zero privacy findings. **0.10.0b1 (29 December 2026)** adds «Connect with someone»: two people on different networks connect with a one-time code and one Accept, through the relay; the first test between two real networks (28 December) passed with the test script and is being repeated with the App. Read [Known limitations](docs/LIMITATIONS.md) before quoting any capability.
 
 ### Contents
 
@@ -212,7 +212,7 @@ The concept DOI [10.5281/zenodo.23322638](https://doi.org/10.5281/zenodo.2332263
 
 ## Español
 
-> **Estado: 0.9.0, beta por internet (20 de diciembre de 2026).** Medida en un conjunto de oro fijo de 25 conversaciones reales con dos modelos y tres repeticiones: los casos aprobados pasaron del 27 % (0.9.0b1) al 53 % con qwen3.5:9b y del 37 % al 41 % con qwen2.5:7b, sin ningún hallazgo de privacidad. Los círculos por internet todavía no se han probado entre dos redes reales. Lee las [limitaciones conocidas](docs/LIMITATIONS.md) antes de citar cualquier capacidad.
+> **Estado: 0.9.0, beta por internet (20 de diciembre de 2026).** Medida en un conjunto de oro fijo de 25 conversaciones reales con dos modelos y tres repeticiones: los casos aprobados pasaron del 27 % (0.9.0b1) al 53 % con qwen3.5:9b y del 37 % al 41 % con qwen2.5:7b, sin ningún hallazgo de privacidad. **La 0.10.0b1 (29 de diciembre de 2026)** añade «Conectar con alguien»: dos personas en redes distintas se conectan con un código de un solo uso y un Aceptar, a través del relé; la primera prueba entre dos redes reales (28 de diciembre) pasó con el script de prueba y se está repitiendo con la App. Lee las [limitaciones conocidas](docs/LIMITATIONS.md) antes de citar cualquier capacidad.
 
 ### Contenido
 

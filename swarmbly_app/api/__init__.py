@@ -1794,6 +1794,56 @@ def create_app(state: AppState, guard: ApiGuard | None = None) -> FastAPI:
     def circles_revoke(circle_id: str, node_id: str) -> dict:
         return _circle_call(state.circles.revoke, circle_id, node_id)
 
+    # ---- «Connect with someone» (0.10) -----------------------------------------------
+    def _pair_call(action, *args, **kwargs):
+        from ..p2p.circles import CircleError
+        from ..p2p.pairing import E_PAIR_BUSY, E_PAIR_STATE, PairingError
+        try:
+            return action(*args, **kwargs)
+        except PairingError as exc:
+            status = 409 if exc.code in (E_PAIR_BUSY, E_PAIR_STATE) else 400
+            raise HTTPException(status_code=status,
+                                detail=f"{exc.code}: {exc.detail}") from exc
+        except CircleError as exc:
+            raise HTTPException(status_code=400,
+                                detail=f"{exc.code}: {exc.detail}") from exc
+
+    @app.get("/api/pair")
+    def pair_status() -> dict:
+        return state.pairing.status()
+
+    @app.post("/api/pair/profile")
+    def pair_profile(body: dict | None = None) -> dict:
+        """The name others see (with its 4-character suffix) and the relay."""
+        payload = body or {}
+        if "name" in payload:
+            name = str(payload.get("name") or "").strip()
+            try:
+                state.config.update({"circle.node_name": name})
+            except Exception as exc:
+                raise HTTPException(status_code=400, detail=str(exc)) from exc
+        if "relay" in payload:
+            _pair_call(state.circles.set_default_relay, payload.get("relay"))
+        return state.pairing.status()
+
+    @app.post("/api/pair/host")
+    def pair_host() -> dict:
+        return _pair_call(state.pairing.start_host)
+
+    @app.post("/api/pair/join")
+    def pair_join(body: dict | None = None) -> dict:
+        return _pair_call(state.pairing.start_guest,
+                          str((body or {}).get("code") or ""))
+
+    @app.post("/api/pair/answer")
+    def pair_answer(body: dict | None = None) -> dict:
+        return _pair_call(state.pairing.answer,
+                          bool((body or {}).get("accept")))
+
+    @app.post("/api/pair/cancel")
+    def pair_cancel() -> dict:
+        return state.pairing.cancel()
+
     @app.post("/api/circles/{circle_id}/leave")
     def circles_leave(circle_id: str) -> dict:
         return _circle_call(state.circles.leave, circle_id)

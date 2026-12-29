@@ -555,6 +555,17 @@ code.cite { font-size: 11px; opacity: .75; }
 .circle-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
 .circle-head h3 { margin: 0; }
 .circle-item h4 { margin: 16px 0 6px; }
+/* 0.10: «Connect with someone» */
+.pair-intro { margin-bottom: 0.75rem; }
+.pair-intro p { margin: 0 0 0.5rem; }
+.pair-advanced { margin-bottom: 1rem; color: var(--ink-dim); }
+.pair-advanced summary { cursor: pointer; font-size: 0.9em; }
+.pair-code { font-family: var(--mono); font-size: 2.1rem; letter-spacing: 0.12em; text-align: center; margin: 0.5rem 0; padding: 0.6rem; border: 1px solid var(--membrane-strong); border-radius: var(--r-m); background: var(--wax); color: var(--ink); user-select: all; }
+.pair-status { font-weight: 600; margin: 0.75rem 0 0.25rem; }
+.pair-status.connected { color: var(--chlorophyll-deep); }
+.pair-status.error, .pair-status.declined, .pair-status.expired { color: var(--venom); }
+.pair-safety { font-family: var(--mono); color: var(--ink-dim); margin: 0 0 0.5rem; }
+.pair-after { border-top: 1px solid var(--membrane); margin-top: 0.75rem; padding-top: 0.5rem; }
 .circle-qr { width: min(260px, 60vw); height: auto; background: #fff; border: 1px solid var(--membrane); border-radius: var(--r-s); image-rendering: pixelated; }
 .circle-item textarea { width: 100%; font: 12px var(--mono); }
 

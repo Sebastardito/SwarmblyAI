@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.10.0b1 — «Connect with someone» (29 December 2026)
+
+The first App test across two networks (28 December) showed that an
+invitation could not cross networks: the join request travelled only over a
+direct connection, and the relay, by design, serves only members. 0.10
+replaces invitation + approval + relay setup, for small circles, with one
+flow:
+
+- **Connect with someone / I have a code** (Swarm → Trusted circles). One
+  person gets a one-time code (`7KQ4-M2XD`, 15 minutes) and a line
+  `swarmbly-pair:CODE@host:port#sha256=pin` that also carries the relay; the
+  other types the code or pastes the line; the first sees who wants to
+  connect, with a 6-digit safety number shown on both screens, and presses
+  Accept. The guest joins the host's own small circle (up to 5), reached
+  through the relay. `p2p/pairing.py`, `/api/pair/*`.
+- The code never reaches the relay: scrypt (N=2^14) derives a mailbox name
+  and an HMAC key; every message is authenticated with that key, the guest's
+  request is also signed with its node key and bound to the mailbox, and the
+  host's manifest is signed as always. Codes are not written to the event
+  history.
+- **Names with a suffix:** members show as `name · K7PX`, 4 characters of
+  the node key, everywhere in the circle panels. The name is asked the first
+  time you connect (`circle.node_name`).
+- `circle.default_relay`: the relay used for pairing; set once, or taken
+  from the pasted line or from a circle you are in.
+- The owner's push always offers the first manifest; a relay with open small
+  circles (relay protocol v3, `--open-circles N`) installs it without an
+  operator code. An idle acceptor registration for a circle the relay does not
+  serve yet steps back instead of showing «connected».
+- Invitations advertise the computer's real network address instead of
+  127.0.0.1 when the host name resolves to loopback (common on macOS).
+- After connecting, the dialog offers the two switches needed to ask each
+  other: Share this computer and privacy GLOBAL.
+
 ## 0.9.0 — beta over the internet, measured on the golden set (20 December 2026)
 
 0.9.0rc1 measured on the full golden set (25 cases × 2 models × 3, 20 December

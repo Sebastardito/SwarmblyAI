@@ -1601,7 +1601,7 @@
  "circle": {
   "title": "Trusted circles",
   "lede": "A circle is a signed member list kept by its owner. Only nodes listed in a current, unexpired manifest can connect and be given tasks.",
-  "none": "No circles yet. Create one, or accept an invitation from another node.",
+  "none": "No circles yet. Use «Connect with someone» or «I have a code».",
   "create": "Create circle",
   "createTitle": "Create a trusted circle",
   "name": "Circle name",
@@ -1971,5 +1971,61 @@
   "custom": "Your own list",
   "builtIn": "Built-in list",
   "agent": "Swarmbly identifies itself like this when visiting a page: {ua}"
+ },
+ "pair": {
+  "connect": "Connect with someone",
+  "haveCode": "I have a code",
+  "advanced": "Advanced: large circles and invitations",
+  "youAre": "Others see you as: {label}",
+  "profileTitle": "Before connecting",
+  "yourName": "Your name",
+  "yourNameHelp": "Others see it with 4 characters of your key at the end (for example «Ana · 9F2B»), so nobody can pass for you.",
+  "relay": "Relay address",
+  "relayHelp": "Only the first time. Paste it as the relay operator gave it: relay://host:port#sha256=…",
+  "continue": "Continue",
+  "hostTitle": "Connect with someone",
+  "hostHelp": "Give this code to the other person (by phone or message). It works once.",
+  "expires": "Expires at {when}.",
+  "line": "Or send this whole line",
+  "copyLine": "Copy line",
+  "lineHelp": "The line includes the relay: it works even if the other computer has no relay set up yet.",
+  "joinTitle": "I have a code",
+  "code": "Code or connection line",
+  "codeHelp": "Type the 8-character code (7KQ4-M2XD) or paste the swarmbly-pair:… line you were sent.",
+  "codeHelpLine": "This computer has no relay yet: paste the whole swarmbly-pair:… line you were sent.",
+  "safety": "Safety number: {n}. If you like, check that it is the same on both screens.",
+  "accept": "Accept",
+  "decline": "Decline",
+  "afterIntro": "You are now in the same circle. To ask each other:",
+  "shareNow": "Share this computer",
+  "allowAsk": "Allow sending questions to my circles",
+  "allowAskHelp": "Changes privacy from LOCAL to GLOBAL: fragments of your questions may go to computers in your circles (never to strangers).",
+  "afterMode": "Then choose the «Swarm LAN» mode in the chat.",
+  "status": {
+   "starting": "Connecting to the relay…",
+   "expired": "The code expired. Start again for a new one.",
+   "error": "Could not connect.",
+   "host": {
+    "waiting": "Waiting for the other person to type the code…",
+    "asking": "«{peer}» wants to connect with you.",
+    "connecting": "Connecting with {peer}…",
+    "connected": "Done: {peer} and you are connected through the relay.",
+    "declined": "You declined the connection.",
+    "cancelled": "The connection was cancelled."
+   },
+   "guest": {
+    "starting": "Looking for the code at the relay…",
+    "waiting_host": "Waiting for {peer} to accept…",
+    "connected": "Done: you are connected with {peer}.",
+    "declined": "{peer} declined the connection.",
+    "expired": "Time ran out without an answer.",
+    "cancelled": "The connection closed before it finished."
+   }
+  },
+  "err": {
+   "wrongCode": "That code does not exist, was used or expired. Check how it is written.",
+   "tooMany": "Too many wrong codes from this network; wait 15 minutes.",
+   "relay": "The relay could not be used (is it on and updated?)."
+  }
  }
 }

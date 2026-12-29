@@ -159,6 +159,9 @@ class AppState:
         self.credits = CreditService(self.identity_manager, self.config,
                                      self.dirs, self.bus, circles=self.circles)
         self.circles.credits = self.credits
+        # 0.10: «Connect with someone» (short code at the relay, one Accept).
+        from .p2p.pairing import PairingService
+        self.pairing = PairingService(self.circles, self.config, self.bus)
         self.worker: WorkerService | None = None
         from .console import ConsoleReporter
         self.console = ConsoleReporter(self.bus, lambda: self.nodes.peers)
