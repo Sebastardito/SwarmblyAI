@@ -147,6 +147,54 @@ def normalise_inline_list(prompt: str) -> str | None:
     return out
 
 
+_NUMBER_MARK = re.compile(r"(?:(?<=\s)|^)(\d{1,2})[.)]\s+")
+
+
+def normalise_inline_numbered(prompt: str) -> str | None:
+    """Rewrite "op: 1. a 2. b 3. c" (one line) as labelled lines, or None.
+
+    0.10.0b2: a batch typed on one line ("…su capital: 1. Perú 2. Chile
+    3. Kenia") was not seen as a batch, because the upstream segmenter needs
+    each number at the start of a line. Lossless: the same items, in order,
+    with the operation unchanged. The numbers must run 1, 2, 3… without gaps,
+    there must be at least three short items (≤ 8 words), and an operation
+    ending in ":" or "?" must come first.
+    """
+    text = (prompt or "").strip()
+    if not text or "\n1." in text or "\n1)" in text:
+        return None
+    marks = list(_NUMBER_MARK.finditer(text))
+    if len(marks) < MIN_ITEMS:
+        return None
+    start = next((i for i, m in enumerate(marks) if m.group(1) == "1"), None)
+    if start is None:
+        return None
+    marks = marks[start:]
+    run = [marks[0]]
+    for mark in marks[1:]:
+        if int(mark.group(1)) == int(run[-1].group(1)) + 1:
+            run.append(mark)
+    if len(run) < MIN_ITEMS:
+        return None
+    pre = text[:run[0].start()].strip()
+    if not pre.endswith((":", "?")):
+        return None
+    items = []
+    for index, mark in enumerate(run):
+        end = run[index + 1].start() if index + 1 < len(run) else len(text)
+        item = text[mark.end():end].strip().rstrip(".;,").strip()
+        if not item or len(item.split()) > MAX_ITEM_WORDS or "\n" in item:
+            return None
+        items.append(item)
+    body = "\n".join(f"{n}. {item}" for n, item in enumerate(items, 1))
+    return f"{pre}\n{body}"
+
+
+def per_item_operation(prompt: str) -> bool:
+    """The operation is explicitly per item ("for each", "para cada"…)."""
+    return bool(_PER_ITEM.search(prompt or ""))
+
+
 def admit(prompt: str, *, n_max: int, n_workers: int,
           min_items_per_fragment: int = 1) -> Admission:
     """Decide whether (and how) a prompt may be fragmented.
@@ -165,11 +213,14 @@ def admit(prompt: str, *, n_max: int, n_workers: int,
     normalised = False
     enumerated = planner.split_enumerated(candidate)
     if enumerated is None:
-        rewritten = normalise_inline_list(prompt)
-        if rewritten is not None:
+        for rewrite in (normalise_inline_numbered, normalise_inline_list):
+            rewritten = rewrite(prompt)
+            if rewritten is None:
+                continue
             enumerated = planner.split_enumerated(rewritten)
             if enumerated is not None:
                 candidate, normalised = rewritten, True
+                break
 
     upper = max(1, min(int(n_max), max(2, int(n_workers))))
     if enumerated is not None:

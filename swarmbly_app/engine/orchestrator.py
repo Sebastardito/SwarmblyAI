@@ -336,6 +336,23 @@ class Orchestrator:
             text, n_max=int(swarm_cfg.get("n_fragments_max", 4)),
             n_workers=directory.capacity(),
             min_items_per_fragment=int(swarm_cfg.get("min_items_per_fragment", 3)))
+        router_override = ""
+        if (not routing.decomposable and adm.admitted
+                and adm.path == "enumerated"
+                and bool(swarm_cfg.get("per_item_batches", True))
+                and admission_mod.per_item_operation(text)):
+            # 0.10.0b2: the upstream router's cues are English only, so
+            # «Para cada uno de los siguientes países…» scored 0.44 against
+            # 0.62 and ran locally. An enumerated batch that passed the
+            # structural admission (data items, an operation stated first,
+            # not one composition) with an explicit per-item operation in any
+            # language is fragmentable: each item is answered on its own.
+            import dataclasses
+            routing = dataclasses.replace(
+                routing, decomposable=True,
+                rationale=routing.rationale + "; overridden: per-item batch "
+                          "admitted structurally (swarm.per_item_batches)")
+            router_override = "per_item_batch"
         k_min = max(1, int(swarm_cfg.get("k_min", 1)))
         whole = False
         compose = self._composer_applies(text, adm, swarm_cfg, workers)
@@ -360,6 +377,7 @@ class Orchestrator:
                          remote_allowed=not egress_block,
                          local_pool=len(pool.models) if pool else 0)
         router_meta = {"decomposable": bool(routing.decomposable),
+                       "override": router_override,
                        "score": round(float(routing.score), 4),
                        "admission": adm.to_dict(), "whole_request_replicas": whole,
                        "composition": compose}

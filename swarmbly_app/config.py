@@ -93,6 +93,10 @@ DEFAULTS: dict[str, Any] = {
         # not used while larger ones exist; batches keep ≥ N items per fragment.
         "min_model_params_b": 1.5,
         "min_items_per_fragment": 3,
+        # 0.10.0b2: an enumerated batch with an explicit per-item operation in
+        # any language ("para cada", "for each") is fragmented even when the
+        # English-only upstream router scores it below its threshold.
+        "per_item_batches": True,
         # Two batch replicas that disagree on an item get a third (P3g).
         "tie_break": True,
     },
