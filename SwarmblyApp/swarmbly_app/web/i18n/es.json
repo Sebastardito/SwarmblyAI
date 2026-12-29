@@ -1719,7 +1719,8 @@
    "direct_lan": "LAN directa",
    "direct_address": "dirección directa",
    "relay": "por el relay",
-   "unreachable": "inaccesible"
+   "unreachable": "inaccesible",
+   "idle": "sin conexión abierta"
   },
   "reason": {
    "relay_unreachable": "el relay no está accesible",
@@ -1727,7 +1728,8 @@
    "not_in_current_manifest": "no está en el manifiesto actual",
    "revoked": "quitado del círculo",
    "member_offline": "el miembro está desconectado",
-   "version_mismatch": "el miembro tiene una versión anterior del manifiesto"
+   "version_mismatch": "el miembro tiene una versión anterior del manifiesto",
+   "not_tried": "aún no se ha intentado: se conecta al preguntar o con «Probar»"
   },
   "relayLink": "Pega un enlace de relay (opcional)",
   "relayLinkHelp": "Una línea: relay://host:port#sha256=<pin>&code=<code>. Si la pegas, los campos de abajo pueden quedar vacíos.",
@@ -1754,7 +1756,9 @@
   "relayCodeAccepted": "El código del operador fue aceptado; se gastará al guardar.",
   "relayPushBadCode": "el código de alta del operador no es válido, ya se usó o venció",
   "relayPushCodeRequired": "el relay exige un código de alta del operador para este círculo",
-  "relayPushCodeRateLimited": "demasiados intentos de alta fallidos; el relay pide esperar"
+  "relayPushCodeRateLimited": "demasiados intentos de alta fallidos; el relay pide esperar",
+  "testMember": "Probar",
+  "probeMemberOk": "{name} respondió en {ms} ms."
  },
  "teams": {
   "title": "Equipos",
@@ -2035,7 +2039,14 @@
   "err": {
    "wrongCode": "El código no existe, ya se usó o caducó. Revisa que esté bien escrito.",
    "tooMany": "Demasiados códigos equivocados desde esta red; espera 15 minutos.",
-   "relay": "No se pudo usar el relé (¿está encendido y actualizado?)."
+   "relay": "No se pudo usar el relé (¿está encendido y actualizado?).",
+   "relayOld": "El relé todavía no admite códigos de conexión: hay que actualizarlo (protocolo v3)."
+  },
+  "link": {
+   "relayed": "Conexión abierta por el relé ({ms} ms).",
+   "direct": "Conexión directa abierta ({ms} ms).",
+   "unreachable": "Todavía no se pudo abrir la conexión; se volverá a intentar al preguntar o con «Probar» en Conectividad.",
+   "opening": "Abriendo la conexión…"
   }
  }
 }

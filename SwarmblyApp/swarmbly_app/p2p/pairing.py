@@ -271,6 +271,11 @@ def _relay_refusal(frame: dict[str, Any]) -> PairingError:
     code = str(frame.get("code") or "refused")
     if code in ("no_such_code", "code_rate_limited"):
         return PairingError(E_PAIR_CODE, code)
+    if code in ("expected_register", "unknown_message"):
+        # A relay older than protocol v3 reads the first frame as a register.
+        return PairingError(E_PAIR_RELAY,
+                            "relay_too_old: this relay does not support "
+                            "pairing codes yet (it needs protocol v3)")
     return PairingError(E_PAIR_RELAY, code)
 
 
@@ -288,6 +293,7 @@ class PairingService:
                  timeout: float | None = None,
                  ttl_s: int = DEFAULT_TTL_S,
                  push_wait_s: float = 20.0,
+                 connect_after: bool = True,
                  clock: Callable[[], float] = time.time) -> None:
         self.circles = circles
         self.config = config
@@ -295,6 +301,7 @@ class PairingService:
         self._timeout = timeout
         self.ttl_s = int(ttl_s)
         self.push_wait_s = float(push_wait_s)
+        self.connect_after = bool(connect_after)
         self._clock = clock
         self._lock = threading.RLock()
         self._session: dict[str, Any] | None = None
@@ -375,6 +382,17 @@ class PairingService:
                 self._cancel.set()
                 self._decision.set()
         return self.status()
+
+    def _connect_soon(self, session: dict[str, Any], node_id: str, *,
+                      delays: tuple[float, ...]) -> None:
+        """0.10.0b2: open the connection right after pairing, so the
+        connectivity panel shows how the other computer is reached without
+        waiting for the first question."""
+        if not self.connect_after:
+            return
+        threading.Thread(target=_connect_target,
+                         args=(self, session, node_id, delays),
+                         name="pair-connect", daemon=True).start()
 
     def wait(self, timeout: float = 5.0) -> None:
         """Tests: wait for the flow thread to finish."""
@@ -489,6 +507,8 @@ class PairingService:
                                              "manifest": manifest}))
             self._set(session, status="connected",
                       circle_id=manifest["circle_id"])
+            # The guest dials first; the host tries a moment later.
+            self._connect_soon(session, hello["node_id"], delays=(4.0, 6.0, 10.0))
         finally:
             await rendezvous.close()
 
@@ -611,9 +631,36 @@ class PairingService:
                     circle_id = await asyncio.to_thread(
                         self.circles.pair_join, manifest, host_id)
                     self._set(session, status="connected", circle_id=circle_id)
+                    self._connect_soon(session, host_id, delays=(1.0, 3.0, 6.0))
                     return
         finally:
             await rendezvous.close()
+
+
+def _connect_target(service: "PairingService", session: dict[str, Any],
+                    node_id: str, delays: tuple[float, ...]) -> None:
+    node = getattr(service.circles, "node", None)
+    if node is None or not hasattr(node, "ensure_peer") or not node_id:
+        return
+    for delay in delays:
+        time.sleep(delay)
+        with service._lock:
+            if service._session is not session:
+                return
+        peer = node.peers.get(node_id) if hasattr(node, "peers") else None
+        if peer is None or not getattr(peer, "connected", False):
+            try:
+                peer = node._call(node.ensure_peer(node_id),
+                                  timeout=service.timeout() + 20.0)
+            except Exception:
+                peer = None
+        if peer is not None and getattr(peer, "connected", False):
+            service._set(session, link_state={
+                "transport": str(getattr(peer, "transport", "") or "direct"),
+                "rtt_ms": getattr(peer, "rtt_ms", None)})
+            return
+    service._set(session, link_state={"transport": "unreachable",
+                                      "rtt_ms": None})
 
 
 def _public(session: dict[str, Any] | None) -> dict[str, Any] | None:
@@ -621,7 +668,7 @@ def _public(session: dict[str, Any] | None) -> dict[str, Any] | None:
         return None
     out = {k: session.get(k) for k in ("id", "role", "status", "peer", "safety",
                                        "circle_id", "error", "created_at",
-                                       "expires_at")}
+                                       "expires_at", "link_state")}
     if session.get("role") == "host":
         out["code"] = session.get("code")
         out["link"] = session.get("link")

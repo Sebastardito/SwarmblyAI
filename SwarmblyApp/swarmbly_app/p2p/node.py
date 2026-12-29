@@ -533,6 +533,8 @@ class NodeManager:
             self.discovery.mark_verified(node_id, session.address)
         self.db.upsert_node(node_id, peer.address, peer.port,
                             verified=True, profile=advertisement)
+        if admitted:
+            self._note_reach(node_id, True)
         self.bus.publish("node.connected", node_id=node_id,
                          short_id=node_id[:12], address=peer.address,
                          source=source, worker=peer.is_worker,
@@ -1181,12 +1183,37 @@ class NodeManager:
                                        return_exceptions=True)
         return sum(1 for item in results if item == 1)
 
+    def reach_attempts(self) -> dict[str, dict[str, Any]]:
+        """The last reach attempt per node (0.10.0b2): when, and whether it
+        connected. The connectivity panel tells «not tried yet» apart from
+        «tried and failed»; nothing here is content."""
+        return {k: dict(v) for k, v in
+                (getattr(self, "_reach_attempts", {}) or {}).items()}
+
+    def _note_reach(self, node_id: str, ok: bool, reason: str = "") -> None:
+        attempts = getattr(self, "_reach_attempts", None)
+        if attempts is None:
+            attempts = self._reach_attempts = {}
+        attempts[node_id] = {"at": time.time(), "ok": bool(ok),
+                             "reason": str(reason or "")[:160]}
+        while len(attempts) > 256:
+            attempts.pop(next(iter(attempts)))
+
     async def ensure_peer(self, node_id: str) -> Peer | None:
         """Reach a circle member: direct addresses first, then its relay.
 
         The direct attempts are short and bounded. A relay that is down or
         refuses never affects peers that are already reachable directly.
         """
+        peer = self.peers.get(node_id)
+        if peer is not None and peer.connected:
+            return peer
+        got = await self._ensure_peer_once(node_id)
+        self._note_reach(node_id, got is not None and got.connected,
+                         "" if got is not None else "unreachable")
+        return got
+
+    async def _ensure_peer_once(self, node_id: str) -> Peer | None:
         peer = self.peers.get(node_id)
         if peer is not None and peer.connected:
             return peer

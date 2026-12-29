@@ -250,3 +250,125 @@ class TestPairingEndToEnd:
         # Nothing to answer any more.
         assert api_host.post("/api/pair/answer",
                              json={"accept": True}).status_code == 409
+
+
+class TestEdgeCases:
+    def test_an_old_relay_is_named_as_such(self):
+        error = pairing._relay_refusal({"type": "error",
+                                        "code": "expected_register"})
+        assert error.code == pairing.E_PAIR_RELAY
+        assert "relay_too_old" in error.detail
+
+    def test_the_paired_circle_holds_five_then_a_new_one_starts(self, nodes):
+        from swarmbly_app.identity import b64url
+
+        host, _ = nodes("Seb")
+        fakes = [b64url(bytes([n]) * 32) for n in range(1, 6)]
+        first = None
+        for index, node_id in enumerate(fakes[:4]):
+            manifest = host.circles.pair_add_member(RELAY, node_id, f"P{index}")
+            first = first or manifest["circle_id"]
+            assert manifest["circle_id"] == first
+        assert len(host.circles.manifests[first]["members"]) == 5
+        # Pairing the same person again changes nothing but the version.
+        again = host.circles.pair_add_member(RELAY, fakes[0], "P0")
+        assert again["circle_id"] == first
+        assert len(again["members"]) == 5
+        extra = host.circles.pair_add_member(RELAY, fakes[4], "P4")
+        assert extra["circle_id"] != first
+        assert {m["node_id"] for m in extra["members"]} == {
+            host.identity.node_id, fakes[4]}
+        assert extra["relay"]["host"] == RELAY["host"]
+
+
+@relay_required
+class TestPairingEndToEndMore:
+    def test_they_connect_right_after_pairing_and_the_owner_can_test(
+            self, nodes, relay, tmp_path, monkeypatch):  # noqa: F811
+        harness = _open_relay(relay, tmp_path)
+        host, _ = nodes("Seb", worker=True)
+        guest, _ = nodes("Ana", worker=True)
+
+        async def no_direct(*args, **kwargs):
+            return None
+
+        # Two homes: neither can reach the other directly.
+        monkeypatch.setattr(guest.nodes, "_connect", no_direct)
+        monkeypatch.setattr(host.nodes, "_connect", no_direct)
+        host.circles.set_default_relay(_relay_dict(harness))
+        line = host.pairing.start_host()["session"]["link"]
+        assert wait_for(lambda: _session(host).get("status") == "waiting", 10)
+        guest.pairing.start_guest(line)
+        assert wait_for(lambda: _session(host).get("status") == "asking", 15)
+        # Before anyone has tried, the panel says «not tried», not «unreachable».
+        host.pairing.answer(True)
+        assert wait_for(lambda: _session(guest).get("status") == "connected", 30)
+        circle_id = _session(guest)["circle_id"]
+        # No question asked: the connection opens by itself, through the relay.
+        assert wait_for(lambda: (_session(guest).get("link_state") or {})
+                        .get("transport") == "relayed", 60), _session(guest)
+        assert wait_for(lambda: (_session(host).get("link_state") or {})
+                        .get("transport") == "relayed", 60), _session(host)
+
+        def row(state, node_id):
+            for circle in state.circles.connectivity_payload()["circles"]:
+                if circle["circle_id"] == circle_id:
+                    return next(m for m in circle["members"]
+                                if m["node_id"] == node_id)
+
+        assert row(host, guest.identity.node_id)["reachability"] == "relay"
+        assert row(guest, host.identity.node_id)["reachability"] == "relay"
+        # The owner tests the member (until 0.10.0b1 only members could).
+        result = host.circles.probe(circle_id, guest.identity.node_id)
+        assert result["ok"] is True, result
+        assert result["target"] == guest.identity.node_id
+        assert result["transport"] == "relayed"
+        # And the member still tests the owner.
+        assert guest.circles.probe(circle_id)["ok"] is True
+
+    def test_a_code_works_for_one_guest_only(self, nodes, relay, tmp_path):  # noqa: F811
+        harness = _open_relay(relay, tmp_path)
+        host, _ = nodes("Seb")
+        first, _ = nodes("Ana")
+        second, _ = nodes("Eve")
+        host.circles.set_default_relay(_relay_dict(harness))
+        line = host.pairing.start_host()["session"]["link"]
+        assert wait_for(lambda: _session(host).get("status") == "waiting", 10)
+        first.pairing.start_guest(line)
+        assert wait_for(lambda: _session(host).get("status") == "asking", 15)
+        second.pairing.start_guest(line)
+        assert wait_for(lambda: _session(second).get("status") == "error", 15)
+        assert "no_such_code" in _session(second)["error"]
+        # The first request is still the one waiting for an answer.
+        assert _session(host)["peer"]["node_id"] == first.identity.node_id
+        host.pairing.answer(False)
+        assert wait_for(lambda: _session(first).get("status") == "declined", 15)
+
+    def test_an_unused_code_expires_and_is_then_refused(
+            self, nodes, relay, tmp_path):  # noqa: F811
+        harness = _open_relay(relay, tmp_path)
+        host, _ = nodes("Seb")
+        guest, _ = nodes("Ana")
+        host.circles.set_default_relay(_relay_dict(harness))
+        host.pairing.ttl_s = 2
+        line = host.pairing.start_host()["session"]["link"]
+        assert wait_for(lambda: _session(host).get("status") == "expired", 15)
+        guest.pairing.start_guest(line)
+        assert wait_for(lambda: _session(guest).get("status") == "error", 15)
+        assert "no_such_code" in _session(guest)["error"]
+
+    def test_the_guest_cancels_while_waiting(self, nodes, relay, tmp_path):  # noqa: F811
+        harness = _open_relay(relay, tmp_path)
+        host, _ = nodes("Seb")
+        guest, _ = nodes("Ana")
+        host.circles.set_default_relay(_relay_dict(harness))
+        line = host.pairing.start_host()["session"]["link"]
+        assert wait_for(lambda: _session(host).get("status") == "waiting", 10)
+        guest.pairing.start_guest(line)
+        assert wait_for(lambda: _session(host).get("status") == "asking", 15)
+        guest.pairing.cancel()
+        assert wait_for(lambda: _session(guest).get("status") == "cancelled", 10)
+        assert wait_for(lambda: _session(host).get("status") == "cancelled", 15)
+        assert not host.circles.list_payload()["circles"] or all(
+            guest.identity.node_id not in {m["node_id"] for m in c["members"]}
+            for c in host.circles.list_payload()["circles"])

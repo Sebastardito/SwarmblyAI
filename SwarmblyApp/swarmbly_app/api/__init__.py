@@ -1759,9 +1759,10 @@ def create_app(state: AppState, guard: ApiGuard | None = None) -> FastAPI:
         return state.circles.connectivity_payload()
 
     @app.post("/api/circles/{circle_id}/probe")
-    def circles_probe(circle_id: str) -> dict:
-        """Member: a content-free test message to the circle owner."""
-        return _circle_call(state.circles.probe, circle_id)
+    def circles_probe(circle_id: str, body: dict | None = None) -> dict:
+        """A content-free test message to the owner, or to ``node_id``."""
+        node_id = str((body or {}).get("node_id") or "") or None
+        return _circle_call(state.circles.probe, circle_id, node_id)
 
     @app.post("/api/circles/{circle_id}/renew")
     def circles_renew(circle_id: str) -> dict:

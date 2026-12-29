@@ -2,7 +2,7 @@
 
 How to use Swarmbly App once it is running. Installing it is in [INSTALL.md](INSTALL.md), or, for the whole distribution, in the [Swarmbly AI installer](https://github.com/Sebastardito/SwarmblyAI/blob/main/docs/INSTALL.md).
 
-> **Updated for 0.10.0b1** (December 2026) · **[English](#english)** · **[Español](#español)** · What is partial or unmeasured: [Known limitations](LIMITATIONS.md).
+> **Updated for 0.10.0b2** (December 2026) · **[English](#english)** · **[Español](#español)** · What is partial or unmeasured: [Known limitations](LIMITATIONS.md).
 
 ---
 
@@ -165,7 +165,7 @@ Both are then in the first person's own small circle (up to 5 people, named «*n
 
 Direct addresses are always tried first, the relay second. A relayed peer gets the same admission, worker policy and egress gate as a direct one; the two nodes run their own TLS 1.3 through the relay, which forwards ciphertext. The receipt names the relay hop. The operator can see the member list and who connected, when and how many bytes, never the content: run your own relay ([hosting guide](https://github.com/Sebastardito/SwarmblyAI/blob/main/relay/deploy/HOSTING.md)) or trust its operator. A pin mismatch stops that relay with a security warning.
 
-**Connectivity.** The **Connectivity** panel shows, per member, how it is reached now (direct LAN, direct address, relay, unreachable), the last handshake, the round-trip time and a reason when unreachable (`relay_unreachable`, `pin_mismatch`, `not_in_current_manifest`, `revoked`, `member_offline`, `version_mismatch`). **Test connection to the owner** sends a signed probe that carries no prompt, document or answer.
+**Connectivity.** The **Connectivity** panel shows, per member, how it is reached now (direct LAN, direct address, relay, unreachable, or *no connection open* when nobody has tried yet: computers connect when you ask a question, press **Test**, or right after pairing), the last handshake, the round-trip time and a reason when unreachable (`relay_unreachable`, `pin_mismatch`, `not_in_current_manifest`, `revoked`, `member_offline`, `version_mismatch`). **Test** (any member, also for the owner) and **Test connection to the owner** send a signed probe that carries no prompt, document or answer.
 
 ### 7. Teams
 
@@ -395,7 +395,7 @@ Desde ese momento las dos están en el círculo pequeño de la primera persona (
 
 Siempre se prueban primero las direcciones directas y después el relé. Un par por relé pasa por la misma admisión, política de trabajador y compuerta de salida que uno directo; los dos nodos llevan su propio TLS 1.3 a través del relé, que solo reenvía datos cifrados. El recibo nombra el salto por el relé. El operador ve la lista de miembros y quién se conectó, cuándo y cuántos bytes, nunca el contenido: usa tu propio relé ([guía de alojamiento](https://github.com/Sebastardito/SwarmblyAI/blob/main/relay/deploy/HOSTING.md)) o confía en su operador. Un pin que no coincide detiene ese relé con un aviso de seguridad.
 
-**Conectividad.** El panel **Conectividad** muestra, por miembro, cómo se le alcanza ahora (LAN directa, dirección directa, relé, inaccesible), el último saludo, el tiempo de ida y vuelta y un motivo cuando no se le alcanza (`relay_unreachable`, `pin_mismatch`, `not_in_current_manifest`, `revoked`, `member_offline`, `version_mismatch`). **Probar conexión con el dueño** envía una sonda firmada que no lleva prompt, documento ni respuesta.
+**Conectividad.** El panel **Conectividad** muestra, por miembro, cómo se le alcanza ahora (LAN directa, dirección directa, relé, inaccesible, o *sin conexión abierta* cuando nadie lo ha intentado todavía: las computadoras se conectan al hacer una pregunta, al pulsar **Probar** o justo después de emparejarse), el último saludo, el tiempo de ida y vuelta y un motivo cuando no se le alcanza (`relay_unreachable`, `pin_mismatch`, `not_in_current_manifest`, `revoked`, `member_offline`, `version_mismatch`). **Probar** (cualquier miembro, también para el dueño) y **Probar conexión con el dueño** envían una sonda firmada que no lleva prompt, documento ni respuesta.
 
 ### 7. Equipos
 

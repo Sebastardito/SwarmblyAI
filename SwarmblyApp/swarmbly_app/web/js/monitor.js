@@ -631,21 +631,27 @@ const Monitor = (() => {
       box.appendChild(h("div.circle-head", h("h3", circle.circle_name),
         chip(t("circle.version").replace("{v}", circle.version))));
       const rows = (circle.members || []).map((member) => h("tr",
-        h("td", member.name,
+        h("td", member.label || member.name,
           member.is_self ? h("span.chip", t("circle.you")) : null,
           member.role === "owner" ? h("span.chip", t("circle.owner")) : null),
         h("td", h("span.chip", {
           class: ["direct_lan", "direct_address", "relay"].includes(
-            member.reachability) ? "ok" : member.is_self ? "" : "warn",
+            member.reachability) ? "ok"
+            : (member.is_self || member.reachability === "idle") ? "" : "warn",
           title: member.reachability }, reachLabel(member.reachability))),
         h("td", member.last_handshake_at
           ? UI.fmtAgo(member.last_handshake_at) : "—"),
         h("td", member.rtt_ms == null ? "—" : UI.fmtMs(member.rtt_ms)),
         h("td", member.reason
-          ? h("span", { class: "warn" }, reasonLabel(member.reason)) : "—")));
+          ? h("span", { class: member.reason === "not_tried" ? "muted" : "warn" },
+            reasonLabel(member.reason)) : "—"),
+        // 0.10.0b2: any member can be tested, by the owner too.
+        h("td", member.is_self ? null
+          : button(t("circle.testMember"), () => testMember(circle, member),
+            "ghost small"))));
       box.appendChild(h("table.data",
-        h("thead", h("tr", ["member", "reach", "handshake", "rtt", "reason"]
-          .map((k) => h("th", { scope: "col" }, t(`circle.col.${k}`))))),
+        h("thead", h("tr", ["member", "reach", "handshake", "rtt", "reason", ""]
+          .map((k) => h("th", { scope: "col" }, k ? t(`circle.col.${k}`) : "")))),
         h("tbody", rows)));
       if ((circle.departed || []).length) {
         box.appendChild(h("p.muted", t("circle.departed")));
@@ -668,6 +674,22 @@ const Monitor = (() => {
       }
       els.connectivity.appendChild(box);
     }
+  }
+
+  async function testMember(circle, member) {
+    try {
+      const result = await Api.post(
+        `/api/circles/${encodeURIComponent(circle.circle_id)}/probe`,
+        { node_id: member.node_id });
+      if (result.ok) {
+        UI.toast(t("circle.probeMemberOk").replace("{name}", member.name)
+          .replace("{ms}", result.rtt_ms == null ? "—" : Math.round(result.rtt_ms)), "ok");
+      } else {
+        UI.toast(t("circle.probeFailed").replace("{why}",
+          reasonLabel(result.reason)), "error");
+      }
+      await refresh();
+    } catch (e) { UI.toast(e.message, "error"); }
   }
 
   async function testOwner(circle) {
@@ -798,16 +820,26 @@ const Monitor = (() => {
             update();
           }, "ghost"));
       }
+      if (session.status === "connected" && session.link_state) {
+        const link = session.link_state;
+        const key = link.transport === "relayed" ? "pair.link.relayed"
+          : link.transport === "unreachable" ? "pair.link.unreachable" : "pair.link.direct";
+        const ms = link.rtt_ms == null ? "" : ` (${Math.round(link.rtt_ms)} ms)`;
+        status.textContent += " " + t(key).replace(" ({ms} ms)", ms);
+      } else if (session.status === "connected") {
+        status.textContent += " " + t("pair.link.opening");
+      }
       if (session.status === "error" && session.error) {
         status.textContent += " " + pairErrorText(session.error);
       }
-      if (PAIR_FINAL.includes(session.status)) {
+      const waitingLink = session.status === "connected" && !session.link_state;
+      if (PAIR_FINAL.includes(session.status) && !waitingLink) {
         clearInterval(timer);
         timer = null;
-        if (session.status === "connected" && !after.childNodes.length) {
-          after.appendChild(pairAfterConnect());
-        }
         refresh();
+      }
+      if (session.status === "connected" && !after.childNodes.length) {
+        after.appendChild(pairAfterConnect());
       }
     };
     timer = setInterval(update, 1000);
@@ -827,6 +859,7 @@ const Monitor = (() => {
     const text = String(error || "");
     if (text.includes("no_such_code")) return t("pair.err.wrongCode");
     if (text.includes("code_rate_limited")) return t("pair.err.tooMany");
+    if (text.includes("relay_too_old")) return t("pair.err.relayOld");
     if (text.startsWith("E_PAIR_RELAY")) return t("pair.err.relay");
     return text;
   }
