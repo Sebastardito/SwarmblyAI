@@ -487,7 +487,13 @@
   "sendYes": "Send it",
   "sendNo": "Answer on this computer",
   "sendEarlierDocs": "(also receives the results of the parts it depends on, which may contain text from your documents; only computers allowed to receive passages get them)",
-  "sendSearch": "(that computer looks this text up on public websites)"
+  "sendSearch": "(that computer looks this text up on public websites)",
+  "lookupTitle": "Look these names up in public sources?",
+  "lookupBody": "Only the names below would be sent, to Wikipedia, Wikidata or the public sources you have turned on. Your question is not sent.",
+  "lookupYes": "Look them up",
+  "lookupNo": "Continue without looking",
+  "autoChip": "automatic",
+  "autoChipTitle": "Automatic mode: the app took this step without asking. The receipt says what left."
  },
  "explore": {
   "title": "How this answer was made",
@@ -829,7 +835,7 @@
   "server": "Embeddings from Ollama"
  },
  "tier": {
-  "LOCAL": "LOCAL: nothing leaves this computer",
+  "LOCAL": "LOCAL: no request goes to other people's computers",
   "GLOBAL": "GLOBAL: after you approve the exact text, computers of your circles can receive parts of a request",
   "TRUSTED": "TRUSTED: whitelisted swarm (not available yet)"
  },
@@ -1221,7 +1227,15 @@
   },
   "privacy__ask_before_sending": {
    "label": "Ask before sending",
-   "help": "Shows the exact text and waits for your yes before a request goes to another person's computer. If you turn this off, personal text can leave without being shown: the app only recognises some wordings, in a few languages."
+   "help": "Only in manual. Shows the exact text and waits for your yes before a request goes to another person's computer. If you turn this off, personal text can leave without being shown: the app only recognises some wordings, in a few languages."
+  },
+  "privacy__supervision": {
+   "label": "Supervision",
+   "help": "Manual asks before each step that takes something out of this computer. Automatic takes those steps without asking. Tools, code, memory and downloads ask in both."
+  },
+  "privacy__public_lookup_consent": {
+   "label": "Ask before looking names up",
+   "help": "Only in manual: when the app asks before looking names up in public sources."
   }
  },
  "models": {
@@ -1398,7 +1412,8 @@
    "models": "Models",
    "permissions": "Permissions",
    "memory": "Memory",
-   "done": "Ready"
+   "done": "Ready",
+   "supervision": "Supervision"
   },
   "welcomeTitle": "Your computer, part of a swarm",
   "welcomeBody": "Swarmbly answers with the models on your computer. When you allow it, it splits itemised requests into small tasks that other Swarmbly computers solve in parallel, then assembles the answer here.",
@@ -1419,7 +1434,9 @@
   "memoryLater": "More levels are described in Memory.",
   "doneTitle": "Ready",
   "doneBody": "Swarmbly is set up. The Swarm view shows other computers as they appear, and every answer can be explored step by step.",
-  "answerBoth": "Choose Allow or Not now for each question to continue."
+  "answerBoth": "Choose Allow or Not now for each question to continue.",
+  "supervisionTitle": "How much should it ask you?",
+  "supervisionBody": "You can change it at any time next to the message box."
  },
  "websearch": {
   "title": "Web search (optional)",
@@ -2057,5 +2074,21 @@
    "unreachable": "The connection could not be opened yet; it will be tried again when you ask or press «Test» in Connectivity.",
    "opening": "Opening the connection…"
   }
+ },
+ "supervision": {
+  "label": "Supervision",
+  "manual": "Manual",
+  "automatic": "Automatic",
+  "manualAdds": "it asks before each step",
+  "automaticAdds": "it takes every step without asking",
+  "manualNote": "You see the exact text before it goes to another computer, the names before they are looked up and the query before it is searched.",
+  "automaticNote": "It looks things up, searches the web and shares parts with your circles to reach the best supported answer it can. Personal text can leave without you seeing it: the app recognises little of it. The receipt of each answer says what left.",
+  "always": "In both modes the app asks before using tools, running code, saving to memory or downloading. While your privacy tier is LOCAL no part of a request goes to other computers; public lookups and searches follow this choice.",
+  "manualToast": "Manual: the app will ask before each step.",
+  "automaticToast": "Automatic: the app will search and share without asking. What you write can leave without you seeing it.",
+  "lookupAsk": "Always ask",
+  "lookupPersonal": "Only if it is about me or my documents",
+  "lookupAlways": "Never ask",
+  "hint": "Automatic supervision: it will not ask first."
  }
 }

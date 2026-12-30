@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.10.0b5 — Manual or Automatic (30 December 2026)
+
+One choice decides how much the app asks, next to the message box, in the
+first setup and in Settings → Privacy (`privacy.supervision`):
+
+- **Manual** (the default) asks before every step that takes something out of
+  this computer. New: the names looked up in public sources are always shown
+  first, not only when the question is about you. Until now a batch answered
+  here with tier GLOBAL looked its items up without asking.
+- **Automatic** takes those steps without asking: it looks names up, searches
+  with the query it would have offered, reads the trusted sites and shares
+  parts with your circles. What the word lists recognise as personal still
+  stays here. Answers in which it did something by itself carry a label, and
+  the receipt says what left.
+- In both, tools, code, saving to memory and downloads ask.
+
+`privacy.ask_before_sending` and `privacy.public_lookup_consent` (now `ask`,
+`personal` or `always`) are the fine settings of Manual. The message API
+accepts `supervision` for one message. Whether Automatic gives better answers
+has not been measured yet.
+
 ## 0.10.0b4 — Nothing is sent before you read it (29 December 2026)
 
 **Security fix. If you use tier GLOBAL with *LAN swarm*, update.** Until
@@ -15,7 +36,7 @@ that is divided, with a worker connected:
 | 0.10.0b3 | **11 of 12** | **11 of 12** | also French and Portuguese |
 | 0.10.0b4 | 0 without your yes | 0 without your yes | 0 without your yes, in any language |
 
-The default tier, LOCAL, never sent anything and still does not.
+With the default tier, LOCAL, no request ever went to another computer.
 
 - **The app shows the exact text and waits.** Before the first byte leaves,
   the chat shows every part, who would receive it, and the names that would be

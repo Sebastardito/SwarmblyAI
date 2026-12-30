@@ -211,6 +211,10 @@ DEFAULTS: dict[str, Any] = {
         "manual_tier": None,          # authoritative manual override, never downgraded
         "trusted_nodes": [],          # node_id whitelist for TRUSTED
         "trusted_networks": [],       # CIDR list (informational; LAN != trust)
+        # 0.10.0b5: "manual" asks before every step that takes something out
+        # of this computer; "automatic" takes them without asking. The two
+        # settings that follow are the fine tuning of manual (supervision.py).
+        "supervision": "manual",
         # 0.10.0b4: before a request goes to another person's computer the
         # app shows the exact text and waits for a yes, in every language.
         # Off = the owner accepts that whatever the word lists do not
@@ -225,9 +229,9 @@ DEFAULTS: dict[str, Any] = {
         # host is authorised; a tool on this computer (destination "local")
         # does not need an entry.
         "tool_hosts": [],
-        # 3.1: a public lookup made for a personal or sensitive question needs
-        # the user's yes for that question ("ask"); "always" keeps the 3.0.x
-        # behaviour (public evidence on = consent).
+        # Names looked up in public sources: "ask" before every lookup
+        # (0.10.0b5), "personal" only when the question is about the user or
+        # their documents (3.1 to 0.10.0b4), "always" = never ask.
         "public_lookup_consent": "ask",
     },
     # 3.1: projects are folders of their own; the app keeps where they are.
@@ -541,7 +545,8 @@ _ENUMS = {
     "circle.admission_mode": {"circle", "own_devices"},
     "privacy.tier": {"GLOBAL", "TRUSTED", "LOCAL"},
     "privacy.manual_tier": {None, "GLOBAL", "TRUSTED", "LOCAL"},
-    "privacy.public_lookup_consent": {"ask", "always"},
+    "privacy.public_lookup_consent": {"ask", "personal", "always"},
+    "privacy.supervision": {"manual", "automatic"},
     "lce.level": {"C0", "C1", "C2", "C3", "C4"},
     "evidence.local_lang": {"es", "en", "pt", "fr"},
     "evidence.searxng_managed": {"", "docker", "native"},

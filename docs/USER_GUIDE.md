@@ -2,7 +2,7 @@
 
 How to use Swarmbly App once it is running. Installing it is in [INSTALL.md](INSTALL.md), or, for the whole distribution, in the [Swarmbly AI installer](https://github.com/Sebastardito/SwarmblyAI/blob/main/docs/INSTALL.md).
 
-> **Updated for 0.10.0b4** (December 2026) · **[English](#english)** · **[Español](#español)** · What is partial or unmeasured: [Known limitations](LIMITATIONS.md).
+> **Updated for 0.10.0b5** (December 2026) · **[English](#english)** · **[Español](#español)** · What is partial or unmeasured: [Known limitations](LIMITATIONS.md).
 
 ---
 
@@ -32,7 +32,7 @@ Type a message and press **Send** (Enter; Shift+Enter for a new line). Answers s
 | Automatic | Shared only when the request splits cleanly and workers are available |
 | Swarm Internet (Phase 3) | An open internet swarm is not available. Members of your trusted circles on other networks are already reached through the circle's relay (section 6) with *Swarm LAN* or *Automatic* |
 
-Two conditions must hold before anything is shared: a swarm mode **and** a privacy tier that allows it (Settings → Privacy → *Privacy tier* = GLOBAL). With the default tier, LOCAL, the hint under the composer says nothing will be sent. Even then, **the app asks first**: it shows the exact text of every part, who would receive it and which names would be looked up, and waits. *Send it* shares it; *Answer on this computer* keeps it here. Read it: the app cannot tell what is private.
+Two conditions must hold before anything is shared: a swarm mode **and** a privacy tier that allows it (Settings → Privacy → *Privacy tier* = GLOBAL). With the default tier, LOCAL, the hint under the composer says nothing will be sent. Even then, in Manual **the app asks first**: it shows the exact text of every part, who would receive it and which names would be looked up, and waits. *Send it* shares it; *Answer on this computer* keeps it here. Read it: the app cannot tell what is private.
 
 **Reasoning.** Models that can reason (qwen3.5, for example) think before they answer. The **Reasoning** selector next to the model chooses *Auto*, *Think* or *Don't think* for each message; it is passed only to models that support it, and short helper calls never reason. The budget is in Settings → Models (6,144 tokens by default). Every call asks Ollama for the context window it needs, within Settings → Models → minimum and maximum context (8,192 and 32,768 by default); a prompt that still filled the window is flagged in the answer's metadata.
 
@@ -98,7 +98,17 @@ Swarmbly never sends your question to a search engine on its own.
 
 **Species.** After an approved search, the scientific names in the answer are looked up in GBIF with the IUCN Red List category it holds; a box under the answer shows which were found. A request for a list of species ("ten critically endangered amphibians of the Andes above 2000 m, in a table") is answered from GBIF itself: the group, Red List category, region and altitude become GBIF filters, and the table, made by the program, links to the same search on gbif.org. Only the names or the filters are sent.
 
-**Public lookups need your yes when the question is about you.** If a question is personal or sensitive, or your documents answer it, and it would also need a public source, the answer is written without the lookup and offers *Also search public sources*, with the names that would be sent. The yes covers that question only.
+**Supervision: how much the app asks.** The selector next to the message box, also in the first setup and in Settings → Privacy.
+
+| Step | Manual (default) | Automatic |
+|---|---|---|
+| Parts of a request to other computers | Shows the exact text and who receives it, and waits | Sends them |
+| Names looked up in public sources | Shows the names and waits | Looks them up |
+| Online search | Offers the query; you can edit it | Searches when the question needs public or current facts, and reads the trusted sites |
+| What the app recognises as personal or sensitive | Stays here; public lookups are asked | Stays here; public lookups are offered, not made |
+| Tools, code, saving to memory, downloads | Asks | Asks |
+
+Automatic aims at the best supported answer without interrupting you. The price: the app recognises little personal text ([limitation 55](LIMITATIONS.md)), so some can leave without you seeing it. An answer in which it took a step by itself carries the *automatic* label, and its receipt says what left. A yes or a no covers one question only.
 
 ### 4. Explore processing
 
@@ -201,7 +211,7 @@ The **Profile** at the top chooses how much you see: *Automatic*, *Custom* or *A
 | Ollama | The Ollama server: state, program, acceleration, and its settings (context length, Flash Attention, KV cache, …) with suggestions, *Restart* and the log |
 | Online search | Which pages of an approved search are read, how many, passages per page, wait per page, robots.txt, open sources (OpenAlex, Europe PMC), trusted sites |
 | Swarm | Default mode, local network, responses per micro-task, timeouts, sharing this computer, node roles, peer admission |
-| Privacy | Privacy tier (LOCAL, GLOBAL), public evidence, third-party passages |
+| Privacy | Privacy tier (LOCAL, GLOBAL), supervision (Manual, Automatic), public evidence, third-party passages |
 | Tools | MCP servers and skills, with approval per call |
 | Results | Export format, report detail, saving a report for every shared request |
 | Permissions | Local-network discovery, model downloads |
@@ -262,7 +272,7 @@ El **Modo** decide dónde puede procesarse un mensaje:
 | Automático | Se comparte solo cuando la petición se divide limpiamente y hay trabajadores disponibles |
 | Enjambre por internet (Fase 3) | Un enjambre abierto por internet no está disponible. A los miembros de tus círculos en otras redes ya se llega a través del relé del círculo (sección 6) con *Enjambre LAN* o *Automático* |
 
-Para compartir algo hacen falta dos condiciones: un modo de enjambre **y** un nivel de privacidad que lo permita (Ajustes → Privacidad → *Nivel de privacidad* = GLOBAL). Con el nivel por defecto, LOCAL, la nota bajo el cuadro de texto dice que no se enviará nada. Aun así, **la app pregunta antes**: muestra el texto exacto de cada parte, quién lo recibiría y qué nombres se consultarían, y espera. *Enviar* lo comparte; *Responder en este equipo* lo deja aquí. Léelo: la app no sabe distinguir lo que es privado.
+Para compartir algo hacen falta dos condiciones: un modo de enjambre **y** un nivel de privacidad que lo permita (Ajustes → Privacidad → *Nivel de privacidad* = GLOBAL). Con el nivel por defecto, LOCAL, la nota bajo el cuadro de texto dice que no se enviará nada. Aun así, en Manual **la app pregunta antes**: muestra el texto exacto de cada parte, quién lo recibiría y qué nombres se consultarían, y espera. *Enviar* lo comparte; *Responder en este equipo* lo deja aquí. Léelo: la app no sabe distinguir lo que es privado.
 
 **Razonamiento.** Los modelos que razonan (qwen3.5, por ejemplo) piensan antes de responder. El selector **Razonamiento**, junto al modelo, elige *Automático*, *Pensar* o *No pensar* para cada mensaje; solo se pasa a los modelos que lo admiten, y las llamadas auxiliares cortas nunca razonan. El presupuesto está en Ajustes → Modelos (6.144 tokens por defecto). Cada llamada pide a Ollama la ventana de contexto que necesita, dentro del mínimo y el máximo de Ajustes → Modelos (8.192 y 32.768 por defecto); un prompt que aun así llenó la ventana se marca en los metadatos de la respuesta.
 
@@ -328,7 +338,17 @@ Swarmbly nunca envía tu pregunta a un buscador por su cuenta.
 
 **Especies.** Después de una búsqueda aprobada, los nombres científicos de la respuesta se consultan en GBIF con la categoría de la Lista Roja de la UICN que tiene; un recuadro bajo la respuesta muestra cuáles se encontraron. Una petición de una lista de especies («diez anfibios en peligro crítico de los Andes sobre 2000 m, en una tabla») se responde desde el propio GBIF: el grupo, la categoría, la región y la altitud se convierten en filtros de GBIF, y la tabla, hecha por el programa, enlaza la misma búsqueda en gbif.org. Solo se envían los nombres o los filtros.
 
-**Las consultas públicas piden tu sí cuando la pregunta es sobre ti.** Si una pregunta es personal o sensible, o tus documentos la responden, y además necesitaría una fuente pública, la respuesta se escribe sin consultarla y ofrece *Buscar también en fuentes públicas*, con los nombres que se enviarían. El sí vale solo para esa pregunta.
+**Supervisión: cuánto pregunta la app.** El selector junto al cuadro de mensaje, también en la configuración inicial y en Ajustes → Privacidad.
+
+| Paso | Manual (la que viene puesta) | Automática |
+|---|---|---|
+| Partes de una petición a otras computadoras | Muestra el texto exacto y quién lo recibe, y espera | Las envía |
+| Nombres que se consultan en fuentes públicas | Muestra los nombres y espera | Los consulta |
+| Búsqueda en línea | Ofrece la búsqueda; puedes editarla | Busca cuando la pregunta necesita datos públicos o actuales, y lee los sitios de confianza |
+| Lo que la app reconoce como personal o sensible | Se queda aquí; las consultas públicas se preguntan | Se queda aquí; las consultas públicas se ofrecen, no se hacen |
+| Herramientas, código, guardar en la memoria, descargas | Pregunta | Pregunta |
+
+Automática busca la respuesta mejor respaldada sin interrumpirte. El precio: la app reconoce poco texto personal ([limitación 55](LIMITATIONS.md)), así que puede salir algo sin que lo veas. Una respuesta en la que dio un paso por su cuenta lleva la etiqueta *automática*, y su recibo dice qué salió. Un sí o un no vale para una sola pregunta.
 
 ### 4. Explorar el procesamiento
 
@@ -431,7 +451,7 @@ El **Perfil**, arriba, decide cuánto ves: *Automático*, *Personalizado* o *Ava
 | Ollama | El servidor Ollama: estado, programa, aceleración y sus ajustes (longitud de contexto, Flash Attention, caché KV, …) con sugerencias, *Reiniciar* y el registro |
 | Búsqueda en línea | Qué páginas de una búsqueda aprobada se leen, cuántas, pasajes por página, espera por página, robots.txt, fuentes abiertas (OpenAlex, Europe PMC), sitios de confianza |
 | Enjambre | Modo por defecto, red local, respuestas por microtarea, plazos, compartir esta computadora, roles del nodo, admisión de pares |
-| Privacidad | Nivel de privacidad (LOCAL, GLOBAL), evidencia pública, pasajes a terceros |
+| Privacidad | Nivel de privacidad (LOCAL, GLOBAL), supervisión (Manual, Automática), evidencia pública, pasajes a terceros |
 | Herramientas | Servidores MCP y skills, con aprobación por llamada |
 | Resultados | Formato de exportación, detalle del informe, guardar un informe por cada petición compartida |
 | Permisos | Descubrimiento en la red local, descarga de modelos |

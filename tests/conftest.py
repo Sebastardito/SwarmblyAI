@@ -74,13 +74,15 @@ class FakeBackend:
 def _sending_is_approved(request, monkeypatch):
     """Most tests are about what happens after the person said yes.
 
-    0.10.0b4 asks before any text reaches another computer. Tests written
-    before it run with the question off; ``tests/test_consent.py`` carries the
-    ``real_consent`` mark and runs with the shipped default.
+    0.10.0b4 asks before any text reaches another computer, and 0.10.0b5
+    before any name is looked up. Tests written before them run with those
+    questions as they were; the ``real_consent`` mark (``test_consent.py``,
+    ``test_supervision.py``) runs with the shipped defaults.
     """
     if request.node.get_closest_marker("real_consent") is None:
         from swarmbly_app.config import DEFAULTS
         monkeypatch.setitem(DEFAULTS["privacy"], "ask_before_sending", False)
+        monkeypatch.setitem(DEFAULTS["privacy"], "public_lookup_consent", "personal")
     yield
 
 

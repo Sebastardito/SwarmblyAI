@@ -2,7 +2,7 @@
 
 Limitations are documented, never hidden. Each one stays here until a change removes it and a measurement shows it.
 
-> **Updated for 0.10.0b4** (December 2026) · **[English](#english)** · **[Español](#español)** · Item numbers are stable: other documents cite them.
+> **Updated for 0.10.0b5** (December 2026) · **[English](#english)** · **[Español](#español)** · Item numbers are stable: other documents cite them.
 
 ---
 
@@ -14,7 +14,7 @@ Limitations are documented, never hidden. Each one stays here until a change rem
 |---|---|
 | What is measured, and how much | [50](#measurement), [26](#documents-memory-teams-and-circles-2141), [21](#documents-memory-teams-and-circles-2141) |
 | Fragmenting, consensus and verification | 56, 1, 2, 6, 7, 8, 9, 10, 17 |
-| Privacy and identity | **55**, 57, 4, 5, 11, 14, 25, 49 |
+| Privacy and identity | **55**, 4, 5, 11, 14, 25, 49 |
 | Network, circles and the relay | 3, 12, 27, 28, 33, 34, 35, 36, 47 |
 | Documents and memory | 21, 24, 26, 39, 40, 41 |
 | Searching online and public sources | 42, 43, 44 |
@@ -52,7 +52,7 @@ Limitations are documented, never hidden. Each one stays here until a change rem
 22. **The interface preview is fake.** `scripts/ui_preview.py` serves canned answers from loopback-only workers; it measures nothing.
 23. **Windows is the least tested platform.** The launchers and the Windows paths have run in continuous integration, not yet on a volunteer's Windows computer.
 24. **Projects are folders, not accounts.** Two apps that open the same project folder at once can overwrite each other's copy of a chat; there is no locking or merging. The cloud-sync warning is detected from the folder's path (and, on macOS, iCloud's Desktop and Documents), so a sync service mounted elsewhere is not detected. A citation stops resolving when its file changes; the App says so and does not guess.
-25. **Consent is asked after the answer, not before.** A personal or sensitive question that would need a public lookup is answered without it, and the answer offers to repeat it with the lookup; the yes covers that question only.
+25. **An online search is offered after the answer in Manual.** Names are asked before they are looked up (0.10.0b5), but a search is still a button under the answer, except when the message asks for one. In Automatic it is made before answering, when a few cues in the question ask for public or current facts; those cues know few languages.
 26. **Answers about documents can still contain invented details.** Passages come with an instruction to answer only from them, a short document is given whole, tables are built by code where a recipe allows it, and a verifier role can check claims; a small local model (3–9 B) still adds facts, names and rows that are not in the sources, especially in open composition. Long documents are read as their best paragraphs, never whole. Check the citations in *Explore processing*.
 27. **The requester cannot verify a member's search engine.** A search result says which member and circle ran the query and that the engine cannot be verified; the worker's ledger is local, not signed or sent back. A corpus result is labelled from the destination, not the worker's self-description, and its passages may be incomplete: retrieval is keyword/BM25 over the shared project only.
 28. **Corpus sharing is one project at a time.** Every admitted peer of a selected circle sees the corpus name and size bucket. A passage already returned cannot be revoked; revoking the member or the share stops new retrievals.
@@ -88,9 +88,9 @@ Limitations are documented, never hidden. Each one stays here until a change rem
 52. **Answering simple requests without reasoning trades a little accuracy for speed.** Batches and one-line questions skip the model's reasoning (`model.think_skip_simple`): batches answer in seconds instead of minutes and no answer is left unwritten, but qwen3.5:9b without reasoning named Colombo, not Sri Jayawardenepura Kotte, as the capital of Sri Lanka. Turn the setting off to keep reasoning everywhere.
 53. **One answer in 150 ended with an unexpected error** in the golden-set run on 0.9.0rc1 («list index out of range», after an approved search). Since 0.9.0 such an error is logged with its trace and the answer says where it happened; retry the question.
 54. **«Connect with someone» trusts the relay to deliver, not to read.** The code (8 characters, about 40 bits) is never sent: the relay sees only a scrypt-derived mailbox name, and every message carries a key derived from the code, so the relay cannot forge or change one. A relay operator who recorded the mailbox name could still try every code offline (2^40 scrypt runs) during the 15 minutes; the safety number on both screens detects that. The paired circle holds at most 5 people; the relay must run protocol v3 with open circles enabled (`--open-circles`), otherwise the code is refused. Names are labels, not accounts: the 4-character suffix tells two «Seb» apart, nothing proves who a person is.
-55. **The app cannot tell what is personal.** The lists that recognise personal or sensitive text know some wordings in Spanish and English and very little in other languages; with invented personal requests they missed 11 of 12 (0.10.0b4 changelog). They can only keep a request at home, never clear it to leave. What protects you is reading the text the app shows before it is sent. With `privacy.ask_before_sending` off, nothing does.
+55. **The app cannot tell what is personal.** The lists that recognise personal or sensitive text know some wordings in Spanish and English and very little in other languages; with invented personal requests they missed 11 of 12 (0.10.0b4 changelog). They can only keep a request at home, never clear it to leave. What protects you is reading the text the app shows before it is sent. In Automatic supervision, nothing does.
 56. **Whether a request is divided still depends on its language.** The router's cues are English, and the App adds «for each» in a few languages. The same task may be shared in one language and answered here in another. A local model that decides this in any language is the next step, and it will be measured against these rules before it replaces them.
-57. **Item names of a public batch answered here are looked up without asking.** With tier GLOBAL and *Public evidence* on, a batch whose lane is PUBLIC and that is answered on this computer sends the text of its items (never the request) to Wikipedia or Wikidata. A no to sending also stops this. Turn off *Public evidence* to avoid it always.
+57. **Automatic supervision has not been measured.** It was built so that lookups, searches and shared parts happen without questions; whether its answers are better than those of Manual, and by how much, is still to be tested.
 
 ### Upstream (audited repositories)
 
@@ -117,7 +117,7 @@ The App keeps its MINOR-safe extension list in item 16, so this appendix lives h
 |---|---|
 | Qué se ha medido, y cuánto | [50](#medición), [26](#documentos-memoria-equipos-y-círculos-2141), [21](#documentos-memoria-equipos-y-círculos-2141) |
 | Fragmentación, consenso y verificación | 56, 1, 2, 6, 7, 8, 9, 10, 17 |
-| Privacidad e identidad | **55**, 57, 4, 5, 11, 14, 25, 49 |
+| Privacidad e identidad | **55**, 4, 5, 11, 14, 25, 49 |
 | Red, círculos y relé | 3, 12, 27, 28, 33, 34, 35, 36, 47 |
 | Documentos y memoria | 21, 24, 26, 39, 40, 41 |
 | Búsqueda en línea y fuentes públicas | 42, 43, 44 |
@@ -155,7 +155,7 @@ The App keeps its MINOR-safe extension list in item 16, so this appendix lives h
 22. **La vista previa de la interfaz es simulada.** `scripts/ui_preview.py` responde con texto fijo desde trabajadores solo locales; no mide nada.
 23. **Windows es la plataforma menos probada.** Los lanzadores y las rutas de Windows han corrido en la integración continua, todavía no en la computadora Windows de un voluntario.
 24. **Los proyectos son carpetas, no cuentas.** Dos apps que abren la misma carpeta a la vez pueden pisarse la copia de un chat; no hay bloqueo ni fusión. El aviso de sincronización se detecta por la ruta (y en macOS por Escritorio y Documentos en iCloud), así que un servicio montado en otro sitio no se detecta. Una cita deja de resolverse si su archivo cambia; la App lo dice y no adivina.
-25. **El consentimiento se pide después de la respuesta.** Una pregunta personal o sensible que necesitaría una consulta pública se responde sin ella, y la respuesta ofrece repetirla con la consulta; el sí vale solo para esa pregunta.
+25. **En Manual, la búsqueda en línea se ofrece después de la respuesta.** Los nombres se preguntan antes de consultarlos (0.10.0b5), pero la búsqueda sigue siendo un botón bajo la respuesta, salvo si el mensaje la pide. En Automática se hace antes de responder, cuando unas pocas señales de la pregunta piden datos públicos o actuales; esas señales conocen pocos idiomas.
 26. **Las respuestas sobre documentos todavía pueden inventar detalles.** Los pasajes llegan con la instrucción de responder solo con ellos, un documento corto va entero, las tablas las hace el código cuando una receta lo permite y un rol verificador puede comprobar afirmaciones; un modelo local pequeño (3–9 B) sigue añadiendo datos, nombres y filas que no están en las fuentes, sobre todo en redacción libre. Los documentos largos se leen por sus mejores párrafos, nunca enteros. Revisa las citas en *Explorar procesamiento*.
 27. **Quien pide no puede verificar el buscador de un miembro.** Un resultado de búsqueda dice qué miembro y círculo hicieron la consulta y que el buscador no se puede verificar; el registro del trabajador es local, no firmado ni devuelto. Un resultado de corpus se etiqueta por el destino, no por lo que dice el trabajador, y sus pasajes pueden estar incompletos: la recuperación es por palabras clave/BM25 sobre el proyecto compartido.
 28. **Se comparte un corpus a la vez.** Cada par admitido de un círculo elegido ve el nombre y el tamaño del corpus. Un pasaje ya devuelto no se puede revocar; revocar al miembro o el permiso detiene las recuperaciones nuevas.
@@ -191,9 +191,9 @@ The App keeps its MINOR-safe extension list in item 16, so this appendix lives h
 52. **Responder sin razonar a las peticiones simples cambia un poco de exactitud por velocidad.** Los lotes y las preguntas de una línea no usan el razonamiento del modelo (`model.think_skip_simple`): los lotes responden en segundos en vez de minutos y ninguna respuesta queda sin escribir, pero qwen3.5:9b sin razonar dio Colombo, no Sri Jayawardenepura Kotte, como capital de Sri Lanka. Apaga el ajuste para razonar siempre.
 53. **Una respuesta de 150 terminó con un error inesperado** en la corrida del conjunto de oro sobre la 0.9.0rc1 («list index out of range», tras una búsqueda aprobada). Desde la 0.9.0 ese error queda en el registro con su traza y la respuesta dice dónde ocurrió; repite la pregunta.
 54. **«Conectar con alguien» confía en que el relé entregue, no en que lea.** El código (8 caracteres, unos 40 bits) nunca se envía: el relé solo ve el nombre de un buzón derivado con scrypt, y cada mensaje lleva una clave derivada del código, así que el relé no puede falsificarlo ni cambiarlo. Un operador del relé que anotara el nombre del buzón aún podría probar todos los códigos sin conexión (2^40 ejecuciones de scrypt) durante esos 15 minutos; el número de seguridad de las dos pantallas lo detecta. El círculo así creado admite como máximo 5 personas; el relé debe hablar el protocolo v3 con los círculos abiertos activados (`--open-circles`); si no, el código se rechaza. Los nombres son etiquetas, no cuentas: el sufijo de 4 caracteres distingue a dos «Seb», pero nada prueba quién es una persona.
-55. **La app no sabe distinguir lo que es personal.** Las listas que reconocen texto personal o sensible conocen algunas formas de decirlo en español e inglés y muy poco en otros idiomas; con peticiones personales inventadas se les escaparon 11 de 12 (cambios de la 0.10.0b4). Solo pueden retener una petición en casa, nunca darla por buena para salir. Lo que te protege es leer el texto que la app muestra antes de enviarlo. Con `privacy.ask_before_sending` apagado, no te protege nada.
+55. **La app no sabe distinguir lo que es personal.** Las listas que reconocen texto personal o sensible conocen algunas formas de decirlo en español e inglés y muy poco en otros idiomas; con peticiones personales inventadas se les escaparon 11 de 12 (cambios de la 0.10.0b4). Solo pueden retener una petición en casa, nunca darla por buena para salir. Lo que te protege es leer el texto que la app muestra antes de enviarlo. En supervisión Automática no te protege nada.
 56. **Que una petición se divida todavía depende de su idioma.** Las señales del enrutador están en inglés y la App añade «para cada» en unos pocos idiomas. La misma tarea puede compartirse en un idioma y responderse aquí en otro. El siguiente paso es que lo decida un modelo local en cualquier idioma, y se medirá contra estas reglas antes de sustituirlas.
-57. **Los nombres de los elementos de un lote público respondido aquí se consultan sin preguntar.** Con nivel GLOBAL y *Evidencia pública* activada, un lote de carril PUBLIC que se responde en esta computadora envía el texto de sus elementos (nunca la petición) a Wikipedia o Wikidata. Un no al envío también lo detiene. Apaga *Evidencia pública* para evitarlo siempre.
+57. **La supervisión Automática no se ha medido.** Se construyó para que las consultas, las búsquedas y el reparto ocurran sin preguntas; falta probar si sus respuestas son mejores que las de Manual, y cuánto.
 
 ### Repositorios de origen (auditados)
 

@@ -1069,6 +1069,7 @@ def create_app(state: AppState, guard: ApiGuard | None = None) -> FastAPI:
                 use_tools=bool(body.get("use_tools")),
                 think=_think_switch(body.get("think")),
                 read_pages=_read_mode(body.get("read_pages")),
+                supervision_mode=str(body.get("supervision") or ""),
                 read_urls=_read_urls(body.get("read_urls")))
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc

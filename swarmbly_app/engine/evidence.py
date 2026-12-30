@@ -600,6 +600,15 @@ def batch_provider(lang: str, ev_cfg: dict[str, Any]):
 _NUMBERED = re.compile(r"^\s*[\[(]?(\d{1,3})[\]).:]\s+(.+?)\s*$", re.M)
 
 
+def batch_items(text: str, cfg: dict[str, Any]) -> list[str]:
+    """The item texts :func:`local_batch` would look up, to show them first."""
+    ev_cfg = cfg.get("evidence") or {}
+    items = [m.group(2).strip() for m in _NUMBERED.finditer(text or "")]
+    if not ev_cfg.get("enabled") or len(items) < 3:
+        return []
+    return items[:int(ev_cfg.get("max_items", 24))]
+
+
 def local_batch(text: str, cfg: dict[str, Any], lang: str
                 ) -> tuple[str, dict[str, Any] | None]:
     """P2e: evidence for an enumerated batch answered on this device (too small

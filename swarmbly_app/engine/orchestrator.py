@@ -25,7 +25,7 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
-from .. import egress
+from .. import egress, supervision
 from ..events import EventBus
 from ..inference.base import StreamBackend
 from ..p2p.messages import new_session_id
@@ -588,7 +588,10 @@ class Orchestrator:
         send_consent = self._consent_to_send(
             directory, packets(), plans, cfg, ask_to_send,
             lookups=self._lookup_names(plan, path, lane, cfg), cancel=cancel)
-        evidence_blocks, evidence_report = self._evidence(plan, path, lang, lane, cfg)
+        if send_consent["lookups"]:
+            evidence_blocks, evidence_report = self._evidence(plan, path, lang, lane, cfg)
+        else:
+            evidence_blocks, evidence_report = {}, {"skipped": "not approved by the person"}
         for task in plan.tasks:
             block = evidence_blocks.get(task.task_id, "")
             if block and task.task_id in plans and plans[task.task_id].role != "search":
@@ -1315,9 +1318,21 @@ class Orchestrator:
         """
         remote = [w for w in directory.available_workers()
                   if getattr(w, "source", "") != "local"]
+        asks_lookup = bool(lookups) and supervision.asks_lookup(cfg, personal=False)
+
+        def lookup_agreed() -> bool:
+            """The lookups on their own, when no text is sent with them."""
+            if not asks_lookup:
+                return True
+            agreed = ask is not None and ask({"kind": "lookup", "lookups": lookups}) is True
+            if cancel is not None and cancel.is_set():
+                raise Cancelled("interrupted by the user")
+            return agreed
+
         if not remote or not packets:
             directory.allowed_remote = set()
-            return {"remote": False, "how": "not needed: nothing leaves the device"}
+            return {"remote": False, "lookups": lookup_agreed(),
+                    "how": "not needed: this computer's models answer it"}
         nodes = {str(w.node_id) for w in remote}
         how = "off in settings"
         if bool((cfg.get("privacy") or {}).get("ask_before_sending", True)):
@@ -1343,8 +1358,11 @@ class Orchestrator:
             if not agreed:
                 raise SendDeclined(DECLINED)
             how = "approved by the person"
+            agreed_lookup = True          # the same card listed the names
+        else:
+            agreed_lookup = lookup_agreed()
         directory.allowed_remote = nodes
-        return {"remote": True, "how": how}
+        return {"remote": True, "how": how, "lookups": agreed_lookup}
 
     @staticmethod
     def _lookup_names(plan, path: str, lane: str, cfg: dict[str, Any]) -> list[str]:
