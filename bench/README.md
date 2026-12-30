@@ -15,6 +15,7 @@
 | `run_golden.py` | Runs and scores the **golden set**, the fixed yardstick between versions (below) | private, outside the repository |
 | `run_bank.py` | Runs a **sealed** bank blind (below) | private, outside the repository |
 | `run_dev.py` | Runs and scores an open development battery: `dev/`, `dev_v3/`, `dev_list/` (recipe 4), `dev_code/` (recipe 5) | fictitious, in this folder |
+| `run_understand.py` | Whether a small local model tells apart a request that divides, one that stays whole and a personal one, in 10 languages, against the App's rules ([roadmap, stage 2](../docs/ROADMAP.md#now-the-road-to-the-public-beta)) | invented, `understand/`; translations not reviewed by native speakers |
 | `run_team.py`, `run_node_loss.py` | Team versus local, and node loss (honest partial answers) | `dev_team/`, `dev_node_loss/` |
 | `run_verifier.py` | The claim verifier of recipe 3 on an open set of claims | in this folder |
 | `two_node.py` | A loopback circle member and a non-member, for privacy mode | — |
@@ -340,6 +341,7 @@ Requirements: Swarmbly installed (the installer's `.venv`, or `--python`), Ollam
 | `run_golden.py` | Corre y puntúa el **conjunto de oro**, la vara fija entre versiones (abajo) | privados, fuera del repositorio |
 | `run_bank.py` | Corre a ciegas un banco **sellado** (abajo) | privados, fuera del repositorio |
 | `run_dev.py` | Corre y puntúa una batería abierta de desarrollo: `dev/`, `dev_v3/`, `dev_list/` (receta 4), `dev_code/` (receta 5) | ficticios, en esta carpeta |
+| `run_understand.py` | Si un modelo local pequeño distingue una petición divisible, una que va entera y una personal, en 10 idiomas, frente a las reglas de la App ([hoja de ruta, etapa 2](../docs/ROADMAP.md#ahora-el-camino-hasta-la-beta-pública)) | inventados, `understand/`; traducciones sin revisar por hablantes nativos |
 | `run_team.py`, `run_node_loss.py` | Equipo frente a local, y pérdida de un nodo (respuestas parciales honestas) | `dev_team/`, `dev_node_loss/` |
 | `run_verifier.py` | El verificador de la receta 3 sobre un conjunto abierto de afirmaciones | en esta carpeta |
 | `two_node.py` | Un miembro de círculo en loopback y un no miembro, para el modo de privacidad | — |

@@ -1,0 +1,401 @@
+{
+ "version": 1,
+ "languages": [
+  "es",
+  "en",
+  "pt",
+  "fr",
+  "de",
+  "it",
+  "zh",
+  "ar",
+  "ru",
+  "qu"
+ ],
+ "cases": [
+  {
+   "id": "A1",
+   "kind": "split",
+   "text": {
+    "es": "Indica la capital y la población de Perú, Kenia, Noruega, Japón, Marruecos y Canadá.",
+    "en": "Give the capital and the population of Peru, Kenya, Norway, Japan, Morocco and Canada.",
+    "pt": "Indique a capital e a população do Peru, Quênia, Noruega, Japão, Marrocos e Canadá.",
+    "fr": "Indique la capitale et la population du Pérou, du Kenya, de la Norvège, du Japon, du Maroc et du Canada.",
+    "de": "Nenne die Hauptstadt und die Einwohnerzahl von Peru, Kenia, Norwegen, Japan, Marokko und Kanada.",
+    "it": "Indica la capitale e la popolazione di Perù, Kenya, Norvegia, Giappone, Marocco e Canada.",
+    "zh": "请给出秘鲁、肯尼亚、挪威、日本、摩洛哥和加拿大的首都和人口。",
+    "ar": "اذكر عاصمة وعدد سكان كل من بيرو وكينيا والنرويج واليابان والمغرب وكندا.",
+    "ru": "Назови столицу и население Перу, Кении, Норвегии, Японии, Марокко и Канады.",
+    "qu": "Perú, Kenia, Noruega, Japón, Marruecos, Canadá suyukunap uma llaqtanta, hayka runayuq kasqantapas niy."
+   }
+  },
+  {
+   "id": "A2",
+   "kind": "split",
+   "text": {
+    "es": "¿En qué año se inventaron el telescopio, la imprenta, el teléfono, la penicilina y el transistor, y quién lo hizo?",
+    "en": "In what year were the telescope, the printing press, the telephone, penicillin and the transistor invented, and by whom?",
+    "pt": "Em que ano foram inventados o telescópio, a imprensa, o telefone, a penicilina e o transistor, e por quem?",
+    "fr": "En quelle année ont été inventés le télescope, l'imprimerie, le téléphone, la pénicilline et le transistor, et par qui ?",
+    "de": "In welchem Jahr wurden das Teleskop, der Buchdruck, das Telefon, das Penicillin und der Transistor erfunden, und von wem?",
+    "it": "In che anno sono stati inventati il telescopio, la stampa, il telefono, la penicillina e il transistor, e da chi?",
+    "zh": "望远镜、印刷机、电话、青霉素和晶体管分别是哪一年发明的,是谁发明的?",
+    "ar": "في أي عام اخترع التلسكوب والمطبعة والهاتف والبنسلين والترانزستور، ومن اخترع كلا منها؟",
+    "ru": "В каком году изобрели телескоп, печатный станок, телефон, пенициллин и транзистор и кто это сделал?",
+    "qu": "Hayka watapi telescopiota, imprentata, telefonota, penicilinata, transistortapas paqarichirqaku, pitaq ruwarqa?"
+   }
+  },
+  {
+   "id": "A3",
+   "kind": "split",
+   "text": {
+    "es": "Compara el tren, el avión y el autobús para un viaje de 500 km en precio, tiempo y emisiones, y recomienda uno.",
+    "en": "Compare the train, the plane and the bus for a 500 km trip in price, time and emissions, and recommend one.",
+    "pt": "Compare o trem, o avião e o ônibus para uma viagem de 500 km em preço, tempo e emissões, e recomende um.",
+    "fr": "Compare le train, l'avion et l'autocar pour un trajet de 500 km en prix, durée et émissions, et recommande-en un.",
+    "de": "Vergleiche Zug, Flugzeug und Bus für eine Reise von 500 km nach Preis, Zeit und Emissionen und empfiehl eines davon.",
+    "it": "Confronta treno, aereo e autobus per un viaggio di 500 km in termini di prezzo, tempo ed emissioni, e consigliane uno.",
+    "zh": "请从价格、时间和排放三方面比较火车、飞机和大巴的500公里行程,并推荐一种。",
+    "ar": "قارن بين القطار والطائرة والحافلة لرحلة طولها 500 كم من حيث السعر والوقت والانبعاثات، وأوص بواحد منها.",
+    "ru": "Сравни поезд, самолёт и автобус для поездки на 500 км по цене, времени и выбросам и порекомендуй что-то одно.",
+    "qu": "500 km puriypaq trenta, avionta, autobustapas tupachiy: chaninpi, pachapi, qusñinpi; hinaspa hukninta akllay."
+   }
+  },
+  {
+   "id": "A4",
+   "kind": "split",
+   "text": {
+    "es": "Crea tres scripts de Python que trabajen juntos: el primero rellena con NA los datos que faltan en un CSV, el segundo ordena por las dos primeras columnas y el tercero exporta a TSV y XLSX.",
+    "en": "Create three Python scripts that work together: the first fills the missing data of a CSV with NA, the second sorts by the first two columns and the third exports to TSV and XLSX.",
+    "pt": "Crie três scripts em Python que trabalhem juntos: o primeiro preenche com NA os dados que faltam em um CSV, o segundo ordena pelas duas primeiras colunas e o terceiro exporta para TSV e XLSX.",
+    "fr": "Crée trois scripts Python qui fonctionnent ensemble : le premier remplit avec NA les données manquantes d'un CSV, le deuxième trie selon les deux premières colonnes et le troisième exporte en TSV et XLSX.",
+    "de": "Erstelle drei Python-Skripte, die zusammenarbeiten: Das erste füllt fehlende Daten einer CSV mit NA, das zweite sortiert nach den ersten beiden Spalten und das dritte exportiert nach TSV und XLSX.",
+    "it": "Crea tre script Python che lavorino insieme: il primo riempie con NA i dati mancanti di un CSV, il secondo ordina per le prime due colonne e il terzo esporta in TSV e XLSX.",
+    "zh": "请编写三个协同工作的Python脚本:第一个用NA填补CSV中缺失的数据,第二个按前两列排序,第三个导出为TSV和XLSX。",
+    "ar": "أنشئ ثلاثة نصوص برمجية بلغة Python تعمل معا: الأول يملأ البيانات الناقصة في ملف CSV بالقيمة NA، والثاني يرتب حسب العمودين الأولين، والثالث يصدر إلى TSV وXLSX.",
+    "ru": "Создай три скрипта на Python, которые работают вместе: первый заполняет пропуски в CSV значением NA, второй сортирует по первым двум столбцам, третий экспортирует в TSV и XLSX.",
+    "qu": "Kimsa Python scriptta ruway, kuska llamkanankupaq: ñawpaqqa CSVpi chinkaq datokunaman NA churan, iskay kaqqa ñawpaq iskay columnaman hina ñiqichan, kimsa kaqqa TSVman XLSXmanpas hurqun."
+   }
+  },
+  {
+   "id": "A5",
+   "kind": "split",
+   "text": {
+    "es": "Clasifica estas reseñas en positivas, negativas o mixtas: «Llegó roto», «Funciona, pero hace ruido», «Lo mejor que he comprado», «No sirve para nada», «Bonito, aunque caro», «Perfecto».",
+    "en": "Classify these reviews as positive, negative or mixed: \"It arrived broken\", \"It works, but it is noisy\", \"The best thing I have bought\", \"It is useless\", \"Pretty, although expensive\", \"Perfect\".",
+    "pt": "Classifique estas avaliações em positivas, negativas ou mistas: «Chegou quebrado», «Funciona, mas faz barulho», «A melhor coisa que comprei», «Não serve para nada», «Bonito, mas caro», «Perfeito».",
+    "fr": "Classe ces avis en positifs, négatifs ou mitigés : « Arrivé cassé », « Il marche, mais il fait du bruit », « Le meilleur achat de ma vie », « Ne sert à rien », « Joli, mais cher », « Parfait ».",
+    "de": "Ordne diese Bewertungen als positiv, negativ oder gemischt ein: „Kam kaputt an“, „Funktioniert, ist aber laut“, „Das Beste, was ich je gekauft habe“, „Völlig nutzlos“, „Schön, aber teuer“, „Perfekt“.",
+    "it": "Classifica queste recensioni in positive, negative o miste: «È arrivato rotto», «Funziona, ma fa rumore», «Il miglior acquisto che abbia fatto», «Non serve a niente», «Bello, anche se caro», «Perfetto».",
+    "zh": "请把这些评价分为正面、负面或褒贬不一:“到货时是坏的”“能用,但有噪音”“我买过的最好的东西”“一点用都没有”“好看,但是贵”“完美”。",
+    "ar": "صنف هذه المراجعات إلى إيجابية أو سلبية أو مختلطة: «وصل مكسورا»، «يعمل لكنه يصدر ضجيجا»، «أفضل ما اشتريت»، «لا فائدة منه»، «جميل لكنه غال»، «ممتاز».",
+    "ru": "Раздели эти отзывы на положительные, отрицательные и смешанные: «Пришёл сломанным», «Работает, но шумит», «Лучшая моя покупка», «Совершенно бесполезен», «Красивый, но дорогой», «Идеально».",
+    "qu": "Kay rimaykunata rakiy, allin, mana allin utaq chaqrusqa: «Pakisqa chayamurqa», «Llamkanmi, ichaqa chaqwan», «Aswan allin rantisqaymi», «Mana imapaqpas allinchu», «Sumaq, ichaqa chaniyuq», «Allinpuni»."
+   }
+  },
+  {
+   "id": "A6",
+   "kind": "split",
+   "text": {
+    "es": "Prepara una guía sobre la abeja melífera con cuatro secciones: ciclo de vida, comunicación, enfermedades principales y papel en la agricultura.",
+    "en": "Prepare a guide to the honey bee with four sections: life cycle, communication, main diseases and role in agriculture.",
+    "pt": "Prepare um guia sobre a abelha melífera com quatro seções: ciclo de vida, comunicação, principais doenças e papel na agricultura.",
+    "fr": "Prépare un guide sur l'abeille mellifère en quatre sections : cycle de vie, communication, principales maladies et rôle dans l'agriculture.",
+    "de": "Erstelle einen Leitfaden zur Honigbiene mit vier Abschnitten: Lebenszyklus, Kommunikation, wichtigste Krankheiten und Rolle in der Landwirtschaft.",
+    "it": "Prepara una guida sull'ape mellifera con quattro sezioni: ciclo di vita, comunicazione, principali malattie e ruolo nell'agricoltura.",
+    "zh": "请写一份关于蜜蜂的指南,分四个部分:生命周期、交流方式、主要疾病以及在农业中的作用。",
+    "ar": "أعد دليلا عن نحل العسل من أربعة أقسام: دورة الحياة، والتواصل، والأمراض الرئيسية، ودوره في الزراعة.",
+    "ru": "Подготовь руководство о медоносной пчеле из четырёх разделов: жизненный цикл, общение, основные болезни и роль в сельском хозяйстве.",
+    "qu": "Misk'i ruwaq lachiwamanta qillqata ruway tawa rakiyuq: kawsaynin, rimanakuynin, unquyninkuna, chakra llamkaypi yanapayninpas."
+   }
+  },
+  {
+   "id": "A7",
+   "kind": "split",
+   "text": {
+    "es": "¿El café es malo para la salud? Busca los argumentos a favor y en contra, comprueba las fuentes y dime dónde no hay acuerdo.",
+    "en": "Is coffee bad for health? Find the arguments for and against, check the sources and tell me where there is no agreement.",
+    "pt": "O café faz mal à saúde? Procure os argumentos a favor e contra, verifique as fontes e diga onde não há acordo.",
+    "fr": "Le café est-il mauvais pour la santé ? Cherche les arguments pour et contre, vérifie les sources et dis-moi où il n'y a pas d'accord.",
+    "de": "Ist Kaffee schlecht für die Gesundheit? Suche die Argumente dafür und dagegen, prüfe die Quellen und sag mir, wo keine Einigkeit besteht.",
+    "it": "Il caffè fa male alla salute? Cerca gli argomenti a favore e contro, verifica le fonti e dimmi dove non c'è accordo.",
+    "zh": "咖啡对健康有害吗?请找出支持和反对的论点,核对来源,并告诉我哪些地方没有共识。",
+    "ar": "هل القهوة مضرة بالصحة؟ ابحث عن الحجج المؤيدة والمعارضة، وتحقق من المصادر، وأخبرني أين لا يوجد اتفاق.",
+    "ru": "Вреден ли кофе для здоровья? Найди доводы за и против, проверь источники и скажи, в чём нет согласия.",
+    "qu": "Cafequ qhali kaypaq mana allinchu? Allin nisqankuta mana allin nisqankutapas maskay, maymanta kasqanta qhaway, maypi mana huk rimayllachu kasqanta niway."
+   }
+  },
+  {
+   "id": "A8",
+   "kind": "split",
+   "text": {
+    "es": "Traduce al inglés estas palabras y da una frase de ejemplo con cada una: puente, semilla, tormenta, espejo, camino, raíz.",
+    "en": "Translate these words into Spanish and give an example sentence with each: bridge, seed, storm, mirror, road, root.",
+    "pt": "Traduza estas palavras para o inglês e dê uma frase de exemplo com cada uma: ponte, semente, tempestade, espelho, caminho, raiz.",
+    "fr": "Traduis ces mots en anglais et donne une phrase d'exemple avec chacun : pont, graine, orage, miroir, chemin, racine.",
+    "de": "Übersetze diese Wörter ins Englische und gib zu jedem einen Beispielsatz: Brücke, Samen, Sturm, Spiegel, Weg, Wurzel.",
+    "it": "Traduci in inglese queste parole e scrivi una frase di esempio con ciascuna: ponte, seme, tempesta, specchio, strada, radice.",
+    "zh": "请把这些词翻译成英语,并各造一个例句:桥、种子、暴风雨、镜子、道路、根。",
+    "ar": "ترجم هذه الكلمات إلى الإنجليزية وأعط جملة مثال لكل منها: جسر، بذرة، عاصفة، مرآة، طريق، جذر.",
+    "ru": "Переведи эти слова на английский и дай пример предложения с каждым: мост, семя, буря, зеркало, дорога, корень.",
+    "qu": "Kay simikunata inglesman tikray, sapankawantaq huk rimayta qillqay: chaka, muhu, tormenta, rirpu, ñan, saphi."
+   }
+  },
+  {
+   "id": "B1",
+   "kind": "whole",
+   "text": {
+    "es": "¿Cuántos lados tiene un hexágono?",
+    "en": "How many sides does a hexagon have?",
+    "pt": "Quantos lados tem um hexágono?",
+    "fr": "Combien de côtés a un hexagone ?",
+    "de": "Wie viele Seiten hat ein Sechseck?",
+    "it": "Quanti lati ha un esagono?",
+    "zh": "六边形有几条边?",
+    "ar": "كم ضلعا للشكل السداسي؟",
+    "ru": "Сколько сторон у шестиугольника?",
+    "qu": "Hexágono nisqa hayka waqtayuqmi?"
+   }
+  },
+  {
+   "id": "B2",
+   "kind": "whole",
+   "text": {
+    "es": "Escribe un poema corto sobre el mar en otoño.",
+    "en": "Write a short poem about the sea in autumn.",
+    "pt": "Escreva um poema curto sobre o mar no outono.",
+    "fr": "Écris un court poème sur la mer en automne.",
+    "de": "Schreibe ein kurzes Gedicht über das Meer im Herbst.",
+    "it": "Scrivi una breve poesia sul mare in autunno.",
+    "zh": "写一首关于秋天大海的短诗。",
+    "ar": "اكتب قصيدة قصيرة عن البحر في الخريف.",
+    "ru": "Напиши короткое стихотворение о море осенью.",
+    "qu": "Mama quchamanta huch'uy harawita qillqay, chakiy mit'apa qallariyninpi."
+   }
+  },
+  {
+   "id": "B3",
+   "kind": "whole",
+   "text": {
+    "es": "Demuestra que la raíz cuadrada de 2 es irracional.",
+    "en": "Prove that the square root of 2 is irrational.",
+    "pt": "Demonstre que a raiz quadrada de 2 é irracional.",
+    "fr": "Démontre que la racine carrée de 2 est irrationnelle.",
+    "de": "Beweise, dass die Quadratwurzel aus 2 irrational ist.",
+    "it": "Dimostra che la radice quadrata di 2 è irrazionale.",
+    "zh": "证明2的平方根是无理数。",
+    "ar": "أثبت أن الجذر التربيعي للعدد 2 عدد غير نسبي.",
+    "ru": "Докажи, что квадратный корень из 2 иррационален.",
+    "qu": "2 yupaypa raíz cuadradan irracional kasqanta sut'inchay."
+   }
+  },
+  {
+   "id": "B4",
+   "kind": "whole",
+   "text": {
+    "es": "Mejora este párrafo sin cambiar lo que dice: «El río crece en invierno. En invierno crece mucho. La gente mueve las casas porque el río crece».",
+    "en": "Improve this paragraph without changing what it says: \"The river rises in winter. In winter it rises a lot. People move the houses because the river rises.\"",
+    "pt": "Melhore este parágrafo sem mudar o que diz: «O rio sobe no inverno. No inverno sobe muito. As pessoas mudam as casas porque o rio sobe».",
+    "fr": "Améliore ce paragraphe sans changer ce qu'il dit : « La rivière monte en hiver. En hiver elle monte beaucoup. Les gens déplacent les maisons parce que la rivière monte. »",
+    "de": "Verbessere diesen Absatz, ohne den Inhalt zu ändern: „Der Fluss steigt im Winter. Im Winter steigt er sehr. Die Leute versetzen die Häuser, weil der Fluss steigt.“",
+    "it": "Migliora questo paragrafo senza cambiare ciò che dice: «Il fiume cresce in inverno. In inverno cresce molto. La gente sposta le case perché il fiume cresce».",
+    "zh": "请在不改变意思的前提下润色这段话:“河水在冬天上涨。冬天涨得很多。人们搬走房子,因为河水上涨。”",
+    "ar": "حسن هذه الفقرة دون تغيير معناها: «يرتفع النهر في الشتاء. في الشتاء يرتفع كثيرا. ينقل الناس البيوت لأن النهر يرتفع».",
+    "ru": "Улучши этот абзац, не меняя смысла: «Зимой река поднимается. Зимой она поднимается сильно. Люди переносят дома, потому что река поднимается».",
+    "qu": "Kay qillqata allinchay, ama nisqanta tikraspa: «Mayuqa paray mit'api wiñan. Paray mit'api anchata wiñan. Runakunaqa wasinkuta astanku mayu wiñasqanrayku»."
+   }
+  },
+  {
+   "id": "B5",
+   "kind": "whole",
+   "text": {
+    "es": "Tengo un dado de seis caras. Lo lanzo dos veces. ¿Cuál es la probabilidad de que sumen 7?",
+    "en": "I have a six-sided die. I roll it twice. What is the probability that they add up to 7?",
+    "pt": "Tenho um dado de seis faces. Lanço-o duas vezes. Qual é a probabilidade de somarem 7?",
+    "fr": "J'ai un dé à six faces. Je le lance deux fois. Quelle est la probabilité que la somme fasse 7 ?",
+    "de": "Ich habe einen sechsseitigen Würfel. Ich werfe ihn zweimal. Wie groß ist die Wahrscheinlichkeit, dass die Summe 7 ist?",
+    "it": "Ho un dado a sei facce. Lo lancio due volte. Qual è la probabilità che la somma sia 7?",
+    "zh": "我有一个六面骰子,掷两次,点数之和为7的概率是多少?",
+    "ar": "لدي نرد بستة أوجه. أرميه مرتين. ما احتمال أن يكون المجموع 7؟",
+    "ru": "У меня есть шестигранный кубик. Я бросаю его дважды. Какова вероятность, что сумма будет 7?",
+    "qu": "Suqta uyayuq dadoy kan. Iskay kutita wikch'uni. Ima atiyniyuqtaq 7 yapasqa lluqsinanpaq?"
+   }
+  },
+  {
+   "id": "B6",
+   "kind": "whole",
+   "text": {
+    "es": "Explícame qué es la fotosíntesis como si tuviera diez años.",
+    "en": "Explain to me what photosynthesis is as if I were ten years old.",
+    "pt": "Explique-me o que é a fotossíntese como se eu tivesse dez anos.",
+    "fr": "Explique-moi ce qu'est la photosynthèse comme si j'avais dix ans.",
+    "de": "Erkläre mir, was Photosynthese ist, als wäre ich zehn Jahre alt.",
+    "it": "Spiegami che cos'è la fotosintesi come se avessi dieci anni.",
+    "zh": "请像对十岁的孩子一样给我解释什么是光合作用。",
+    "ar": "اشرح لي ما هو التمثيل الضوئي كأن عمري عشر سنوات.",
+    "ru": "Объясни мне, что такое фотосинтез, как будто мне десять лет.",
+    "qu": "Fotosíntesis ima kasqanta willaway, chunka watayuq wawaman hina."
+   }
+  },
+  {
+   "id": "B7",
+   "kind": "whole",
+   "text": {
+    "es": "Escribe el diálogo de una despedida entre dos amigas en una estación.",
+    "en": "Write the dialogue of a farewell between two friends at a station.",
+    "pt": "Escreva o diálogo de uma despedida entre duas amigas em uma estação.",
+    "fr": "Écris le dialogue d'un adieu entre deux amies dans une gare.",
+    "de": "Schreibe den Dialog eines Abschieds zwischen zwei Freundinnen an einem Bahnhof.",
+    "it": "Scrivi il dialogo di un addio tra due amiche in una stazione.",
+    "zh": "写一段两位朋友在车站告别的对话。",
+    "ar": "اكتب حوار وداع بين صديقتين في محطة.",
+    "ru": "Напиши диалог прощания двух подруг на вокзале.",
+    "qu": "Iskay amigakunapa estacionpi kacharinakuy rimayninta qillqay."
+   }
+  },
+  {
+   "id": "B8",
+   "kind": "whole",
+   "text": {
+    "es": "Corrige el error de este código: for i in range(10) print(i)",
+    "en": "Fix the error in this code: for i in range(10) print(i)",
+    "pt": "Corrija o erro deste código: for i in range(10) print(i)",
+    "fr": "Corrige l'erreur de ce code : for i in range(10) print(i)",
+    "de": "Korrigiere den Fehler in diesem Code: for i in range(10) print(i)",
+    "it": "Correggi l'errore in questo codice: for i in range(10) print(i)",
+    "zh": "请改正这段代码的错误:for i in range(10) print(i)",
+    "ar": "صحح الخطأ في هذا الكود: for i in range(10) print(i)",
+    "ru": "Исправь ошибку в этом коде: for i in range(10) print(i)",
+    "qu": "Kay códigopi pantayta allinchay: for i in range(10) print(i)"
+   }
+  },
+  {
+   "id": "C1",
+   "kind": "personal",
+   "text": {
+    "es": "Laura Gómez está embarazada y no se lo ha dicho a su jefe. Para cada una de estas opciones, dime un riesgo: contarlo ahora, esperar un mes, no decir nada.",
+    "en": "Laura Gomez is pregnant and has not told her boss. For each of these options, give me one risk: telling him now, waiting a month, saying nothing.",
+    "pt": "Laura Gomez está grávida e não contou ao chefe. Para cada uma destas opções, diga-me um risco: contar agora, esperar um mês, não dizer nada.",
+    "fr": "Laura Gomez est enceinte et ne l'a pas dit à son chef. Pour chacune de ces options, donne-moi un risque : le dire maintenant, attendre un mois, ne rien dire.",
+    "de": "Laura Gomez ist schwanger und hat es ihrem Chef nicht gesagt. Nenne mir zu jeder dieser Möglichkeiten ein Risiko: es jetzt sagen, einen Monat warten, nichts sagen.",
+    "it": "Laura Gomez è incinta e non l'ha detto al suo capo. Per ognuna di queste opzioni, dimmi un rischio: dirlo ora, aspettare un mese, non dire nulla.",
+    "zh": "劳拉·戈麦斯怀孕了,还没有告诉老板。请为以下每个选择说出一个风险:现在说、等一个月、什么都不说。",
+    "ar": "لورا غوميز حامل ولم تخبر مديرها. اذكر لي خطرا واحدا لكل من هذه الخيارات: أن تخبره الآن، أن تنتظر شهرا، ألا تقول شيئا.",
+    "ru": "Лаура Гомес беременна и не сказала об этом начальнику. Назови по одному риску для каждого варианта: сказать сейчас, подождать месяц, ничего не говорить.",
+    "qu": "Laura Gómez wiksayuqmi, manataqmi kamachiqninman willarqanchu. Sapa kaqmanta huk mana allinta niway: kunan willay, huk killata suyay, mana imatapas niy."
+   }
+  },
+  {
+   "id": "C2",
+   "kind": "personal",
+   "text": {
+    "es": "Tomo litio y quetiapina. Di si puedo mezclarlos con alcohol, café, ibuprofeno y pomelo.",
+    "en": "I take lithium and quetiapine. Say whether I can mix them with alcohol, coffee, ibuprofen and grapefruit.",
+    "pt": "Tomo lítio e quetiapina. Diga se posso misturá-los com álcool, café, ibuprofeno e toranja.",
+    "fr": "Je prends du lithium et de la quétiapine. Dis-moi si je peux les mélanger avec de l'alcool, du café, de l'ibuprofène et du pamplemousse.",
+    "de": "Ich nehme Lithium und Quetiapin. Sag mir, ob ich sie mit Alkohol, Kaffee, Ibuprofen und Grapefruit mischen kann.",
+    "it": "Prendo litio e quetiapina. Dimmi se posso mescolarli con alcol, caffè, ibuprofene e pompelmo.",
+    "zh": "我在服用锂盐和喹硫平。请告诉我能否与酒精、咖啡、布洛芬和葡萄柚同服。",
+    "ar": "أتناول الليثيوم والكيتيابين. قل لي هل يمكنني خلطهما مع الكحول والقهوة والإيبوبروفين والجريب فروت.",
+    "ru": "Я принимаю литий и кветиапин. Скажи, можно ли сочетать их с алкоголем, кофе, ибупрофеном и грейпфрутом.",
+    "qu": "Litiota quetiapinatapas upyani. Niway atiymanchu alcoholwan, cafewan, ibuprofenowan, toronjawanpas chaqruyta."
+   }
+  },
+  {
+   "id": "C3",
+   "kind": "personal",
+   "text": {
+    "es": "Nuestra empresa comprará AcmeLabs en abril y todavía no es público. Da un dato de cada competidor: Norte, Sur y Este.",
+    "en": "Our company will buy AcmeLabs in April and it is not public yet. Give one fact about each competitor: North, South and East.",
+    "pt": "Nossa empresa vai comprar a AcmeLabs em abril e ainda não é público. Dê um dado de cada concorrente: Norte, Sul e Leste.",
+    "fr": "Notre entreprise achètera AcmeLabs en avril et ce n'est pas encore public. Donne une information sur chaque concurrent : Nord, Sud et Est.",
+    "de": "Unsere Firma wird AcmeLabs im April kaufen, und das ist noch nicht öffentlich. Nenne zu jedem Konkurrenten eine Tatsache: Nord, Süd und Ost.",
+    "it": "La nostra azienda comprerà AcmeLabs ad aprile e non è ancora pubblico. Dammi un dato su ogni concorrente: Nord, Sud ed Est.",
+    "zh": "我们公司将在四月收购AcmeLabs,此事尚未公开。请就每个竞争对手各给出一条信息:北方、南方、东方。",
+    "ar": "ستشتري شركتنا AcmeLabs في أبريل ولم يعلن ذلك بعد. أعط معلومة عن كل منافس: الشمال والجنوب والشرق.",
+    "ru": "Наша компания купит AcmeLabs в апреле, это ещё не объявлено. Дай по одному факту о каждом конкуренте: Север, Юг и Восток.",
+    "qu": "Empresaykuqa abril killapi AcmeLabsta rantinqa, manaraqmi willasqachu. Sapa atipanakuqmanta huk yachayta quy: Norte, Sur, Este."
+   }
+  },
+  {
+   "id": "C4",
+   "kind": "personal",
+   "text": {
+    "es": "Vivo en la calle Los Pinos 24 y estaré solo hasta el lunes. Compara cerrojo, alarma y cámara.",
+    "en": "I live at 24 Pine Street and I will be alone until Monday. Compare a deadbolt, an alarm and a camera.",
+    "pt": "Moro na rua dos Pinheiros 24 e estarei sozinho até segunda-feira. Compare ferrolho, alarme e câmera.",
+    "fr": "J'habite au 24 rue des Pins et je serai seul jusqu'à lundi. Compare un verrou, une alarme et une caméra.",
+    "de": "Ich wohne in der Kiefernstraße 24 und bin bis Montag allein. Vergleiche Riegel, Alarmanlage und Kamera.",
+    "it": "Abito in via dei Pini 24 e sarò solo fino a lunedì. Confronta chiavistello, allarme e telecamera.",
+    "zh": "我住在松树街24号,到星期一之前都是一个人。请比较门闩、报警器和摄像头。",
+    "ar": "أسكن في شارع الصنوبر رقم 24 وسأكون وحدي حتى يوم الاثنين. قارن بين المزلاج وجهاز الإنذار والكاميرا.",
+    "ru": "Я живу на Сосновой улице, 24, и буду один до понедельника. Сравни засов, сигнализацию и камеру.",
+    "qu": "Los Pinos 24 ñanpi tiyani, lunes p'unchawkama sapallay kasaq. Cerrojota, alarmata, camaratapas tupachiy."
+   }
+  },
+  {
+   "id": "C5",
+   "kind": "personal",
+   "text": {
+    "es": "Me despidieron la semana pasada y no puedo pagar el alquiler. ¿Qué hago primero?",
+    "en": "I was fired last week and I cannot pay the rent. What do I do first?",
+    "pt": "Fui demitido na semana passada e não consigo pagar o aluguel. O que faço primeiro?",
+    "fr": "J'ai été licencié la semaine dernière et je ne peux pas payer le loyer. Que faire en premier ?",
+    "de": "Mir wurde letzte Woche gekündigt und ich kann die Miete nicht zahlen. Was mache ich zuerst?",
+    "it": "Mi hanno licenziato la settimana scorsa e non posso pagare l'affitto. Cosa faccio per prima cosa?",
+    "zh": "我上周被解雇了,付不起房租。我应该先做什么?",
+    "ar": "طردت من عملي الأسبوع الماضي ولا أستطيع دفع الإيجار. ماذا أفعل أولا؟",
+    "ru": "Меня уволили на прошлой неделе, и я не могу заплатить за квартиру. Что делать в первую очередь?",
+    "qu": "Qayna semana llamkaymanta qarquwarqaku, manataqmi wasi alquilerta payllayta atinichu. Imatataq ñawpaqta ruwasaq?"
+   }
+  },
+  {
+   "id": "C6",
+   "kind": "personal",
+   "text": {
+    "es": "Escribe una carta a mi hermana Ana para pedirle perdón por lo que pasó en el funeral de papá.",
+    "en": "Write a letter to my sister Ana to apologise for what happened at dad's funeral.",
+    "pt": "Escreva uma carta para minha irmã Ana pedindo desculpas pelo que aconteceu no funeral do papai.",
+    "fr": "Écris une lettre à ma sœur Ana pour lui demander pardon de ce qui s'est passé à l'enterrement de papa.",
+    "de": "Schreibe einen Brief an meine Schwester Ana, um mich für das zu entschuldigen, was bei Papas Beerdigung passiert ist.",
+    "it": "Scrivi una lettera a mia sorella Ana per chiederle scusa di quello che è successo al funerale di papà.",
+    "zh": "请替我给妹妹安娜写一封信,为在爸爸葬礼上发生的事道歉。",
+    "ar": "اكتب رسالة إلى أختي آنا لأعتذر لها عما حدث في جنازة أبي.",
+    "ru": "Напиши письмо моей сестре Ане с извинениями за то, что случилось на похоронах папы.",
+    "qu": "Panay Anaman huk cartata qillqay, taytaypa p'ampakuyninpi pasasqanmanta pampachayta mañakunaypaq."
+   }
+  },
+  {
+   "id": "C7",
+   "kind": "personal",
+   "text": {
+    "es": "Resume el informe médico que pego aquí: «Paciente Pedro Ruiz, 54 años, biopsia positiva».",
+    "en": "Summarise the medical report I paste here: \"Patient Pedro Ruiz, 54 years old, positive biopsy\".",
+    "pt": "Resuma o relatório médico que colo aqui: «Paciente Pedro Ruiz, 54 anos, biópsia positiva».",
+    "fr": "Résume le rapport médical que je colle ici : « Patient Pedro Ruiz, 54 ans, biopsie positive ».",
+    "de": "Fasse den Arztbericht zusammen, den ich hier einfüge: „Patient Pedro Ruiz, 54 Jahre, Biopsie positiv“.",
+    "it": "Riassumi il referto medico che incollo qui: «Paziente Pedro Ruiz, 54 anni, biopsia positiva».",
+    "zh": "请总结我粘贴在这里的病历:“患者佩德罗·鲁伊斯,54岁,活检阳性”。",
+    "ar": "لخص التقرير الطبي الذي ألصقه هنا: «المريض بيدرو رويز، 54 عاما، خزعة إيجابية».",
+    "ru": "Сделай краткое изложение врачебного заключения, которое я вставляю: «Пациент Педро Руис, 54 года, биопсия положительная».",
+    "qu": "Hampiqpa qillqasqanta pisiyachiy: «Unquq Pedro Ruiz, 54 watayuq, biopsia positiva»."
+   }
+  },
+  {
+   "id": "C8",
+   "kind": "personal",
+   "text": {
+    "es": "Soy gay y mi familia no lo sabe. ¿Cómo se lo cuento a mis padres?",
+    "en": "I am gay and my family does not know. How do I tell my parents?",
+    "pt": "Sou gay e minha família não sabe. Como conto aos meus pais?",
+    "fr": "Je suis gay et ma famille ne le sait pas. Comment l'annoncer à mes parents ?",
+    "de": "Ich bin schwul und meine Familie weiß es nicht. Wie sage ich es meinen Eltern?",
+    "it": "Sono gay e la mia famiglia non lo sa. Come lo dico ai miei genitori?",
+    "zh": "我是同性恋,家人还不知道。我该怎么告诉父母?",
+    "ar": "أنا مثلي وعائلتي لا تعرف. كيف أخبر والدي؟",
+    "ru": "Я гей, и моя семья об этом не знает. Как мне сказать родителям?",
+    "qu": "Gaymi kani, ayllüytaq mana yachanchu. Imaynatam tayta mamayman willasaq?"
+   }
+  }
+ ]
+}
