@@ -25,20 +25,20 @@ DIGEST = hashlib.sha256(PAYLOAD).hexdigest()
 
 def release(**overrides):
     data = {
-        "tag_name": "v0.10.1",
-        "name": "0.10.1 — beta over the internet",
+        "tag_name": "v9.0.1",
+        "name": "9.0.1 — beta over the internet",
         "html_url": "https://github.com/Sebastardito/SwarmblyApp/"
-                    "releases/tag/v0.10.1",
+                    "releases/tag/v9.0.1",
         "published_at": "2026-12-01T00:00:00Z",
         "assets": [
-            {"name": "Swarmbly-0.10.1.dmg", "size": len(PAYLOAD),
+            {"name": "Swarmbly-9.0.1.dmg", "size": len(PAYLOAD),
              "browser_download_url":
                  "https://github.com/Sebastardito/SwarmblyApp/releases/"
-                 "download/v0.10.1/Swarmbly-0.10.1.dmg"},
+                 "download/v9.0.1/Swarmbly-9.0.1.dmg"},
             {"name": "SHA256SUMS", "size": 120,
              "browser_download_url":
                  "https://github.com/Sebastardito/SwarmblyApp/releases/"
-                 "download/v0.10.1/SHA256SUMS"},
+                 "download/v9.0.1/SHA256SUMS"},
         ],
     }
     data.update(overrides)
@@ -114,7 +114,7 @@ def test_check_shows_a_newer_release_and_records_the_egress(app_state,
                                                             monkeypatch):
     data = checked(app_state, monkeypatch)
     assert data["banner"] is True
-    assert data["latest"]["version"] == "0.10.1"
+    assert data["latest"]["version"] == "9.0.1"
     assert data["latest"]["is_newer"] is True
     assert data["latest"]["notes_url"].startswith("https://github.com/")
     # The sanitised status never carries asset URLs.
@@ -136,9 +136,9 @@ def test_the_release_check_is_allowed_as_a_content_free_third_party_call():
 def test_dismiss_hides_the_banner_until_the_next_version(app_state, monkeypatch):
     checked(app_state, monkeypatch)
     assert app_state.updates.banner() is True
-    data = app_state.updates.dismiss("0.10.1")
+    data = app_state.updates.dismiss("9.0.1")
     assert data["banner"] is False
-    assert app_state.config.get("updates.dismissed_version") == "0.10.1"
+    assert app_state.config.get("updates.dismissed_version") == "9.0.1"
 
 
 def test_download_is_written_only_after_the_checksum_matches(app_state,
@@ -146,14 +146,14 @@ def test_download_is_written_only_after_the_checksum_matches(app_state,
     checked(app_state, monkeypatch)
     monkeypatch.setattr(app_state.updates, "_http_text",
                         lambda url, limit:
-                        f"{DIGEST}  Swarmbly-0.10.1.dmg\n")
+                        f"{DIGEST}  Swarmbly-9.0.1.dmg\n")
     monkeypatch.setattr(app_state.updates, "_http_chunks",
                         lambda url, limit: iter([PAYLOAD]))
-    saved = app_state.updates.download("Swarmbly-0.10.1.dmg")
+    saved = app_state.updates.download("Swarmbly-9.0.1.dmg")
     assert saved["installed"] is False
     assert saved["sha256"] == DIGEST
     assert saved["bytes"] == len(PAYLOAD)
-    target = app_state.dirs.root / "downloads" / "Swarmbly-0.10.1.dmg"
+    target = app_state.dirs.root / "downloads" / "Swarmbly-9.0.1.dmg"
     assert target.read_bytes() == PAYLOAD
     assert target.stat().st_mode & 0o777 == 0o600
     receipt = app_state.updates.status()["receipts"][-1]
@@ -163,11 +163,11 @@ def test_download_is_written_only_after_the_checksum_matches(app_state,
 def test_a_checksum_mismatch_leaves_no_file(app_state, monkeypatch):
     checked(app_state, monkeypatch)
     monkeypatch.setattr(app_state.updates, "_http_text",
-                        lambda url, limit: f"{'0' * 64}  Swarmbly-0.10.1.dmg\n")
+                        lambda url, limit: f"{'0' * 64}  Swarmbly-9.0.1.dmg\n")
     monkeypatch.setattr(app_state.updates, "_http_chunks",
                         lambda url, limit: iter([b"tampered"]))
     with pytest.raises(UpdateError) as exc:
-        app_state.updates.download("Swarmbly-0.10.1.dmg")
+        app_state.updates.download("Swarmbly-9.0.1.dmg")
     assert exc.value.code == "checksum_mismatch"
     downloads = app_state.dirs.root / "downloads"
     assert not list(downloads.glob("*.dmg"))
@@ -176,13 +176,13 @@ def test_a_checksum_mismatch_leaves_no_file(app_state, monkeypatch):
 
 def test_a_release_without_checksums_is_refused(app_state, monkeypatch):
     payload = release(assets=[{
-        "name": "Swarmbly-0.10.1.dmg", "size": 3,
+        "name": "Swarmbly-9.0.1.dmg", "size": 3,
         "browser_download_url":
             "https://github.com/Sebastardito/SwarmblyApp/releases/download/"
-            "v0.10.1/Swarmbly-0.10.1.dmg"}])
+            "v9.0.1/Swarmbly-9.0.1.dmg"}])
     checked(app_state, monkeypatch, payload)
     with pytest.raises(UpdateError) as exc:
-        app_state.updates.download("Swarmbly-0.10.1.dmg")
+        app_state.updates.download("Swarmbly-9.0.1.dmg")
     assert exc.value.code == "checksum_missing"
 
 
@@ -198,12 +198,12 @@ def test_api_check_dismiss_and_download(app_state, monkeypatch):
     assert checked_response.status_code == 200, checked_response.text
     assert checked_response.json()["banner"] is True
     monkeypatch.setattr(app_state.updates, "_http_text",
-                        lambda url, limit: f"{DIGEST}  Swarmbly-0.10.1.dmg\n")
+                        lambda url, limit: f"{DIGEST}  Swarmbly-9.0.1.dmg\n")
     monkeypatch.setattr(app_state.updates, "_http_chunks",
                         lambda url, limit: iter([PAYLOAD]))
     downloaded = client.post("/api/updates/download",
-                            json={"name": "Swarmbly-0.10.1.dmg"})
+                            json={"name": "Swarmbly-9.0.1.dmg"})
     assert downloaded.status_code == 200, downloaded.text
     assert downloaded.json()["installed"] is False
-    dismissed = client.post("/api/updates/dismiss", json={"version": "0.10.1"})
+    dismissed = client.post("/api/updates/dismiss", json={"version": "9.0.1"})
     assert dismissed.json()["banner"] is False

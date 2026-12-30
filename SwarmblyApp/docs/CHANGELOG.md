@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.11.0b1 — Your own model divides the request (30 December 2026)
+
+Until now a request was divided only when it looked like a numbered list, or
+had English cues. «Create three scripts that work together» was «not
+decomposable», and so was almost everything outside English. On 240 texts in
+10 languages the rules recognised 4 of 80 requests that divide; two local
+models recognised 78 each.
+
+- **The local model decides, in any language**, whether a request divides, is
+  better answered in one go, or is personal, and writes the parts
+  (`swarmbly_v0.understand`, SwarmblyCore 0.2.0). `swarm.understand` switches
+  it off.
+- **Only the parts travel, never your request.** Nothing is copied from it into
+  what goes with them.
+- **You can correct the parts** or remove them in the card before sending. What
+  you wrote is what is sent, without a second question.
+- **Parts that must fit together** agree first on names and formats, and a part
+  that needs another receives its result.
+- **Your computer works too**, next to the others, and its model writes one
+  answer from the results. An answer with figures that no result holds is
+  replaced by the results as they came; code is never rewritten.
+- **How it was shared**, under the answer: each part, who answered it, and what
+  came back.
+- **Automatic** sends the parts to your circles only if neither the model nor the
+  word lists see anything personal; what no model could read stays here. What
+  the model keeps is not searched in public sources either, and it also reads
+  the steps of a team and the document passages of a list before they leave.
+  The models still miss many personal requests (LIMITATIONS 55).
+- **Questions about your documents** or about pages you asked to read are not
+  divided: the other computers do not have them.
+
+Not measured: whether sharing gives better answers than one good local model.
+The parts are not checked against sources yet (LIMITATIONS 58).
+
 ## 0.10.0b8 — Paired computers find each other again (30 December 2026)
 
 After an update of both Macs, one showed the other as «unreachable: older

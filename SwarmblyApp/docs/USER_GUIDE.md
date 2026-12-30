@@ -2,7 +2,7 @@
 
 How to use Swarmbly App once it is running. Installing it is in [INSTALL.md](INSTALL.md), or, for the whole distribution, in the [Swarmbly AI installer](https://github.com/Sebastardito/SwarmblyAI/blob/main/docs/INSTALL.md).
 
-> **Updated for 0.10.0b8** (December 2026) · **[English](#english)** · **[Español](#español)** · What is partial or unmeasured: [Known limitations](LIMITATIONS.md).
+> **Updated for 0.11.0b1** (December 2026) · **[English](#english)** · **[Español](#español)** · What is partial or unmeasured: [Known limitations](LIMITATIONS.md).
 
 ---
 
@@ -28,7 +28,7 @@ Type a message and press **Send** (Enter; Shift+Enter for a new line). Answers s
 | Mode | What happens |
 |---|---|
 | Local | Answered on this computer only |
-| Swarm LAN | Itemised requests may be shared with authenticated computers of your network or your circles; everything else is answered here |
+| Swarm LAN | A request that divides may be shared with authenticated computers of your network or your circles; everything else is answered here |
 | Automatic | Shared only when the request splits cleanly and workers are available |
 | Swarm Internet (Phase 3) | An open internet swarm is not available. Members of your trusted circles on other networks are already reached through the circle's relay (section 6) with *Swarm LAN* or *Automatic* |
 
@@ -36,11 +36,19 @@ Two conditions must hold before anything is shared: a swarm mode **and** a priva
 
 **Reasoning.** Models that can reason (qwen3.5, for example) think before they answer. The **Reasoning** selector next to the model chooses *Auto*, *Think* or *Don't think* for each message; it is passed only to models that support it, and short helper calls never reason. The budget is in Settings → Models (6,144 tokens by default). Every call asks Ollama for the context window it needs, within Settings → Models → minimum and maximum context (8,192 and 32,768 by default); a prompt that still filled the window is flagged in the answer's metadata.
 
-**What gets shared.** Swarmbly fragments the *problem*: only requests with a structure are split, such as a list of items to process one by one or questions tied to the material that answers them. A good first test:
+**What gets shared.** Swarmbly divides the *problem*, not the model. When another computer could help, your own model reads the request first, in any language, and decides:
 
-> Extract one key fact per item from the following list of five items: apples, bridges, comets, drums, electrons. List 5 bullet points, one per item, separately.
+| It sees | What happens |
+|---|---|
+| Something personal, or a secret | Answered here |
+| Something better answered in one go (a poem, a proof, one fact) | Answered here |
+| Two or more parts (several items, things to compare, sections, programs that fit together) | It writes the parts |
 
-In Spanish (or on one line) this works too: «Para cada uno de los siguientes países, indica solo el nombre de su capital: 1. Perú 2. Chile 3. Kenia 4. Noruega 5. Japón». Say the operation first and make it per item («for each», «para cada»). Free prose ("write an essay about …") and one program in linked parts ("three scripts that work together") are answered locally, whole, and the processing record says why. Messages with attachments are answered locally too.
+The other computers receive **only the parts**, never your request. In Manual the card shows them and **you can correct the text of a part or remove it** before sending. If the parts must fit together, a line says what they all agree on, such as the names of the files. Your computer works on parts too, and its model writes the final answer; results that hold code are shown as they came. *How it was shared*, under the answer, shows who answered each part. A good first test:
+
+> Create three Python scripts that work together: the first fills the missing data of a CSV with NA, the second sorts by the first two columns and the third exports to TSV and XLSX.
+
+A numbered list with one task per item keeps its own path, with a vote per item. Questions about your documents, about pages you asked to read, or with attachments are answered here. `swarm.understand` switches the reading of requests off; then only the older rules divide.
 
 **What do you want to do?** An empty conversation offers five recipes:
 
@@ -102,13 +110,13 @@ Swarmbly never sends your question to a search engine on its own.
 
 | Step | Manual (default) | Automatic |
 |---|---|---|
-| Parts of a request to other computers | Shows the exact text and who receives it, and waits | Sends them |
+| Parts of a request to other computers | Shows the parts and who receives them, lets you correct them, and waits | Sends them to your circles, if neither your model nor the word lists see anything personal; what no model could read stays here |
 | Names looked up in public sources | Shows the names, and any words of the question added to them, and waits | Looks them up |
 | Online search | Offers the query; you can edit it | Searches when the question needs public or current facts, and reads the trusted sites |
 | What the app recognises as personal or sensitive | Stays here; public lookups are asked | Stays here; public lookups are offered, not made |
 | Tools, code, saving to memory, downloads | Asks | Asks |
 
-Automatic aims at the best supported answer without interrupting you. The price: the app recognises little personal text ([limitation 55](LIMITATIONS.md)), so some can leave without you seeing it. An answer in which it took a step by itself carries the *automatic* label, and its receipt says what left. A yes or a no covers one question only.
+Automatic aims at the best supported answer without interrupting you. The price: the app misses a good part of personal text ([limitation 55](LIMITATIONS.md)), so some can leave without you seeing it. An answer in which it took a step by itself carries the *automatic* label, and its receipt says what left. A yes or a no covers one question only.
 
 ### 4. Explore processing
 
@@ -268,7 +276,7 @@ El **Modo** decide dónde puede procesarse un mensaje:
 | Modo | Qué pasa |
 |---|---|
 | Local | Se responde solo en esta computadora |
-| Enjambre LAN | Las peticiones con ítems pueden compartirse con computadoras autenticadas de tu red o de tus círculos; lo demás se responde aquí |
+| Enjambre LAN | Una petición que se puede dividir puede compartirse con computadoras autenticadas de tu red o de tus círculos; lo demás se responde aquí |
 | Automático | Se comparte solo cuando la petición se divide limpiamente y hay trabajadores disponibles |
 | Enjambre por internet (Fase 3) | Un enjambre abierto por internet no está disponible. A los miembros de tus círculos en otras redes ya se llega a través del relé del círculo (sección 6) con *Enjambre LAN* o *Automático* |
 
@@ -276,11 +284,19 @@ Para compartir algo hacen falta dos condiciones: un modo de enjambre **y** un ni
 
 **Razonamiento.** Los modelos que razonan (qwen3.5, por ejemplo) piensan antes de responder. El selector **Razonamiento**, junto al modelo, elige *Automático*, *Pensar* o *No pensar* para cada mensaje; solo se pasa a los modelos que lo admiten, y las llamadas auxiliares cortas nunca razonan. El presupuesto está en Ajustes → Modelos (6.144 tokens por defecto). Cada llamada pide a Ollama la ventana de contexto que necesita, dentro del mínimo y el máximo de Ajustes → Modelos (8.192 y 32.768 por defecto); un prompt que aun así llenó la ventana se marca en los metadatos de la respuesta.
 
-**Qué se comparte.** Swarmbly fragmenta el *problema*: solo se dividen las peticiones con estructura, como una lista de ítems que procesar uno a uno o preguntas ligadas al material que las responde. Una buena primera prueba:
+**Qué se comparte.** Swarmbly divide el *problema*, no el modelo. Cuando otra computadora podría ayudar, tu propio modelo lee antes la petición, en cualquier idioma, y decide:
 
-> Extract one key fact per item from the following list of five items: apples, bridges, comets, drums, electrons. List 5 bullet points, one per item, separately.
+| Qué ve | Qué pasa |
+|---|---|
+| Algo personal, o un secreto | Se responde aquí |
+| Algo que sale mejor de una vez (un poema, una demostración, un dato) | Se responde aquí |
+| Dos o más partes (varios ítems, cosas que comparar, secciones, programas que encajan) | Escribe las partes |
 
-En español (o en una sola línea) también funciona: «Para cada uno de los siguientes países, indica solo el nombre de su capital: 1. Perú 2. Chile 3. Kenia 4. Noruega 5. Japón». Di primero la operación y que sea por ítem («para cada», «for each»). La prosa libre («escribe un ensayo sobre …») y un programa en partes vinculadas («tres scripts que trabajan juntos») se responden localmente, enteros, y el registro del procesamiento dice por qué. Los mensajes con adjuntos también se responden localmente.
+Las otras computadoras reciben **solo las partes**, nunca tu petición. En Manual la tarjeta las muestra y **puedes corregir el texto de una parte o quitarla** antes de enviar. Si las partes deben encajar, una línea dice lo que todas acuerdan, como los nombres de los archivos. Tu computadora también trabaja en las partes, y su modelo escribe la respuesta final; los resultados con código se muestran como llegaron. *Cómo se repartió*, bajo la respuesta, enseña quién respondió cada parte. Una buena primera prueba:
+
+> Crea tres scripts de Python que trabajen juntos: el primero rellena con NA los datos que faltan en un CSV, el segundo ordena por las dos primeras columnas y el tercero exporta a TSV y XLSX.
+
+Una lista numerada con una tarea por ítem conserva su propio camino, con un voto por ítem. Las preguntas sobre tus documentos, sobre páginas que pediste leer o con adjuntos se responden aquí. `swarm.understand` apaga la lectura de las peticiones; entonces solo dividen las reglas anteriores.
 
 **¿Qué quieres hacer?** Una conversación vacía ofrece cinco recetas:
 
@@ -342,13 +358,13 @@ Swarmbly nunca envía tu pregunta a un buscador por su cuenta.
 
 | Paso | Manual (la que viene puesta) | Automática |
 |---|---|---|
-| Partes de una petición a otras computadoras | Muestra el texto exacto y quién lo recibe, y espera | Las envía |
+| Partes de una petición a otras computadoras | Muestra las partes y quién las recibe, te deja corregirlas, y espera | Las envía a tus círculos, si ni tu modelo ni las listas ven algo personal; lo que ningún modelo pudo leer se queda aquí |
 | Nombres que se consultan en fuentes públicas | Muestra los nombres, y las palabras de la pregunta que se les añadan, y espera | Los consulta |
 | Búsqueda en línea | Ofrece la búsqueda; puedes editarla | Busca cuando la pregunta necesita datos públicos o actuales, y lee los sitios de confianza |
 | Lo que la app reconoce como personal o sensible | Se queda aquí; las consultas públicas se preguntan | Se queda aquí; las consultas públicas se ofrecen, no se hacen |
 | Herramientas, código, guardar en la memoria, descargas | Pregunta | Pregunta |
 
-Automática busca la respuesta mejor respaldada sin interrumpirte. El precio: la app reconoce poco texto personal ([limitación 55](LIMITATIONS.md)), así que puede salir algo sin que lo veas. Una respuesta en la que dio un paso por su cuenta lleva la etiqueta *automática*, y su recibo dice qué salió. Un sí o un no vale para una sola pregunta.
+Automática busca la respuesta mejor respaldada sin interrumpirte. El precio: a la app se le escapa buena parte del texto personal ([limitación 55](LIMITATIONS.md)), así que puede salir algo sin que lo veas. Una respuesta en la que dio un paso por su cuenta lleva la etiqueta *automática*, y su recibo dice qué salió. Un sí o un no vale para una sola pregunta.
 
 ### 4. Explorar el procesamiento
 

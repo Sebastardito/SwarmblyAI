@@ -26,12 +26,15 @@ import unicodedata
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
-# ``ask(preview) -> bool``: True only when the person said yes to this preview.
-AskToSend = Callable[[dict[str, Any]], bool]
+# ``ask(preview)``: True only when the person said yes to this preview. For the
+# parts of a split it may be a dict with the parts as the person corrected them.
+AskToSend = Callable[[dict[str, Any]], Any]
 
 DECLINED = "you chose not to send it: answered on this device"
 PERSONAL = ("this looks personal, and in Automatic that stays here: "
             "answered on this device")
+UNREAD = ("your model could not tell whether it is personal, and in Automatic that "
+          "stays here: answered on this device")
 NOT_ASKED = ("nobody was asked for permission to send it: answered on this device")
 
 

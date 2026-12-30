@@ -12,6 +12,7 @@ exactly like remote ones.
 from __future__ import annotations
 
 import asyncio
+import threading
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -53,11 +54,16 @@ class LocalPool:
 
     async def dispatch(self, message: dict[str, Any], timeout_s: float) -> dict[str, Any]:
         loop = asyncio.get_running_loop()
+        stop = threading.Event()        # the thread outlives a cancelled task
         try:
             reply = await asyncio.wait_for(
                 loop.run_in_executor(None, egress.carry(self.worker.execute_local), message,
-                                     self.models, timeout_s), timeout_s + 5)
+                                     self.models, timeout_s, stop), timeout_s + 5)
+        except asyncio.CancelledError:
+            stop.set()
+            raise
         except asyncio.TimeoutError:
+            stop.set()
             raise PeerError("E_DEADLINE", "local model timeout") from None
         if reply.get("type") == "error":
             raise PeerError(str(reply.get("code")), str(reply.get("detail")))
@@ -84,6 +90,12 @@ class Directory:
         if self.local is not None:
             self.peers = dict(self.peers)
             self.peers[self.local.peer.node_id] = self.local.peer
+
+    def add_local(self, pool: LocalPool) -> None:
+        """This computer joins the workers of a request already under way."""
+        self.local = pool
+        self.peers = dict(self.peers)
+        self.peers[pool.peer.node_id] = pool.peer
 
     def available_workers(self, kind: str = "generate") -> list[Any]:
         out = []

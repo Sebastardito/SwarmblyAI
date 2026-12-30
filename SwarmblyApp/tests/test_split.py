@@ -1,0 +1,342 @@
+"""0.11.0: the local model divides a request, in any language, and joins it.
+
+Two computers in one circle. The scripted model answers three things: how to
+divide a request, a part, and the final answer. Everything is invented.
+"""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from swarmbly_app.engine import understanding
+from swarmbly_app.inference.base import GenerationResult
+from test_consent import ask, finished, message
+from test_relay import join_circle, make_node
+
+pytestmark = [pytest.mark.real_consent, pytest.mark.real_split]
+
+SECRET = "Vamos a cerrar Fabriluz en junio y nadie lo sabe."
+REQUEST = "Compara el corcho y la lana para aislar un techo y recomienda uno."
+SPLIT = {"language": "Spanish", "decision": "split", "shared": "", "parts": [
+    {"task": "Explica cómo aísla el corcho.", "needs": []},
+    {"task": "Explica cómo aísla la lana.", "needs": []},
+    {"task": "Recomienda el corcho o la lana para un techo.", "needs": [1, 2]}]}
+
+
+class Scripted:
+    name = "scripted"
+
+    def __init__(self, split, final="Corcho: 0,04. Lana: 0,035. Mejor la lana."):
+        self.split, self.final = split, final
+        self.asked: list[str] = []       # requests it was asked to read
+        self.parts: list[str] = []       # prompts of the parts it worked on
+        self.finals: list[str] = []
+
+    def available(self):
+        return True
+
+    def list_models(self):
+        return ["fake-model:1b"]
+
+    def stream_chat(self, messages, *, model, max_tokens=1024, temperature=0.2,
+                    on_delta=None, interrupt=None, system=None, schema=None,
+                    helper=False, **kw):
+        first, last = messages[0]["content"], messages[-1]["content"]
+        if first.startswith("You decide how a request"):
+            assert schema is not None and helper
+            self.asked.append(last)
+            text = self.split if isinstance(self.split, str) else json.dumps(self.split)
+        elif first.startswith("Other helpers worked"):
+            self.finals.append(last)
+            return GenerationResult(text=self.final, model=model,
+                                    finish_reason=getattr(self, "finish", "stop"))
+        else:
+            self.parts.append(last)
+            text = "Aísla 0,035." if "lana" in last else "Aísla 0,04."
+        if on_delta:
+            on_delta(text)
+        return GenerationResult(text=text, model=model, completion_tokens=5, total_ms=3)
+
+
+@pytest.fixture()
+def pair(tmp_path, monkeypatch):
+    from swarmbly_app.chat import ChatService
+    monkeypatch.setattr(ChatService, "_personal_request", lambda self, *a, **k: False)
+    owner, _ = make_node(tmp_path, "owner", worker=True)
+    member, _ = make_node(tmp_path, "member")
+    here, there = Scripted(SPLIT), Scripted("never asked")
+    member.backends.resolve = lambda cfg=None: here
+    owner.backends.resolve = lambda cfg=None: there
+    member.orchestrator = None
+    for state in (owner, member):
+        state.config.update({"evidence.enabled": False, "compose.verify": False})
+    sent: list[dict] = []
+    real = member.nodes.dispatch_async
+
+    async def spy(node_id, packet, *args, **kw):
+        sent.append(json.loads(json.dumps(packet, default=str)))
+        return await real(node_id, packet, *args, **kw)
+    member.nodes.dispatch_async = spy
+    try:
+        join_circle(owner, member)
+        yield member, here, there, sent
+    finally:
+        member.stop()
+        owner.stop()
+
+
+def travelled(sent):
+    return "\n".join(json.dumps(p, ensure_ascii=False) for p in sent)
+
+
+def test_the_person_sees_the_parts_and_only_they_travel(pair):
+    member, here, there, sent = pair
+    conv, mid, card = ask(member, REQUEST)
+    assert [p["task"] for p in card["proposal"]["parts"]] == [p["task"] for p in SPLIT["parts"]]
+    assert sent == [] and there.parts == []
+    assert member.chat.answer_send(conv, mid, card["id"], True)
+    done = finished(member, conv, mid)
+    assert done["meta"]["executed"] == "distributed", done["meta"]
+    assert done["content"] == here.final
+    assert REQUEST in here.finals[0] and "0,035" in here.finals[0]
+    swarm = done["meta"]["swarm"]
+    assert swarm["final"]["by"] == "local_model"
+    assert [p["needs"] for p in swarm["parts"]] == [[], [], [1, 2]]
+    assert all(p["text"] and p["status"] == "completed" for p in swarm["parts"])
+    # both computers worked, and the request itself never left
+    assert {p["here"] for p in swarm["parts"]} == {True, False}
+    assert sent and REQUEST not in travelled(sent)
+
+
+def test_what_the_parts_leave_out_stays_here(pair):
+    member, here, _there, sent = pair
+    here.split = {"language": "Spanish", "decision": "split", "shared": "", "parts": [
+        {"task": "Da un dato de la bombilla de sodio.", "needs": []},
+        {"task": "Da un dato de la bombilla de xenón.", "needs": []}]}
+    conv, mid, card = ask(member, f"{SECRET} Da un dato de la bombilla de sodio y la de xenón.")
+    shown = json.dumps({**card, "destinations": []}, ensure_ascii=False)
+    assert "Fabriluz" not in shown and "junio" not in shown
+    member.chat.answer_send(conv, mid, card["id"], True)
+    finished(member, conv, mid)
+    assert sent and "Fabriluz" not in travelled(sent) and "junio" not in travelled(sent)
+
+
+def test_the_corrected_parts_travel_and_nobody_asks_twice(pair):
+    member, _here, _there, sent = pair
+    conv, mid, card = ask(member, REQUEST)
+    assert member.chat.answer_send(conv, mid, card["id"], True, {"parts": [
+        {"part": 1, "task": "Explica cómo aísla el corcho negro."},
+        {"part": 3, "task": "Recomienda un aislante."}], "shared": ""})
+    done = finished(member, conv, mid)
+    parts = done["meta"]["swarm"]["parts"]
+    assert [(p["task"], p["needs"]) for p in parts] == [
+        ("Explica cómo aísla el corcho negro.", []), ("Recomienda un aislante.", [1])]
+    assert done["meta"]["swarm"]["router"]["edited"] is True
+    assert "aísla la lana" not in travelled(sent)
+
+
+@pytest.mark.parametrize("rows", [[], [{"part": 9, "task": "x"}], [{"part": 1, "task": " "}],
+                                  [{"part": 1, "task": "a"}, {"part": 1, "task": "b"}]])
+def test_a_correction_that_cannot_be_used_leaves_the_question_open(pair, rows):
+    member, _here, _there, sent = pair
+    conv, mid, card = ask(member, REQUEST)
+    with pytest.raises(ValueError):
+        member.chat.answer_send(conv, mid, card["id"], True, {"parts": rows, "shared": ""})
+    assert message(member, conv, mid)["meta"]["status"] == "awaiting_send" and sent == []
+    assert member.chat.answer_send(conv, mid, card["id"], False)
+    assert finished(member, conv, mid)["meta"]["executed"] == "local" and sent == []
+
+
+@pytest.mark.parametrize("mode", ["manual", "automatic"])
+def test_what_the_model_calls_personal_stays_here_without_a_question(pair, mode):
+    member, here, _there, sent = pair
+    here.split = {"language": "Spanish", "decision": "personal", "shared": "", "parts": []}
+    conv, mid, card = ask(member, REQUEST, supervision_mode=mode)
+    done = finished(member, conv, mid)
+    assert not card and sent == []
+    assert done["meta"]["local_reason"] == understanding.PERSONAL
+
+
+def test_automatic_sends_the_parts_without_asking(pair):
+    member, _here, _there, sent = pair
+    conv, mid, card = ask(member, REQUEST, supervision_mode="automatic")
+    done = finished(member, conv, mid)
+    assert not card and done["meta"]["executed"] == "distributed"
+    assert sent and REQUEST not in travelled(sent)
+
+
+def test_automatic_keeps_a_part_the_word_lists_recognise(pair):
+    from swarmbly_app.engine.consent import PERSONAL
+    member, here, _there, sent = pair
+    here.split = {"language": "Spanish", "decision": "split", "shared": "", "parts": [
+        {"task": "Da un consejo a mi hermana, que tiene cáncer.", "needs": []},
+        {"task": "Explica cómo aísla la lana.", "needs": []}]}
+    conv, mid, _card = ask(member, REQUEST, supervision_mode="automatic")
+    done = finished(member, conv, mid)
+    assert sent == [] and done["meta"]["local_reason"] == PERSONAL
+
+
+def test_automatic_does_not_send_what_no_model_could_read(pair):
+    from swarmbly_app.engine.consent import UNREAD
+    member, here, _there, sent = pair
+    here.split = "no sé"
+    conv, mid, _card = ask(member, "For each word, give its plural:\n1. fox\n2. ox\n3. mouse",
+                           supervision_mode="automatic")
+    done = finished(member, conv, mid)
+    assert sent == [] and done["meta"]["local_reason"] == UNREAD
+    # in Manual the person reads it, so the older rules may still propose it
+    conv, mid, card = ask(member, "For each word, give its plural:\n1. fox\n2. ox\n3. mouse")
+    assert card and "proposal" not in card
+    member.chat.answer_send(conv, mid, card["id"], False)
+    finished(member, conv, mid)
+
+
+def test_a_whole_request_is_not_divided(pair):
+    member, here, _there, sent = pair
+    here.split = {"language": "Spanish", "decision": "whole", "shared": "", "parts": []}
+    conv, mid, card = ask(member, REQUEST)
+    done = finished(member, conv, mid)
+    assert not card and sent == [] and done["meta"]["local_reason"] == understanding.WHOLE
+
+
+def test_nobody_is_asked_to_read_when_nothing_could_leave(pair):
+    member, here, _there, _sent = pair
+    member.config.update({"privacy": {"tier": "LOCAL"}})
+    conv, mid, _card = ask(member, REQUEST)
+    finished(member, conv, mid)
+    assert here.asked == []
+
+
+# -- the last step ----------------------------------------------------------------------
+PARTS = [("Capital de Perú", "Lima, 10 millones"), ("Capital de Kenia", "Nairobi, 4,4 millones")]
+
+
+def final(text, parts=PARTS):
+    model = Scripted(SPLIT, final=text)
+    return understanding.final_answer("Dame las dos capitales", parts, [], "Spanish", model, "m", 500)
+
+
+def test_the_answer_is_written_from_the_results():
+    text, report = final("Lima tiene 10 millones y Nairobi 4,4 millones.")
+    assert report["by"] == "local_model" and text.startswith("Lima")
+
+
+@pytest.mark.parametrize("text", ["Lima tiene 10 millones y Nairobi 4,4, y Quito 1978.",
+                                  "Lima, 10 millones; Nairobi, 44 millones.",
+                                  "Lima, 10 millones; Nairobi, 9 millones.",
+                                  "Lima y Nairobi.", ""])
+def test_a_final_answer_that_invents_or_loses_figures_is_not_used(text):
+    answer, report = final(text)
+    assert report["by"] == "joined" and "Lima, 10 millones" in answer and "4,4" in answer
+
+
+def test_code_is_never_rewritten():
+    code = [("Uno", "```python\nprint(1)\n```"), ("Dos", "```python\nprint(2)\n```")]
+    answer, report = final("otra cosa", code)
+    assert report["why"] == "the results hold code"
+    assert "print(1)" in answer and "print(2)" in answer
+
+
+def test_a_backend_without_the_new_options_still_reads(tmp_path):
+    class Old:
+        def stream_chat(self, messages, *, model, max_tokens, temperature):
+            return GenerationResult(text=json.dumps(SPLIT), model=model)
+
+    class Role:                      # roles.py passes any name to its backend
+        def stream_chat(self, messages, **kw):
+            return Old().stream_chat(messages, **kw)
+    for stream in (Old(), Role()):
+        assert understanding.Reader(stream, "m").read(REQUEST).decision == "split"
+
+
+def test_without_a_model_the_older_rules_decide():
+    assert understanding.Reader(None, "m").read(REQUEST) is None
+    assert understanding.Reader(Scripted(SPLIT), "").read(REQUEST) is None
+
+
+def test_a_final_answer_that_was_cut_off_is_not_used():
+    model = Scripted(SPLIT, final="Lima tiene 10 millones y Nairobi 4,4 mill")
+    model.finish = "length"
+    answer, report = understanding.final_answer("Dame las dos", PARTS, [], "", model, "m", 4000)
+    assert report["by"] == "joined" and "4,4 millones" in answer
+
+
+def test_a_numbered_final_answer_is_fine():
+    text, report = final("1. Lima: 10 millones\n2. Nairobi: 4.4 millones")
+    assert report["by"] == "local_model", report
+
+
+# -- what the independent review of 30 December 2026 found --------------------------------
+@pytest.mark.parametrize("answer", ["personal", "unread"])
+def test_automatic_does_not_search_what_the_model_keeps(pair, monkeypatch, answer):
+    from swarmbly_app import web_search
+    member, here, _there, sent = pair
+    searched = []
+    monkeypatch.setattr(web_search, "search", lambda *a, **k: searched.append(a) or [])
+    member.config.update({"evidence.enabled": True})
+    here.split = ({"language": "Spanish", "decision": "personal", "shared": "", "parts": []}
+                  if answer == "personal" else "no sé")
+    text = "Busca artículos y estudios sobre el despido de embarazadas en Fabriluz."
+    conv, mid, card = ask(member, text, supervision_mode="automatic")
+    done = finished(member, conv, mid)
+    assert not card and sent == [] and searched == []
+    assert not done["meta"].get("web_search")
+
+
+def test_a_request_about_documents_or_pages_is_not_divided(pair):
+    member, _here, _there, sent = pair
+    for extra in ({"recipe": "documents"}, {"read_urls": ["https://example.org/a"]}):
+        conv, mid, card = ask(member, REQUEST, **extra)
+        finished(member, conv, mid)
+        assert not card and sent == []
+    conv, mid, card = ask(member, "Compara los métodos de los dos informes adjuntos.")
+    finished(member, conv, mid)
+    assert not card and sent == []
+
+
+def test_automatic_reads_the_steps_of_a_team_too(pair):
+    from swarmbly_app.teams import normalise_team
+    member, here, _there, sent = pair
+    team = normalise_team({"name": "T", "steps": [
+        {"id": "s1", "name": "A", "role": "", "instruction": "Fabriluz cierra en junio: {request}"}]})
+    real = here.stream_chat
+
+    def stream(messages, **kw):
+        here.split = {"language": "Spanish", "parts": [], "shared": "", "decision":
+                      "personal" if "Fabriluz" in messages[-1]["content"] else "whole"}
+        return real(messages, **{"model": "m", **kw})
+    here.stream_chat = stream
+    conv = member.chat.create_conversation(mode="lan")
+    member.chat.send(conv["id"], REQUEST, mode="lan", run_async=False, team=team,
+                     supervision_mode="automatic")
+    assert sent == []
+    assert member.chat.get_messages(conv["id"])[-1]["meta"]["executed"] == "local"
+
+
+def test_the_whole_request_pasted_into_a_part_is_refused_on_the_card(pair):
+    member, _here, _there, sent = pair
+    conv, mid, card = ask(member, REQUEST)
+    assert "request_text" not in card
+    with pytest.raises(ValueError):
+        member.chat.answer_send(conv, mid, card["id"], True, {
+            "parts": [{"part": 1, "task": f"Haz esto: {REQUEST}"}], "shared": ""})
+    member.chat.answer_send(conv, mid, card["id"], False)
+    finished(member, conv, mid)
+    assert sent == []
+
+
+def test_a_worker_that_leaves_after_the_yes_does_not_lose_the_answer(pair, monkeypatch):
+    from swarmbly_app.p2p.node import PeerError
+    member, here, _there, _sent = pair
+    member.config.update({"model": {"model_name": ""}})     # as after a first launch
+
+    async def gone(*_a, **_k):
+        raise PeerError("E_DISCONNECTED", "gone")
+    monkeypatch.setattr(member.nodes, "dispatch_async", gone)
+    conv, mid, card = ask(member, REQUEST)
+    member.chat.answer_send(conv, mid, card["id"], True)
+    done = finished(member, conv, mid)
+    assert done["meta"]["status"] == "done" and done["content"] == here.final
+    assert all(p["here"] for p in done["meta"]["swarm"]["parts"])
