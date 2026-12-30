@@ -149,6 +149,10 @@ class _Polite:
             rp = self._robots.get(origin)
         if not known:
             rp = urllib.robotparser.RobotFileParser()
+            from . import egress
+            egress.record(destino=host_of(url), clase=egress.THIRD_PARTY,
+                          tipo=egress.PUBLIC_QUERY, valor=f"{origin}/robots.txt",
+                          bytes=len(origin) + 11, motivo="permiso de lectura del sitio")
             try:
                 req = urllib.request.Request(origin + "/robots.txt",
                                              headers={"User-Agent": USER_AGENT})
@@ -538,6 +542,7 @@ def _load(url: str, cfg: dict[str, Any], fetcher: Fetcher | None) -> dict[str, A
     receipt (the address, which is what leaves this computer)."""
     from . import egress
     timeout = float(cfg.get("timeout_s", 10) or 10)
+    egress.require_public(url, host_of(url), page=True)
     egress.record(destino=host_of(url), clase=egress.THIRD_PARTY, tipo=egress.PUBLIC_QUERY,
                   valor=url[:300], bytes=len(url.encode("utf-8")),
                   motivo="lectura de página aprobada")
@@ -580,6 +585,8 @@ def read_page(url: str, question: str, cfg: dict[str, Any], *, extra_terms: list
     if fetcher is None and not _public_address(parts.hostname):
         out["status"] = "private_address"
         return out
+    from . import egress
+    egress.require_public(url, host_of(url), page=True)      # before robots.txt, too
     if cfg.get("respect_robots", True) and fetcher is None and not POLITE.allowed(url, timeout):
         out["status"] = "robots"
         return out

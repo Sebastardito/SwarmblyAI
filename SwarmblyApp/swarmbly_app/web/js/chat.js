@@ -1746,7 +1746,8 @@ const Chat = (() => {
     }
     if (meta.public_offer?.entities?.length) {
       // 3.1: nothing public was looked up; your yes is asked for this question only
-      const names = meta.public_offer.entities.join(", ");
+      const names = meta.public_offer.entities.join(", ")
+        + (meta.public_offer.topic ? ` + ${meta.public_offer.topic}` : "");
       actions.push(button(t("chat.publicOffer"), () => retry(m.id, { allow_public: true }), "small",
         { title: t("chat.publicOfferTitle").replace("{names}", names) }));
     }

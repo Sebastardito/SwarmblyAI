@@ -249,6 +249,12 @@ node key can spend that node's receipts until the owner revokes the member
   `Directory.dispatch_async`, the only door to another computer, refuses any
   packet it does not cover (`E_NO_CONSENT`). It never reads the text, so it
   works the same in every language.
+- **Public door (0.10.0b7):** `egress.PublicDoor` lives in the context of one
+  chat request. `record_public_query` and `require_public`, which every public
+  request passes, refuse words that were neither approved (`door.approve`) nor
+  learned from a public answer. An approved search opens `public_search`, in
+  which its variants, filters and result pages are free. Outside a chat request
+  (a button of its own, the network's search role) there is no door.
 - **Supervision (0.10.0b5):** `supervision.py` holds one choice. *Manual*
   asks before packets, lookups and searches (`ChatService._ask_to_send`, one
   open question at a time, bound to its id); *automatic* answers those

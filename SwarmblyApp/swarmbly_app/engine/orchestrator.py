@@ -1319,27 +1319,36 @@ class Orchestrator:
         remote = [w for w in directory.available_workers()
                   if getattr(w, "source", "") != "local"]
         lookups = lookup["names"]
-        asks_lookup = bool(lookups) and supervision.asks_lookup(cfg, personal=False)
+        # A search step this computer runs itself sends its query to public
+        # sources: it is a lookup like the others.
+        searches = [p.instruction for tid, p in plans.items()
+                    if p.role == "search" and tid in packets]
 
-        def lookup_agreed() -> bool:
-            """The lookups on their own, when no text is sent with them."""
-            if not asks_lookup:
+        def lookup_agreed(names: list[str]) -> bool:
+            """The lookups on their own, when no text is sent with them. The
+            caller's ``ask`` knows the settings and the mode."""
+            if not names:
                 return True
-            agreed = ask is not None and ask(
-                {"kind": "lookup", "lookups": lookups, "topic": lookup["topic"]}) is True
+            if ask is None:
+                return not supervision.asks_lookup(cfg, personal=False)
+            agreed = ask({"kind": "lookup", "lookups": names,
+                          "topic": lookup["topic"]}) is True
             if cancel is not None and cancel.is_set():
                 raise Cancelled("interrupted by the user")
             return agreed
 
         if not remote or not packets:
             directory.allowed_remote = set()
-            return {"remote": False, "lookups": lookup_agreed(),
+            return {"remote": False, "lookups": lookup_agreed(lookups + searches),
                     "how": "not needed: this computer's models answer it"}
         nodes = {str(w.node_id) for w in remote}
+        off = not bool((cfg.get("privacy") or {}).get("ask_before_sending", True))
         how = "off in settings"
-        if bool((cfg.get("privacy") or {}).get("ask_before_sending", True)):
-            if ask is None:
-                raise SendDeclined(NOT_ASKED)
+        if ask is None and not off:
+            raise SendDeclined(NOT_ASKED)
+        if ask is not None:
+            # Also with the question switched off: Automatic keeps what looks
+            # personal, and only the caller knows the mode.
             destinations = []
             for node_id in sorted(nodes):
                 try:
@@ -1360,10 +1369,11 @@ class Orchestrator:
                 raise Cancelled("interrupted by the user")
             if not agreed:
                 raise SendDeclined(DECLINED)
-            how = "approved by the person"
-            agreed_lookup = True          # the same card listed the names
-        else:
-            agreed_lookup = lookup_agreed()
+            if not off:
+                how = "approved by the person"
+        # the card that showed the text listed the names too
+        agreed_lookup = (lookup_agreed(lookups + searches)
+                         if off or ask is None else True)
         directory.allowed_remote = nodes
         return {"remote": True, "how": how, "lookups": agreed_lookup}
 

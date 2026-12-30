@@ -609,7 +609,9 @@ class WorkerService:
             from ..engine.providers import _get
             return _get(url, timeout_s, user_agent)
 
-        with egress.request_ledger(attempt_id) as ledger:
+        # A step of the requester's own team can run here too: then its query
+        # must be one the person approved (egress.PublicDoor).
+        with egress.request_ledger(attempt_id) as ledger, egress.public_search(query):
             found = web_search.search(query, ev_cfg, lang=lang, recent=False,
                                       limit=MAX_SEARCH_RESULTS, fetch=fetch)
             events = [dict(event) for event in ledger.events]

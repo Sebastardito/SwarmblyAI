@@ -115,6 +115,8 @@ class ActiveRequest:
     can_ask: bool = True           # False when the caller waits for the answer itself
     lookup_refused: bool = False   # a no to looking names up, or to a card that listed them
     lookup_names: set[str] = field(default_factory=set)   # names approved for a lookup
+    door: egress.PublicDoor = field(default_factory=egress.PublicDoor)
+    public_offer: dict[str, Any] | None = None   # what the pressed button listed
     send_answer: bool | None = None
     send_asked: threading.Event = field(default_factory=threading.Event)
     send_id: str = ""              # the question being shown; an answer must name it
@@ -374,7 +376,8 @@ class ChatService:
              read_pages: str = "",
              read_urls: list[str] | None = None,
              supervision_mode: str = "",
-             web_automatic: bool = False) -> tuple[dict[str, Any], dict[str, Any]]:
+             web_automatic: bool = False,
+             public_offer: dict[str, Any] | None = None) -> tuple[dict[str, Any], dict[str, Any]]:
         """Store the user message and start generation.
 
         Returns ``(user_message, assistant_message)``; when ``run_async`` the
@@ -426,11 +429,16 @@ class ChatService:
             use_tools=bool(use_tools), task=text, lang=request_lang)
         request.supervision = supervision.mode(cfg, supervision_mode)
         request.can_ask = bool(run_async)
+        request.public_offer = public_offer
         if web_automatic and request.web_query:
             # the page searched without showing the query: the same rule as
             # everything Automatic does by itself
+            earlier = [str(m.get("content") or "") for m in self.db.get_messages(conversation_id)
+                       if m.get("role") == "user"][:-1]
+            told = f"{earlier[-1][:400]}\n{text}" if earlier and _is_follow_up(text) else text
             if (request.supervision != supervision.AUTOMATIC
-                    or _lane_for_receipt(text)["lane"] in _KEPT_LANES):
+                    or _lane_for_receipt(told)["lane"] in _KEPT_LANES
+                    or _lane_for_receipt(request.web_query)["lane"] in _KEPT_LANES):
                 request.web_query, request.allow_public = "", False
             else:
                 request.receipt_ctx["web_automatic"] = True
@@ -991,7 +999,10 @@ class ChatService:
         events_token = thinking.set_events(request.think_events)
         step_token = progress.set_sink(on_step)
         try:
-            with egress.request_ledger(request.request_id) as ledger:
+            if request.supervision == supervision.AUTOMATIC:
+                request.door.keeps = functools.partial(_automatic_keeps, request)
+            with egress.request_ledger(request.request_id) as ledger, \
+                    egress.public_door(request.door):
                 request.ledger = ledger
                 self._run_generation_inner(request, mode, model)
         finally:
@@ -1317,29 +1328,33 @@ class ChatService:
                 entities = public_entities(user_text, expansion, sources, max_entities, pairs)
                 # 3.1: about you (your documents, a personal or sensitive
                 # question) → a public lookup needs your yes for this question.
-                lane_now = request.receipt_ctx.get("lane")
-                about_you = lane_now in ("personal", "sensible")
-                automatic = request.supervision == supervision.AUTOMATIC
-                # automatic takes the step, except for what the lists
-                # recognise as personal: that one is offered, as before
-                needs_yes = about_you if automatic else supervision.asks_lookup(
-                    cfg, personal=bool(sources) or about_you)
+                about_you = request.receipt_ctx.get("lane") in _KEPT_LANES
+                if request.supervision == supervision.AUTOMATIC:
+                    # a name only the user's documents have may be unpublished
+                    entities = [e for e in entities
+                                if not str(e.get("from") or "").startswith("local passages")]
                 request.receipt_ctx["consent_required"] = bool(entities) and (
-                    needs_yes or bool(sources) or about_you)
+                    bool(sources) or about_you
+                    or supervision.asks_lookup(cfg, personal=False))
                 if request.web_query:
                     # the user approved one search with its own query: no other
                     # lookup in the same answer (both were labelled [W1]…, and
                     # the fusion template answered a Spanish question in English)
                     entities = []
-                elif entities and needs_yes and not request.allow_public and (
-                        automatic or not self._ask_to_send(request, {
-                            "kind": "lookup",
-                            # one question for both lookups of this answer
-                            "lookups": list(dict.fromkeys(
-                                [e.get("name", "") for e in entities] + batch_names)),
-                            "topic": batch["topic"]})):
-                    request.receipt_ctx["public_offer"] = [e.get("name", "") for e in entities]
-                    entities = []
+                elif entities:
+                    from .local_context import focus_words
+                    # one question for both lookups of this answer, with the
+                    # words the providers may add to a name
+                    names = list(dict.fromkeys(
+                        [e.get("name", "") for e in entities] + batch_names))
+                    topic = ", ".join(t for t in (
+                        batch["topic"], *focus_words(entities, expansion, known, user_text)) if t)
+                    if not self._ask_to_send(request, {
+                            "kind": "lookup", "lookups": names, "topic": topic,
+                            "personal": bool(sources) or about_you}):
+                        request.receipt_ctx["public_offer"] = names
+                        request.receipt_ctx["public_offer_topic"] = topic
+                        entities = []
                 if entities:
                     provider = self.public_provider
                     if provider is None:
@@ -1356,12 +1371,8 @@ class ChatService:
             batch_report = None
             if batch_names and not public_hits and not request.lookup_refused:
                 block = ""
-                # automatic always goes through the question: it is where what
-                # looks personal is kept
-                if (request.supervision != supervision.AUTOMATIC
-                        and not supervision.asks_lookup(cfg, personal=False)) \
-                        or self._ask_to_send(request, {"kind": "lookup", "lookups": batch_names,
-                                                       "topic": batch["topic"]}):
+                if self._ask_to_send(request, {"kind": "lookup", "lookups": batch_names,
+                                               "topic": batch["topic"]}):
                     try:
                         block, batch_report = local_batch(user_text, cfg, _lang(user_text))
                     except Exception:
@@ -1410,7 +1421,10 @@ class ChatService:
             if request.web_query or request.read_urls:
                 request.receipt_ctx["web_searched"] = True
                 web_cfg = dict(cfg.get("web") or {})
-                with egress.purpose(egress.PUBLIC_QUERY):
+                # approved by the person, or Automatic's own query
+                approved = " ".join([request.web_query, *request.read_urls])
+                request.door.approve(approved)
+                with egress.purpose(egress.PUBLIC_QUERY), egress.public_search(approved):
                     groups = {_fold_word(n): _fold_word(t) for t, eq in _public_gloss_pairs(gloss_pairs)
                               for n in [t, *[e.strip() for e in eq.split(",") if e.strip()]]}
                     if request.web_query:
@@ -1799,7 +1813,9 @@ class ChatService:
                 extra.setdefault("lce", {})["expansion"] = expansion.to_dict()
             if request.receipt_ctx.get("public_offer"):
                 # nothing was looked up: the answer offers to repeat it with a lookup
-                extra["public_offer"] = {"entities": request.receipt_ctx["public_offer"]}
+                extra["public_offer"] = {
+                    "entities": request.receipt_ctx["public_offer"],
+                    "topic": request.receipt_ctx.get("public_offer_topic", "")}
             if web_found is not None:
                 extra["web_search"] = web_found
             elif request.receipt_ctx.get("web_offer") is not None and request.recipe != "documents":
@@ -2162,7 +2178,9 @@ class ChatService:
                 if web_cfg_now.get("species_check", True):
                     from . import species_check
                     try:
-                        with egress.purpose(egress.PUBLIC_QUERY):
+                        with egress.purpose(egress.PUBLIC_QUERY), \
+                                egress.public_search(" ".join(
+                                    [request.web_query, *request.read_urls])):
                             checked = species_check.check(
                                 answer_text,
                                 private="\n".join(
@@ -3379,8 +3397,9 @@ class ChatService:
                         return self._ask_to_send(
                             request, {**shown, "lookups": list(job.items)})
                     receivers = {str(d.get("id") or "") for d in shown["destinations"]}
-                    if list_consent and (not list_consent[0] or (
-                            not passages and receivers <= list_receivers)):
+                    if (request.supervision != supervision.AUTOMATIC and list_consent
+                            and (not list_consent[0] or (
+                                not passages and receivers <= list_receivers))):
                         return list_consent[0]
                     if shown["lookups"]:
                         shown["lookups"] = list(job.items)
@@ -4140,17 +4159,25 @@ class ChatService:
         """
         lookup = shown.get("kind") == "lookup"
         names = {str(n) for n in shown.get("lookups") or []}
+        cfg = self.config()
+
+        def agreed_already(how: str = "") -> bool:
+            if not lookup and how:
+                request.receipt_ctx["send_consent"] = how
+            self._approve_public(request, shown)
+            return True
+
         if lookup and request.lookup_refused:
             return False
-        if lookup and names <= request.lookup_names:
-            return True
         if request.supervision == supervision.AUTOMATIC:
             # Nobody will read it, so what the lists recognise stays: in the
             # message, and in the text itself (a follow-up is rewritten with
-            # what was said before).
+            # what was said before; a list has items of its own).
+            listed = shown.get("list") or {}
             text = "\n".join([str(shown.get("goal") or ""), str(shown.get("topic") or ""),
                               *(str(p.get("text") or "") for p in shown.get("parts") or []),
-                              *names])
+                              *names, str(listed.get("operation") or ""),
+                              *(str(i) for i in listed.get("items") or [])])
             if (request.receipt_ctx.get("lane") in _KEPT_LANES
                     or _lane_for_receipt(text)["lane"] in _KEPT_LANES):
                 request.lookup_refused = True
@@ -4159,12 +4186,27 @@ class ChatService:
                 from .engine.consent import PERSONAL, SendDeclined
                 request.receipt_ctx["send_consent"] = "kept_personal"
                 raise SendDeclined(PERSONAL)
-            if not lookup:
-                request.receipt_ctx["send_consent"] = "automatic"
-            return True
-        if request.allow_public if lookup else request.allow_send:
-            if not lookup:
-                request.receipt_ctx["send_consent"] = "with_message"
+            return agreed_already("automatic")
+        if lookup:
+            personal = (bool(shown.get("personal"))
+                        or request.receipt_ctx.get("lane") in _KEPT_LANES)
+            topic = str(shown.get("topic") or "")
+            offer = request.public_offer
+            if ((names <= request.lookup_names and request.door.knows(topic))
+                    or not supervision.asks_lookup(cfg, personal=personal)
+                    or (request.allow_public and not request.web_query
+                        and not request.read_urls
+                        # the button under an answer covers what it listed
+                        and (offer is None or (
+                            names <= set(offer.get("entities") or [])
+                            and topic == str(offer.get("topic") or ""))))):
+                return agreed_already()
+        elif request.allow_send:
+            return agreed_already("with_message")
+        elif not bool((cfg.get("privacy") or {}).get("ask_before_sending", True)):
+            # the send question is off; the lookups keep their own setting,
+            # and the orchestrator asks about them apart
+            request.receipt_ctx["send_consent"] = "off_in_settings"
             return True
         if not request.can_ask:
             if not lookup:
@@ -4193,7 +4235,7 @@ class ChatService:
         request.send_id = ""
         # either card covers the names it listed, for a yes and for a no
         if agreed:
-            request.lookup_names |= names
+            self._approve_public(request, shown)
         else:
             request.lookup_refused = True
         if lookup:
@@ -4206,6 +4248,15 @@ class ChatService:
                                      "request_id": request.request_id})
         self._changed(request.conversation_id)
         return agreed
+
+    @staticmethod
+    def _approve_public(request: ActiveRequest, shown: dict[str, Any]) -> None:
+        """Open the door to public sources for what ``shown`` lists."""
+        names = [str(n) for n in shown.get("lookups") or []]
+        request.lookup_names |= set(names)
+        request.door.approve(*names, str(shown.get("topic") or ""),
+                             *(str(p.get("text") or "") for p in shown.get("parts") or []
+                               if p.get("search")))
 
     def answer_send(self, conversation_id: str, message_id: str, send_id: str,
                     agreed: bool) -> bool:
@@ -4290,7 +4341,8 @@ class ChatService:
                          web_query=web_query, recipe=recipe,
                          mode=str(before.get("mode") or "") or None,
                          model=str(before.get("model") or "") or None, think=think,
-                         read_pages=read_pages, read_urls=read_urls)
+                         read_pages=read_pages, read_urls=read_urls,
+                         public_offer=before.get("public_offer"))
 
     # -- export ---------------------------------------------------------------
     def export(self, conversation_id: str, fmt: str = "markdown",
@@ -5507,6 +5559,14 @@ def _length_note(user_text: str, lang: str) -> str:
 
 # What the lists recognise: Automatic neither sends nor looks it up by itself.
 _KEPT_LANES = ("personal", "sensible")
+
+
+def _automatic_keeps(request: ActiveRequest, text: str) -> bool:
+    """What the door to public sources refuses in Automatic. A search the
+    person approved by hand is theirs to make."""
+    if request.web_query and not request.receipt_ctx.get("web_automatic"):
+        return False
+    return _lane_for_receipt(text)["lane"] in _KEPT_LANES
 
 
 def _lane_for_receipt(text: str) -> dict[str, Any]:

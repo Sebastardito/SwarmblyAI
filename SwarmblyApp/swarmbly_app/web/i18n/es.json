@@ -185,7 +185,7 @@
   "webOffer": "Buscar en línea",
   "webOfferTitle": "No se buscó nada en internet para esta respuesta. Puedes revisar y aprobar la búsqueda.",
   "webQuery": "Texto que se enviará",
-  "webHint": "Solo se envía este texto a PubMed y Wikipedia (y a tu SearXNG si lo configuraste). Ni tu pregunta completa ni tus documentos salen de esta computadora. Revisa que no lleve datos personales.",
+  "webHint": "Solo se envía este texto a PubMed y Wikipedia (y a tu SearXNG si lo configuraste). Ni tu pregunta completa ni tus documentos salen de esta computadora. Revisa que no lleve datos personales. Después de la respuesta, los nombres de especies que contenga se comprueban en GBIF, salvo los que solo aparecen en tus documentos o en la conversación. En una lista de especies, GBIF recibe además el grupo, la categoría, la región y la altitud de tu pregunta.",
   "webOfferRemoved": "Se quitaron estos términos privados de la consulta: {terms}.",
   "webOfferEmpty": "No queda una consulta pública después de quitar los términos privados. Escribe la consulta que quieras enviar o cancela.",
   "webSend": "Buscar y responder de nuevo",
@@ -494,7 +494,7 @@
   "lookupNo": "Seguir sin consultar",
   "autoChip": "automática",
   "autoChipTitle": "Supervisión automática: la app dio este paso sin preguntar. El recibo dice qué salió.",
-  "lookupTopic": "Si un nombre solo no encuentra nada, se le añaden estas palabras de tu pregunta: «{topic}»."
+  "lookupTopic": "A un nombre se le pueden añadir estas palabras para encontrarlo: «{topic}»."
  },
  "explore": {
   "title": "Cómo se construyó esta respuesta",
