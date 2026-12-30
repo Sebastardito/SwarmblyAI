@@ -489,11 +489,12 @@
   "sendEarlierDocs": "(también recibe los resultados de las partes de las que depende, que pueden contener texto de tus documentos; solo van a computadoras autorizadas a recibir pasajes)",
   "sendSearch": "(esa computadora busca este texto en páginas públicas)",
   "lookupTitle": "¿Consultar estos nombres en fuentes públicas?",
-  "lookupBody": "Solo se enviarían los nombres de abajo, a Wikipedia, Wikidata o las fuentes públicas que tengas activadas. Tu pregunta no se envía.",
+  "lookupBody": "Solo se enviaría lo que está escrito abajo, a Wikipedia, Wikidata o las fuentes públicas que tengas activadas.",
   "lookupYes": "Consultar",
   "lookupNo": "Seguir sin consultar",
   "autoChip": "automática",
-  "autoChipTitle": "Supervisión automática: la app dio este paso sin preguntar. El recibo dice qué salió."
+  "autoChipTitle": "Supervisión automática: la app dio este paso sin preguntar. El recibo dice qué salió.",
+  "lookupTopic": "Si un nombre solo no encuentra nada, se le añaden estas palabras de tu pregunta: «{topic}»."
  },
  "explore": {
   "title": "Cómo se construyó esta respuesta",
@@ -1417,7 +1418,7 @@
   },
   "welcomeTitle": "Tu computadora, parte de un enjambre",
   "welcomeBody": "Swarmbly responde con los modelos de tu computadora. Si lo permites, divide las solicitudes por ítems en tareas pequeñas que otras computadoras Swarmbly resuelven en paralelo, y ensambla la respuesta aquí.",
-  "welcomePrivacy": "Nada sale de esta computadora hasta que elijas un tier de privacidad que lo permita.",
+  "welcomePrivacy": "Nada sale de esta computadora hasta que lo permitas. En un momento eliges cuánto te pregunta la app.",
   "systemTitle": "Revisando esta computadora",
   "systemBody": "Swarmbly necesita algunos paquetes de Python y un ejecutor de modelos (Ollama).",
   "profileTitle": "Configuración recomendada",
@@ -1534,7 +1535,8 @@
   "nobody was asked for permission to send it: answered on this device": "no se pidió permiso para enviarlo: respondido en este equipo",
   "waiting for your yes: nothing has left this device": "esperando tu respuesta: no ha salido nada de este equipo",
   "the app closed before you answered: nothing was sent": "la app se cerró antes de que respondieras: no se envió nada",
-  "waiting for your yes: these names have not been looked up": "esperando tu respuesta: todavía no se ha consultado ningún nombre"
+  "waiting for your yes: these names have not been looked up": "esperando tu respuesta: todavía no se ha consultado ningún nombre",
+  "this looks personal, and in Automatic that stays here: answered on this device": "parece personal, y en Automática eso se queda aquí: respondido en este equipo"
  },
  "tools": {
   "title": "Herramientas",

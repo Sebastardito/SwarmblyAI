@@ -489,11 +489,12 @@
   "sendEarlierDocs": "(also receives the results of the parts it depends on, which may contain text from your documents; only computers allowed to receive passages get them)",
   "sendSearch": "(that computer looks this text up on public websites)",
   "lookupTitle": "Look these names up in public sources?",
-  "lookupBody": "Only the names below would be sent, to Wikipedia, Wikidata or the public sources you have turned on. Your question is not sent.",
+  "lookupBody": "Only what is written below would be sent, to Wikipedia, Wikidata or the public sources you have turned on.",
   "lookupYes": "Look them up",
   "lookupNo": "Continue without looking",
   "autoChip": "automatic",
-  "autoChipTitle": "Automatic mode: the app took this step without asking. The receipt says what left."
+  "autoChipTitle": "Automatic mode: the app took this step without asking. The receipt says what left.",
+  "lookupTopic": "If a name alone finds nothing, these words of your question are added to it: «{topic}»."
  },
  "explore": {
   "title": "How this answer was made",
@@ -1417,7 +1418,7 @@
   },
   "welcomeTitle": "Your computer, part of a swarm",
   "welcomeBody": "Swarmbly answers with the models on your computer. When you allow it, it splits itemised requests into small tasks that other Swarmbly computers solve in parallel, then assembles the answer here.",
-  "welcomePrivacy": "Nothing leaves this computer until you choose a privacy tier that allows it.",
+  "welcomePrivacy": "Nothing leaves this computer until you allow it. In a moment you choose how much the app asks you.",
   "systemTitle": "Checking this computer",
   "systemBody": "Swarmbly needs a few Python packages and a model runner (Ollama).",
   "profileTitle": "Recommended configuration",

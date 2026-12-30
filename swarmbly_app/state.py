@@ -184,6 +184,7 @@ class AppState:
         self.chat.glossary = lambda text, project_id="": (
             self.lce.glossary_terms(text, roots=self.c1_roots(project_id))
             if self._lce_active(project_id) else "")
+        self.chat.private_material = self._private_material
         self.chat.glossary_entries = lambda project_id="": (
             self.lce.glossary_entries(roots=self.c1_roots(project_id))
             if self._lce_active(project_id) else [])
@@ -568,6 +569,14 @@ class AppState:
             return {"circle_id": circle_id,
                     "circle_name": str(manifest.get("name") or "")}
         return None
+
+    def _private_material(self, project_id: str = "") -> tuple[list[str], list[str]]:
+        """Private glossary terms and every document passage of a scope, for
+        the guards of public queries. Raises if they cannot be read: a guard
+        that does not know the private terms must not let a query out."""
+        roots = self.c1_roots(project_id)
+        return (list(self.lce.glossary_private_terms(roots=roots)),
+                list(self.lce.passages_for_roots(roots=roots)))
 
     def _public_query(self, text: str, project_id: str = "") -> str:
         """A public search query from a request, without the user's private

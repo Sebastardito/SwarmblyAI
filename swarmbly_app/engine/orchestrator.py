@@ -587,7 +587,7 @@ class Orchestrator:
         # afterwards are the only thing added to them.
         send_consent = self._consent_to_send(
             directory, packets(), plans, cfg, ask_to_send,
-            lookups=self._lookup_names(plan, path, lane, cfg), cancel=cancel)
+            lookup=self._lookup_plan(plan, path, lane, cfg), cancel=cancel)
         if send_consent["lookups"]:
             evidence_blocks, evidence_report = self._evidence(plan, path, lang, lane, cfg)
         else:
@@ -1309,7 +1309,7 @@ class Orchestrator:
 
     def _consent_to_send(self, directory, packets: dict[str, dict[str, Any]],
                          plans: dict[str, PacketPlan], cfg: dict[str, Any],
-                         ask: AskToSend | None, *, lookups: list[str],
+                         ask: AskToSend | None, *, lookup: dict[str, Any],
                          cancel: threading.Event | None = None) -> dict[str, Any]:
         """Ask before the first byte leaves; freeze who may receive it.
 
@@ -1318,13 +1318,15 @@ class Orchestrator:
         """
         remote = [w for w in directory.available_workers()
                   if getattr(w, "source", "") != "local"]
+        lookups = lookup["names"]
         asks_lookup = bool(lookups) and supervision.asks_lookup(cfg, personal=False)
 
         def lookup_agreed() -> bool:
             """The lookups on their own, when no text is sent with them."""
             if not asks_lookup:
                 return True
-            agreed = ask is not None and ask({"kind": "lookup", "lookups": lookups}) is True
+            agreed = ask is not None and ask(
+                {"kind": "lookup", "lookups": lookups, "topic": lookup["topic"]}) is True
             if cancel is not None and cancel.is_set():
                 raise Cancelled("interrupted by the user")
             return agreed
@@ -1352,6 +1354,7 @@ class Orchestrator:
                 [(tid, m, plans[tid].consumes) for tid, m in packets.items()],
                 destinations, lookups, int(swarm_cfg.get("k_min", 1) or 1),
                 roles={tid: plans[tid].role for tid in packets})
+            shown["topic"] = lookup["topic"]
             agreed = ask(shown) is True
             if cancel is not None and cancel.is_set():
                 raise Cancelled("interrupted by the user")
@@ -1365,13 +1368,17 @@ class Orchestrator:
         return {"remote": True, "how": how, "lookups": agreed_lookup}
 
     @staticmethod
-    def _lookup_names(plan, path: str, lane: str, cfg: dict[str, Any]) -> list[str]:
-        """The item texts :meth:`_evidence` would look up in public sources."""
+    def _lookup_plan(plan, path: str, lane: str, cfg: dict[str, Any]) -> dict[str, Any]:
+        """The item texts and topic :meth:`_evidence` would look up."""
         ev_cfg = cfg.get("evidence") or {}
         if not ev_cfg.get("enabled") or path != "enumerated" or lane != "PUBLIC":
-            return []
-        names = [text for t in plan.tasks for text in _item_texts(t.instruction).values()]
-        return names[:int(ev_cfg.get("max_items", 24))]
+            return {"names": [], "topic": ""}
+        from . import evidence as ev
+        items = {n: text for t in plan.tasks
+                 for n, text in _item_texts(t.instruction).items()}
+        first = (plan.tasks[0].instruction or "") if plan.tasks else ""
+        preamble = re.split(r"^\s*[\[(]?\d{1,3}[\]).:]\s", first, maxsplit=1, flags=re.M)[0]
+        return ev.lookup_plan(items, preamble, ev_cfg)
 
     @staticmethod
     def _evidence(plan, path: str, lang: str, lane: str, cfg: dict[str, Any]):

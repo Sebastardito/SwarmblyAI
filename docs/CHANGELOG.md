@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.10.0b6 — What Automatic keeps, and what the cards show (30 December 2026)
+
+A second independent review, of 0.10.0b5, found eight faults. b5 was never
+published on GitHub; use this version instead. Each fix has a test.
+
+**Automatic**
+- A request the app itself had marked as personal was still sent to the circle
+  and its names looked up: two lists classify text and only one was asked. Now
+  either one keeps it on this computer, also for a follow-up that carries what
+  was said before.
+- The search made for a follow-up could contain words of the message before it.
+- «Search online…» searched a personal message without showing the query. Now
+  the query is shown, and the server checks it again.
+- A name your documents call private was hidden from the search only when its
+  passage had been retrieved. All the documents of the project are read for
+  such names now, also for lists.
+
+**Manual**
+- The card said that only the names were sent. When a name alone finds nothing,
+  words of the question are added to it («patients with HIV»): the card shows
+  them now.
+- With more than 24 items, some looked-up names were not on the card.
+
+**Both**
+- Species names that appear only in your documents or conversation are no
+  longer checked in GBIF: one could be unpublished.
+- Deleting a conversation closes its open question.
+
 ## 0.10.0b5 — Manual or Automatic (30 December 2026)
 
 One choice decides how much the app asks, next to the message box, in the

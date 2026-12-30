@@ -210,6 +210,8 @@ class ChatService:
         self.retrieval_active: Callable[..., bool] = lambda project_id="": self.retriever is not None
         # P2e: the public provider for local answers (injectable for tests).
         self.public_provider: Any = None
+        # project id -> (private terms, document passages), for the guards
+        self.private_material: Callable[[str], tuple[list[str], list[str]]] | None = None
         self.glossary: Callable[[str], str] | None = None
         self.glossary_entries: Callable[[], list] | None = None
         self.retrieval_candidates: Callable[[], list] | None = None
@@ -316,6 +318,12 @@ class ChatService:
 
     def delete_conversation(self, conv_id: str) -> None:
         conv = self.db.get_conversation(conv_id)
+        # Its requests stop first: a question left open could still be
+        # answered from another window and send text of a deleted chat.
+        with self._lock:
+            running = [r for r in self._active.values() if r.conversation_id == conv_id]
+        for request in running:
+            self.interrupt(request.request_id)
         self.db.delete_conversation(conv_id)
         if conv and self.on_conversation_deleted is not None:
             try:
@@ -365,7 +373,8 @@ class ChatService:
              think: bool | None = None,
              read_pages: str = "",
              read_urls: list[str] | None = None,
-             supervision_mode: str = "") -> tuple[dict[str, Any], dict[str, Any]]:
+             supervision_mode: str = "",
+             web_automatic: bool = False) -> tuple[dict[str, Any], dict[str, Any]]:
         """Store the user message and start generation.
 
         Returns ``(user_message, assistant_message)``; when ``run_async`` the
@@ -417,6 +426,14 @@ class ChatService:
             use_tools=bool(use_tools), task=text, lang=request_lang)
         request.supervision = supervision.mode(cfg, supervision_mode)
         request.can_ask = bool(run_async)
+        if web_automatic and request.web_query:
+            # the page searched without showing the query: the same rule as
+            # everything Automatic does by itself
+            if (request.supervision != supervision.AUTOMATIC
+                    or _lane_for_receipt(text)["lane"] in _KEPT_LANES):
+                request.web_query, request.allow_public = "", False
+            else:
+                request.receipt_ctx["web_automatic"] = True
         request.recipe = recipe_id
         request.list_job = list_ready
         request.skill = skill
@@ -1255,35 +1272,28 @@ class ChatService:
                 _label_sources(sources, history)
             if (request.supervision == supervision.AUTOMATIC and not request.web_query
                     and not request.read_urls and request.recipe not in ("documents", "list")
-                    and request.receipt_ctx.get("lane") not in ("personal", "sensible")
+                    and request.receipt_ctx.get("lane") not in _KEPT_LANES
                     and (want_public or _ASKS_REFERENCES.search(user_text)
                          or (lce_on and request.project_id and not sources))):
                 # automatic: the query the app would have offered is searched
-                # now. The guard has already taken the private terms out of it.
-                from . import web_search
-                proposed = web_search.propose_query_details(
-                    user_text, expansion.keywords if expansion else "",
-                    self._glossary_pairs(request.project_id),
-                    passages=[str(s.get("text") or "") for s in sources])
-                if proposed.get("query") and not proposed.get("empty"):
-                    # one search replaces the lookups by name, as when the
-                    # person approves it
-                    query, alt = str(proposed["query"]), str(proposed.get("query_alt") or "")
-                    if alt and "|" not in query:
-                        query = f"{query} | {alt}"     # both versions, as the dialog does
-                    request.web_query = " ".join(query.split())[:200]
-                    request.receipt_ctx["web_automatic"] = True
+                # now. One search replaces the lookups by name, as when the
+                # person approves it.
+                request.web_query = self._automatic_query(
+                    request, user_text, expansion.keywords if expansion else "",
+                    _previous_user_turn(context) if _is_follow_up(user_text) else "")
+                request.receipt_ctx["web_automatic"] = bool(request.web_query)
             public_hits: list[dict[str, Any]] = []
             public_report: dict[str, Any] | None = None
             entity_mis: dict[str, Any] | None = None
             # P2e: an enumerated PUBLIC batch answered here gets the same item
             # evidence as fragments, only when the request itself could have
             # left (PUBLIC lane, tier allowing egress).
-            from .engine.evidence import batch_items, local_batch
+            from .engine.evidence import batch_plan, local_batch
             routing_info = (routing_meta.get("routing") or {}) if routing_meta else {}
-            batch_names = (batch_items(user_text, cfg)
-                           if routing_info.get("lane") == "PUBLIC"
-                           and routing_info.get("remote_allowed") else [])
+            batch = (batch_plan(user_text, cfg)
+                     if routing_info.get("lane") == "PUBLIC"
+                     and routing_info.get("remote_allowed") else {"names": [], "topic": ""})
+            batch_names = batch["names"]
             if want_public and expansion is not None:
                 from .local_context import public_entities, public_evidence
                 known, pairs = "", []
@@ -1326,7 +1336,8 @@ class ChatService:
                             "kind": "lookup",
                             # one question for both lookups of this answer
                             "lookups": list(dict.fromkeys(
-                                [e.get("name", "") for e in entities] + batch_names))})):
+                                [e.get("name", "") for e in entities] + batch_names)),
+                            "topic": batch["topic"]})):
                     request.receipt_ctx["public_offer"] = [e.get("name", "") for e in entities]
                     entities = []
                 if entities:
@@ -1345,9 +1356,12 @@ class ChatService:
             batch_report = None
             if batch_names and not public_hits and not request.lookup_refused:
                 block = ""
-                if (not supervision.asks_lookup(cfg, personal=False)
-                        or self._ask_to_send(request, {"kind": "lookup",
-                                                       "lookups": batch_names})):
+                # automatic always goes through the question: it is where what
+                # looks personal is kept
+                if (request.supervision != supervision.AUTOMATIC
+                        and not supervision.asks_lookup(cfg, personal=False)) \
+                        or self._ask_to_send(request, {"kind": "lookup", "lookups": batch_names,
+                                                       "topic": batch["topic"]}):
                     try:
                         block, batch_report = local_batch(user_text, cfg, _lang(user_text))
                     except Exception:
@@ -2149,7 +2163,17 @@ class ChatService:
                     from . import species_check
                     try:
                         with egress.purpose(egress.PUBLIC_QUERY):
-                            checked = species_check.check(answer_text)
+                            checked = species_check.check(
+                                answer_text,
+                                private="\n".join(
+                                    [str(p.get("text") or "") for p in sources]
+                                    + [str(m.get("content") or "") for m in history
+                                       if isinstance(m, dict)]),
+                                public="\n".join(
+                                    [request.web_query, *request.lookup_names]
+                                    + [f"{h.get('title') or ''} {h.get('snippet') or ''} "
+                                       f"{h.get('passages') or ''}"
+                                       for h in web_found.get("results") or []]))
                         if checked:
                             extra["species_check"] = checked
                     except Exception as exc:
@@ -3261,8 +3285,18 @@ class ChatService:
         from . import recipes, tables
         job = request.list_job
         cfg = self.config()
-        privacy = recipes.classify_list_job(job, cfg)
-        if privacy["sensitive"]:
+        hidden, passages, unreadable = [], [], False
+        if self.private_material is not None:
+            try:
+                hidden, passages = self.private_material(request.project_id)
+            except Exception:
+                unreadable = True
+        privacy = recipes.classify_list_job(
+            job, cfg, private=hidden, passages=passages,
+            glossary=self._glossary_pairs(request.project_id))
+        if privacy["sensitive"] or (
+                unreadable and request.supervision == supervision.AUTOMATIC):
+            # Automatic keeps a list whose private names it could not check
             request.receipt_ctx["lane"] = "sensible"
         elif privacy["items_flagged"] or privacy["operation"]["lane"] != "PUBLIC":
             request.receipt_ctx["lane"] = "personal"
@@ -4057,6 +4091,39 @@ class ChatService:
                           tokens_out=result.completion_tokens or 0,
                           gen_ms=result.total_ms or 0)
 
+    def _automatic_query(self, request: ActiveRequest, text: str, keywords: str,
+                         previous: str) -> str:
+        """The query Automatic searches by itself, or "" when it must not.
+
+        The keywords of a follow-up come from the message before it as well,
+        so both are checked. Every document of the scope is read for the names
+        it calls private, not only the passages found for this question.
+        """
+        from . import web_search
+        if previous and _lane_for_receipt(f"{previous}\n{text}")["lane"] in _KEPT_LANES:
+            return ""
+        try:
+            hidden, passages = (self.private_material(request.project_id)
+                                if self.private_material is not None else ([], []))
+        except Exception:
+            return ""
+        private = list(dict.fromkeys(
+            [*web_search.private_terms(f"{previous}\n{text}"), *hidden,
+             *web_search.private_names_from_documents(passages)]))
+        found = web_search.propose_query_details(
+            text, keywords, self._glossary_pairs(request.project_id),
+            passages=passages, private=private)
+        query, alt = str(found.get("query") or ""), str(found.get("query_alt") or "")
+        if not query or found.get("empty"):
+            return ""
+        if alt and "|" not in query:
+            query = f"{query} | {alt}"         # both versions, as the dialog does
+        query = " ".join(query.split())[:200]
+        if (web_search.contains_private_terms(query, private)
+                or _lane_for_receipt(query)["lane"] in _KEPT_LANES):
+            return ""
+        return query
+
     def _glossary_pairs(self, project_id: str) -> list[tuple[str, str]]:
         if self.glossary_entries is None:
             return []
@@ -4078,6 +4145,20 @@ class ChatService:
         if lookup and names <= request.lookup_names:
             return True
         if request.supervision == supervision.AUTOMATIC:
+            # Nobody will read it, so what the lists recognise stays: in the
+            # message, and in the text itself (a follow-up is rewritten with
+            # what was said before).
+            text = "\n".join([str(shown.get("goal") or ""), str(shown.get("topic") or ""),
+                              *(str(p.get("text") or "") for p in shown.get("parts") or []),
+                              *names])
+            if (request.receipt_ctx.get("lane") in _KEPT_LANES
+                    or _lane_for_receipt(text)["lane"] in _KEPT_LANES):
+                request.lookup_refused = True
+                if lookup:
+                    return False
+                from .engine.consent import PERSONAL, SendDeclined
+                request.receipt_ctx["send_consent"] = "kept_personal"
+                raise SendDeclined(PERSONAL)
             if not lookup:
                 request.receipt_ctx["send_consent"] = "automatic"
             return True
@@ -5422,6 +5503,10 @@ def _length_note(user_text: str, lang: str) -> str:
         span = f"unas {words}" if lang == "es" else f"about {words}"
     return (f"Extensión pedida: {span} palabras; cumple esa extensión." if lang == "es"
             else f"Requested length: {span} words; keep to it.")
+
+
+# What the lists recognise: Automatic neither sends nor looks it up by itself.
+_KEPT_LANES = ("personal", "sensible")
 
 
 def _lane_for_receipt(text: str) -> dict[str, Any]:

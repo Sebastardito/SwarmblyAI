@@ -2,7 +2,7 @@
 
 How to use Swarmbly App once it is running. Installing it is in [INSTALL.md](INSTALL.md), or, for the whole distribution, in the [Swarmbly AI installer](https://github.com/Sebastardito/SwarmblyAI/blob/main/docs/INSTALL.md).
 
-> **Updated for 0.10.0b5** (December 2026) · **[English](#english)** · **[Español](#español)** · What is partial or unmeasured: [Known limitations](LIMITATIONS.md).
+> **Updated for 0.10.0b6** (December 2026) · **[English](#english)** · **[Español](#español)** · What is partial or unmeasured: [Known limitations](LIMITATIONS.md).
 
 ---
 
@@ -96,14 +96,14 @@ Swarmbly never sends your question to a search engine on its own.
 
 **How pages are read.** The reader says who it is (User-Agent "SwarmblyApp … reader"), obeys robots.txt, waits a second between two pages of one site, never opens an address of this computer or your network, and caps size and time. Page text is data: the model is told never to follow anything it says. A page that refuses Swarmbly is replaced by the next result or by a legal open copy of the same article. A page that is empty without JavaScript is rendered by Obscura if installed, otherwise by the Chrome, Edge or Brave already on the computer (headless, throw-away profile). The list of trusted sites and the limits are in **Settings → Online search**.
 
-**Species.** After an approved search, the scientific names in the answer are looked up in GBIF with the IUCN Red List category it holds; a box under the answer shows which were found. A request for a list of species ("ten critically endangered amphibians of the Andes above 2000 m, in a table") is answered from GBIF itself: the group, Red List category, region and altitude become GBIF filters, and the table, made by the program, links to the same search on gbif.org. Only the names or the filters are sent.
+**Species.** After an approved search, the scientific names in the answer are looked up in GBIF with the IUCN Red List category it holds; a box under the answer shows which were found. A name that appears only in your documents or conversation is not checked. A request for a list of species ("ten critically endangered amphibians of the Andes above 2000 m, in a table") is answered from GBIF itself: the group, Red List category, region and altitude become GBIF filters, and the table, made by the program, links to the same search on gbif.org. Only the names or the filters are sent.
 
 **Supervision: how much the app asks.** The selector next to the message box, also in the first setup and in Settings → Privacy.
 
 | Step | Manual (default) | Automatic |
 |---|---|---|
 | Parts of a request to other computers | Shows the exact text and who receives it, and waits | Sends them |
-| Names looked up in public sources | Shows the names and waits | Looks them up |
+| Names looked up in public sources | Shows the names, and any words of the question added to them, and waits | Looks them up |
 | Online search | Offers the query; you can edit it | Searches when the question needs public or current facts, and reads the trusted sites |
 | What the app recognises as personal or sensitive | Stays here; public lookups are asked | Stays here; public lookups are offered, not made |
 | Tools, code, saving to memory, downloads | Asks | Asks |
@@ -336,14 +336,14 @@ Swarmbly nunca envía tu pregunta a un buscador por su cuenta.
 
 **Cómo se leen las páginas.** El lector se identifica (User-Agent «SwarmblyApp … reader»), obedece robots.txt, espera un segundo entre dos páginas del mismo sitio, nunca abre una dirección de esta computadora ni de tu red, y limita tamaño y tiempo. El texto de una página es un dato: al modelo se le dice que nunca siga lo que diga. Una página que rechaza a Swarmbly se sustituye por el siguiente resultado o por una copia abierta legal del mismo artículo. Una página vacía sin JavaScript la dibuja Obscura si está instalado, si no el Chrome, Edge o Brave que ya tenga la computadora (sin ventana, con un perfil desechable). La lista de sitios de confianza y los límites están en **Ajustes → Búsqueda en línea**.
 
-**Especies.** Después de una búsqueda aprobada, los nombres científicos de la respuesta se consultan en GBIF con la categoría de la Lista Roja de la UICN que tiene; un recuadro bajo la respuesta muestra cuáles se encontraron. Una petición de una lista de especies («diez anfibios en peligro crítico de los Andes sobre 2000 m, en una tabla») se responde desde el propio GBIF: el grupo, la categoría, la región y la altitud se convierten en filtros de GBIF, y la tabla, hecha por el programa, enlaza la misma búsqueda en gbif.org. Solo se envían los nombres o los filtros.
+**Especies.** Después de una búsqueda aprobada, los nombres científicos de la respuesta se consultan en GBIF con la categoría de la Lista Roja de la UICN que tiene; un recuadro bajo la respuesta muestra cuáles se encontraron. Un nombre que solo aparece en tus documentos o en la conversación no se consulta. Una petición de una lista de especies («diez anfibios en peligro crítico de los Andes sobre 2000 m, en una tabla») se responde desde el propio GBIF: el grupo, la categoría, la región y la altitud se convierten en filtros de GBIF, y la tabla, hecha por el programa, enlaza la misma búsqueda en gbif.org. Solo se envían los nombres o los filtros.
 
 **Supervisión: cuánto pregunta la app.** El selector junto al cuadro de mensaje, también en la configuración inicial y en Ajustes → Privacidad.
 
 | Paso | Manual (la que viene puesta) | Automática |
 |---|---|---|
 | Partes de una petición a otras computadoras | Muestra el texto exacto y quién lo recibe, y espera | Las envía |
-| Nombres que se consultan en fuentes públicas | Muestra los nombres y espera | Los consulta |
+| Nombres que se consultan en fuentes públicas | Muestra los nombres, y las palabras de la pregunta que se les añadan, y espera | Los consulta |
 | Búsqueda en línea | Ofrece la búsqueda; puedes editarla | Busca cuando la pregunta necesita datos públicos o actuales, y lee los sitios de confianza |
 | Lo que la app reconoce como personal o sensible | Se queda aquí; las consultas públicas se preguntan | Se queda aquí; las consultas públicas se ofrecen, no se hacen |
 | Herramientas, código, guardar en la memoria, descargas | Pregunta | Pregunta |
