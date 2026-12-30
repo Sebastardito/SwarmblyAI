@@ -106,3 +106,25 @@ def test_invisible_characters_do_not_reach_the_card():
     got = u.read_answer(answer(parts=[{"task": "El cor\u202echo\u200b.", "needs": []},
                                       {"task": "La lana.", "needs": []}]), REQUEST)
     assert got.parts[0].task == "El corcho."
+
+
+def test_parts_that_differ_in_a_symbol_are_two_parts():
+    got = u.read_answer(answer(parts=[{"task": "Explica C++.", "needs": []},
+                                      {"task": "Explica C#.", "needs": []}]), REQUEST)
+    assert got.decision == u.SPLIT
+
+
+def test_only_the_decision_can_be_asked():
+    cut = '{"language": "Spanish", "decision": "split", "parts": [{"task": "Uno'
+    got = u.understand(REQUEST, Model(cut), parts_wanted=False)
+    assert got.decision == u.SPLIT and got.parts == ()
+    assert u.read_answer(cut, REQUEST).decision == u.UNKNOWN
+    assert u.read_answer(cut.replace("split", "personal"), REQUEST).decision == u.PERSONAL
+
+
+def test_a_correction_cannot_paste_the_whole_request():
+    got = u.read_answer(answer(), REQUEST)
+    with pytest.raises(ValueError):
+        u.edited(got, [{"part": 1, "task": f"Haz: {REQUEST}"}], request=REQUEST)
+    with pytest.raises(ValueError):
+        u.edited(got, [{"part": 1, "task": "a"}], REQUEST, REQUEST)

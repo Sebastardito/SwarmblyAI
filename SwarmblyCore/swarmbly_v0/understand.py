@@ -114,6 +114,12 @@ SCHEMA: dict[str, Any] = {
     "required": ["language", "decision", "shared", "parts"]}
 
 
+DECISION_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {k: SCHEMA["properties"][k] for k in ("language", "decision")},
+    "required": ["language", "decision"]}
+
+
 @dataclass(frozen=True)
 class Part:
     """One piece of work; ``needs`` counts earlier parts from 1."""
@@ -162,7 +168,19 @@ def _json_object(raw: str) -> Any:
 
 
 def _same(text: str) -> str:
+    """Only letters and digits: whether one text contains another."""
     return re.sub(r"\W+", "", text, flags=re.U).casefold()
+
+
+def _repeated(text: str) -> str:
+    """Whether two parts are the same one: «C++» and «C#» are not."""
+    return "".join(text.split()).strip(".;:!?¿¡").casefold()
+
+
+def _decision_only(raw: str) -> str:
+    """The decision of an answer cut off before its end."""
+    match = re.search(r'"decision"\s*:\s*"(\w+)"', raw or "")
+    return match.group(1) if match and match.group(1) in KINDS else ""
 
 
 def _words(text: str) -> list[str]:
@@ -191,7 +209,7 @@ def other_language(request: str, proposal: Understanding) -> bool:
         sum(word in known for word in words) / len(words) < OVERLAP_MIN)
 
 
-def read_answer(raw: str, request: str = "") -> Understanding:
+def read_answer(raw: str, request: str = "", *, parts_wanted: bool = True) -> Understanding:
     """The model's text as a proposal, or ``UNKNOWN`` with the reason.
 
     A personal or whole decision is kept even when the rest is malformed:
@@ -202,11 +220,14 @@ def read_answer(raw: str, request: str = "") -> Understanding:
     try:
         data = _json_object(raw or "")
     except ValueError:
+        said = _decision_only(raw)
+        if said and (said != SPLIT or not parts_wanted):
+            return Understanding(said, raw=raw)
         return unusable("the model did not return JSON")
     if not isinstance(data, dict) or data.get("decision") not in KINDS:
         return unusable("the model returned no decision")
     decision, language = data["decision"], _plain(data.get("language"))[:40]
-    if decision != SPLIT:
+    if decision != SPLIT or not parts_wanted:
         return Understanding(decision, language=language, raw=raw)
     rows = data.get("parts")
     if not isinstance(rows, list) or len(rows) < 2:
@@ -222,10 +243,10 @@ def read_answer(raw: str, request: str = "") -> Understanding:
             return unusable(f"part {number} is empty", language=language)
         if len(task) > MAX_TASK_CHARS:
             return unusable(f"part {number} is too long", language=language)
-        key = _same(task)
-        if key in seen:
+        if _repeated(task) in seen:
             return unusable(f"part {number} repeats another", language=language)
-        seen.add(key)
+        seen.add(_repeated(task))
+        key = _same(task)
         if whole and key and whole in key:
             return unusable(f"part {number} is the whole request", language=language)
         needs = row.get("needs")
@@ -241,8 +262,12 @@ def read_answer(raw: str, request: str = "") -> Understanding:
     return Understanding(SPLIT, tuple(parts), shared, language, raw=raw)
 
 
-def understand(text: str, chat: Chat, *, tries: int = 2) -> Understanding:
+def understand(text: str, chat: Chat, *, tries: int = 2,
+               parts_wanted: bool = True) -> Understanding:
     """Ask the local model about ``text``.
+
+    ``parts_wanted=False`` asks only for the decision: a list of a hundred
+    items is shared by its own rules, and writing it again as parts is slow.
 
     An unusable answer is asked for once more, saying what was wrong. A model
     that fails or cannot be reached gives ``UNKNOWN``: never a split, and
@@ -253,13 +278,13 @@ def understand(text: str, chat: Chat, *, tries: int = 2) -> Understanding:
     usable: Understanding | None = None
     for _ in range(max(1, tries)):
         try:
-            raw = chat(talk, SCHEMA)
+            raw = chat(talk, SCHEMA if parts_wanted else DECISION_SCHEMA)
         except Exception as exc:
             last = Understanding(UNKNOWN, problem=f"the model failed: {str(exc)[:160]}")
             break
-        last = read_answer(raw, text)
+        last = read_answer(raw, text, parts_wanted=parts_wanted)
         if last.decision != UNKNOWN:
-            if last.decision != SPLIT or not other_language(text, last):
+            if last.decision != SPLIT or not last.parts or not other_language(text, last):
                 return last
             usable = last
             fault = ('"task" and "shared" must be written in the language of the request, '
@@ -273,8 +298,10 @@ def understand(text: str, chat: Chat, *, tries: int = 2) -> Understanding:
 
 
 def edited(proposal: Understanding, rows: Sequence[dict[str, Any]],
-           shared: str | None = None) -> Understanding:
+           shared: str | None = None, request: str = "") -> Understanding:
     """The proposal as the person corrected it.
+
+    A part cannot be the whole ``request``: that never leaves this computer.
 
     ``rows`` holds ``{"part": number, "task": text}`` for the parts that stay,
     with the numbers of the proposal. A part that was taken out also leaves
@@ -288,6 +315,9 @@ def edited(proposal: Understanding, rows: Sequence[dict[str, Any]],
             raise ValueError("unknown part")
         if not task or len(task) > MAX_TASK_CHARS:
             raise ValueError(f"part {number} is empty or too long")
+        if _same(request) and _same(request) in _same(task):
+            raise ValueError("a part cannot be the whole request; to keep it whole, "
+                             "answer on this computer")
         keep[number] = task
     if not keep:
         raise ValueError("no part left")
@@ -297,6 +327,8 @@ def edited(proposal: Understanding, rows: Sequence[dict[str, Any]],
     agreed = proposal.shared if shared is None else _plain(shared)
     if len(agreed) > MAX_SHARED_CHARS:
         raise ValueError("what the parts share is too long")
+    if _same(request) and _same(request) in _same(agreed):
+        raise ValueError("what the parts share cannot be the whole request")
     return replace(proposal, parts=parts, shared=agreed, raw="")
 
 
