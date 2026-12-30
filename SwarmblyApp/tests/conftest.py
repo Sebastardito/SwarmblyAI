@@ -23,6 +23,14 @@ from swarmbly_app.inference.base import GenerationResult  # noqa: E402
 from swarmbly_app.state import AppState  # noqa: E402
 
 
+class AnyGrant:
+    """A yes to everything, for tests that drive the scheduler by hand."""
+
+    @staticmethod
+    def covers(node_id, message) -> bool:
+        return True
+
+
 class FakeBackend:
     """Deterministic in-memory backend for chat/engine tests."""
 
@@ -60,6 +68,20 @@ class FakeBackend:
         return GenerationResult(text=self.reply, model=model,
                                 completion_tokens=len(self.reply.split()),
                                 total_ms=12)
+
+
+@pytest.fixture(autouse=True)
+def _sending_is_approved(request, monkeypatch):
+    """Most tests are about what happens after the person said yes.
+
+    0.10.0b4 asks before any text reaches another computer. Tests written
+    before it run with the question off; ``tests/test_consent.py`` carries the
+    ``real_consent`` mark and runs with the shipped default.
+    """
+    if request.node.get_closest_marker("real_consent") is None:
+        from swarmbly_app.config import DEFAULTS
+        monkeypatch.setitem(DEFAULTS["privacy"], "ask_before_sending", False)
+    yield
 
 
 @pytest.fixture()

@@ -8,6 +8,7 @@ model per conversation as required.
 
 from __future__ import annotations
 
+import functools
 import hashlib
 import os
 import re
@@ -85,6 +86,11 @@ def _unsupported_answer_figures(answer: str, allowed_texts: list[str]) -> list[s
     return sorted(_answer_figures(str(answer or "")) - allowed)
 
 
+# How long the text that would leave waits for an answer. After it the request
+# is answered on this device.
+SEND_ANSWER_TIMEOUT_S = 900.0
+
+
 @dataclass
 class ActiveRequest:
     request_id: str
@@ -101,6 +107,13 @@ class ActiveRequest:
     # public lookup for this one question
     project_id: str = ""
     allow_public: bool = False
+    # 0.10.0b4: the yes to the exact text that would leave for other computers.
+    # ``allow_send`` is a yes given with the message itself (API and test
+    # runners; the interface always shows the text and asks).
+    allow_send: bool = False
+    send_answer: bool | None = None
+    send_asked: threading.Event = field(default_factory=threading.Event)
+    send_id: str = ""              # the question being shown; an answer must name it
     memory_saved: dict[str, Any] | None = None     # "Recuerda: …" saved before answering
     web_query: str = ""            # an online search the user approved for this question
     recipe: str = ""               # 3.3: the recipe the user picked ("documents", "table", "research", "list")
@@ -255,6 +268,22 @@ class ChatService:
 
     def get_messages(self, conv_id: str) -> list[dict[str, Any]]:
         rows = self.db.get_messages(conv_id)
+        # A question about sending lives in memory too: after a restart it
+        # can no longer be answered, and nothing was sent.
+        with self._lock:
+            open_now = {r.message_id for r in self._active.values()}
+        for message in rows:
+            meta = message.get("meta") or {}
+            if meta.get("status") != "awaiting_send" or message["id"] in open_now:
+                continue
+            meta = {k: v for k, v in meta.items() if k != "send_request"}
+            meta.update({"status": "stopped",
+                         "note": "the app closed before you answered: nothing was sent"})
+            try:
+                self.db.update_message(message["id"], content="", meta=meta)
+            except Exception:
+                pass
+            message["meta"], message["content"] = meta, ""
         # A pending approval lives in memory. After an app restart there is no
         # run to resume, so the message becomes a stopped run instead of a
         # card that can never work (documented in LIMITATIONS.md).
@@ -324,7 +353,7 @@ class ChatService:
     def send(self, conversation_id: str, text: str, *,
              mode: str | None = None, model: str | None = None,
              run_async: bool = True,
-             allow_public: bool = False,
+             allow_public: bool = False, allow_send: bool = False,
              web_query: str = "", recipe: str = "",
              list_job: Any = None, skill: Any = None,
              team: Any = None,
@@ -377,7 +406,8 @@ class ChatService:
             conversation_id=conversation_id,
             message_id=assistant_msg["id"],
             mode=mode, model=model, project_id=str(conv.get("project_id") or ""),
-            allow_public=bool(allow_public), memory_saved=memory_saved,
+            allow_public=bool(allow_public), allow_send=bool(allow_send),
+            memory_saved=memory_saved,
             web_query=" ".join((web_query or "").split())[:200],
             use_tools=bool(use_tools), task=text, lang=request_lang)
         request.recipe = recipe_id
@@ -1022,7 +1052,8 @@ class ChatService:
                     run_kwargs: dict[str, Any] = {
                         "mode": mode, "request_id": request.request_id,
                         "cancel": request.stop_event, "history": context[:-1],
-                        "project_id": request.project_id}
+                        "project_id": request.project_id,
+                        "ask_to_send": functools.partial(self._ask_to_send, request)}
                     if request.team is not None:
                         # 3.5, D-019: a team replaces the planner, never a gate.
                         run_kwargs["team"] = request.team
@@ -3215,6 +3246,7 @@ class ChatService:
         document_passages: list[str] = []
         withheld_reason = ""
         passage_peers: set[str] | None = None
+        list_consent: list[bool] = []
         offset = 0
         try:
             orchestrator = self.orchestrator() if self.orchestrator is not None else None
@@ -3264,11 +3296,23 @@ class ChatService:
             retried = False
             result_map: dict[int, dict[str, Any]] = {}
             if job.where == "swarm" and orchestrator is not None:
+                def ask_wave(shown: dict[str, Any], passages=tuple(wave_passages)
+                             ) -> bool:
+                    # One question for the whole list: the first one shows
+                    # every item. A later wave asks again only when it adds
+                    # text of the user's documents, which was not shown yet.
+                    if list_consent and (not list_consent[0] or not passages):
+                        return list_consent[0]
+                    shown["list"] = {"operation": job.operation,
+                                     "items": list(job.items),
+                                     "wave": wave_no, "waves": len(waves)}
+                    list_consent[:] = [self._ask_to_send(request, shown)]
+                    return list_consent[0]
                 try:
                     with egress.purpose(egress.QUESTION):
                         outcome = orchestrator.run(
                             prompt, mode="lan", request_id=request.request_id,
-                            cancel=request.stop_event,
+                            cancel=request.stop_event, ask_to_send=ask_wave,
                             passage_texts=wave_passages,
                             passage_peer_ids=(passage_peers
                                               if wave_passages else None))
@@ -3955,6 +3999,58 @@ class ChatService:
                           tasks_requested=1,
                           tokens_out=result.completion_tokens or 0,
                           gen_ms=result.total_ms or 0)
+
+    # -- the person's yes before anything leaves (0.10.0b4) --------------------
+    def _ask_to_send(self, request: ActiveRequest, shown: dict[str, Any]) -> bool:
+        """Show the exact text and wait. No answer, a stop or a closed app is no."""
+        if request.allow_send:
+            request.receipt_ctx["send_consent"] = "with_message"
+            return True
+        request.send_asked.clear()
+        request.send_answer = None
+        request.send_id = uuid.uuid4().hex[:12]
+        card = {**shown, "id": request.send_id}
+        note = ("waiting for your yes: nothing has left this device")
+        meta = {"status": "awaiting_send", "note": note, "mode": request.mode,
+                "model": request.model, "request_id": request.request_id,
+                "send_request": card}
+        self.db.update_message(request.message_id, content="", meta=meta)
+        self._changed(request.conversation_id)
+        self.bus.publish("chat.send_request", request_id=request.request_id,
+                         conversation_id=request.conversation_id,
+                         message_id=request.message_id, meta=meta)
+        deadline = time.monotonic() + SEND_ANSWER_TIMEOUT_S
+        while not request.send_asked.wait(0.2):
+            if request.stop_event.is_set() or time.monotonic() > deadline:
+                break
+        agreed = request.send_answer is True and not request.stop_event.is_set()
+        request.send_id = ""
+        request.receipt_ctx["send_consent"] = "yes" if agreed else "no"
+        self.db.update_message(request.message_id, content="",
+                               meta={"status": "running", "mode": request.mode,
+                                     "model": request.model,
+                                     "request_id": request.request_id})
+        self._changed(request.conversation_id)
+        return agreed
+
+    def answer_send(self, conversation_id: str, message_id: str, send_id: str,
+                    agreed: bool) -> bool:
+        """The person's answer to the text shown under ``send_id``.
+
+        False when that question is no longer open (answered, expired,
+        stopped, or the app was restarted): an old card can never approve a
+        newer text.
+        """
+        with self._lock:
+            request = next((r for r in self._active.values()
+                            if r.message_id == message_id
+                            and r.conversation_id == conversation_id), None)
+            if request is None or not send_id or request.send_id != send_id \
+                    or request.send_asked.is_set():
+                return False
+            request.send_answer = bool(agreed)
+            request.send_asked.set()
+        return True
 
     def interrupt(self, request_id: str) -> bool:
         with self._lock:

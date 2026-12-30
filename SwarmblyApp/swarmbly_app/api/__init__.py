@@ -1062,6 +1062,7 @@ def create_app(state: AppState, guard: ApiGuard | None = None) -> FastAPI:
                 mode=body.get("mode") or None,
                 model=body.get("model") or None,
                 allow_public=bool(body.get("allow_public")),
+                allow_send=body.get("allow_send") is True,
                 web_query=str(body.get("web_query") or ""),
                 recipe=recipe, list_job=list_job, skill=skill_obj,
                 team=team_obj,
@@ -1351,6 +1352,19 @@ def create_app(state: AppState, guard: ApiGuard | None = None) -> FastAPI:
             raise HTTPException(status_code=400, detail="nothing to retry")
         user_msg, assistant_msg = result
         return {"user_message": user_msg, "assistant_message": assistant_msg}
+
+    @app.post("/api/conversations/{conv_id}/messages/{message_id}/send")
+    def answer_send(conv_id: str, message_id: str,
+                    body: dict[str, Any] | None = None) -> dict:
+        """The person's yes or no to the exact text shown before it leaves."""
+        agreed = (body or {}).get("agreed")
+        if not isinstance(agreed, bool):
+            raise HTTPException(status_code=400, detail="agreed must be true or false")
+        if not state.chat.answer_send(conv_id, message_id,
+                                      str((body or {}).get("id") or ""), agreed):
+            raise HTTPException(status_code=409,
+                                detail="that question is no longer open; nothing was sent")
+        return {"agreed": agreed}
 
     @app.post("/api/requests/{request_id}/stop")
     def stop_request(request_id: str) -> dict:

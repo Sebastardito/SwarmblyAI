@@ -211,6 +211,11 @@ DEFAULTS: dict[str, Any] = {
         "manual_tier": None,          # authoritative manual override, never downgraded
         "trusted_nodes": [],          # node_id whitelist for TRUSTED
         "trusted_networks": [],       # CIDR list (informational; LAN != trust)
+        # 0.10.0b4: before a request goes to another person's computer the
+        # app shows the exact text and waits for a yes, in every language.
+        # Off = the owner accepts that whatever the word lists do not
+        # recognise as personal leaves without being shown.
+        "ask_before_sending": True,
         # 3.0.1: third-party model services (hosts outside this computer and
         # the user's own network) receive nothing unless listed here; passages
         # of the user's documents need the second switch as well.

@@ -113,6 +113,7 @@ const Settings = (() => {
     ],
     privacy: [
       { key: "privacy.tier", type: "select", options: [["LOCAL", "tier.LOCAL"], ["GLOBAL", "tier.GLOBAL"], ["TRUSTED", "tier.TRUSTED"]] },
+      { key: "privacy.ask_before_sending", type: "bool" },
       { key: "privacy.trusted_networks", type: "list", advanced: true },
       { key: "evidence.enabled", type: "bool", group: "evidence" },
       { key: "evidence.timeout_s", type: "number", min: 0.5, max: 30, step: 0.5, group: "evidence", advanced: true },

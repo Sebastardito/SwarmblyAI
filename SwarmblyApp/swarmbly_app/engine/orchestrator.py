@@ -32,6 +32,8 @@ from ..p2p.messages import new_session_id
 from ..p2p.node import NodeManager
 from . import admission as admission_mod
 from . import composer
+from .consent import (DECLINED, NOT_ASKED, AskToSend, SendDeclined, SendGrant,
+                      preview as consent_preview)
 from .directory import Directory
 from .contract import _TOKENS_PER_WORD, build_contract, requested_words
 from .followup import standalone
@@ -198,8 +200,13 @@ class Orchestrator:
             passage_peer_ids: set[str] | None = None,
             task_roles: dict[str, str] | None = None,
             team: Any = None,
-            project_id: str = "") -> dict[str, Any]:
+            project_id: str = "",
+            ask_to_send: AskToSend | None = None) -> dict[str, Any]:
         """Execute one request. Returns ``routed`` = distributed | local | error.
+
+        ``ask_to_send`` shows the person the exact packets and returns their
+        answer. Without it, and unless ``privacy.ask_before_sending`` is off,
+        nothing is sent to another computer (``consent.py``).
 
         ``history`` is the conversation before ``text`` (role/content dicts).
         It never leaves the device: a follow-up is rewritten locally into a
@@ -217,6 +224,15 @@ class Orchestrator:
             return {"routed": "local", "reason": reason,
                     "metadata": {"routing_decision": reason, **meta},
                     "stages": tracker.list()}
+
+        def declined(exc: SendDeclined, routing: dict[str, Any],
+                     router: dict[str, Any]) -> dict[str, Any]:
+            for name in PIPELINE_STAGES:
+                if tracker.stages[name].status == "running":
+                    tracker.skip(name, str(exc))
+            # The question listed the public lookups too: a no covers them.
+            return local(str(exc), routing={**routing, "remote_allowed": False},
+                         router=router, send_consent="declined")
 
         tracker.start("REQUEST RECEIVED")
         rewritten, rewrite_source = standalone(
@@ -310,7 +326,10 @@ class Orchestrator:
                                          started, cancel, mode, False, False,
                                          passage_texts=passage_texts,
                                          task_roles=task_roles, team=team,
-                                         project_id=project_id)
+                                         project_id=project_id,
+                                         ask_to_send=ask_to_send)
+            except SendDeclined as exc:
+                return declined(exc, routing_meta, router_meta)
             except Cancelled:
                 tracker.fail("FINAL RESPONSE", "interrupted by the user")
                 return {"routed": "error", "reason": "interrupted by the user",
@@ -398,7 +417,10 @@ class Orchestrator:
                                      started, cancel, mode, whole, compose,
                                      passage_texts=passage_texts,
                                      task_roles=task_roles,
-                                     project_id=project_id)
+                                     project_id=project_id,
+                                     ask_to_send=ask_to_send)
+        except SendDeclined as exc:
+            return declined(exc, routing_meta, router_meta)
         except Cancelled:
             tracker.fail("FINAL RESPONSE", "interrupted by the user")
             return {"routed": "error", "reason": "interrupted by the user",
@@ -419,7 +441,7 @@ class Orchestrator:
     def _distributed(self, text, adm, decision, lane, routing_meta, router_meta,
                      directory, tracker, request_id, started, cancel, mode, whole=False,
                      compose=False, passage_texts=None, task_roles=None, team=None,
-                     project_id=""):
+                     project_id="", ask_to_send=None):
         from swarmbly_v0 import planner
         from swarmbly_v0.schema import Plan, Task
         cfg = self.config()
@@ -511,14 +533,12 @@ class Orchestrator:
         # A step the requester refuses to send (a search step with no safe
         # public query) fails honestly on its own; it does not abort the plan.
         pre_failed: dict[str, TaskFailed] = {}
-        evidence_blocks, evidence_report = self._evidence(plan, path, lang, lane, cfg)
+        evidence_blocks: dict[str, str] = {}
         for task in plan.tasks:
             level_no, index = positions[task.task_id]
             role = str((task_roles or {}).get(task.task_id)
                        or getattr(task, "role", "") or "")
-            instruction = localise_instruction(
-                _with_block(task.instruction, evidence_blocks.get(task.task_id, "")),
-                lang, path)
+            instruction = localise_instruction(task.instruction, lang, path)
             if role == "search":
                 # WP4b, D-018: a search task carries ONLY a public query: no
                 # Γ, no predecessors, no conversation. If the guard cannot
@@ -558,10 +578,27 @@ class Orchestrator:
                     temperature=temperature, model_family=family, model=model)
             return build
 
-        preview_by_task: dict[str, dict[str, Any]] = {}
+        def packets() -> dict[str, dict[str, Any]]:
+            return {task.task_id: make_builder(task.task_id, {})(0, None)
+                    for task in plan.tasks if task.task_id not in pre_failed}
+
+        # Nothing has left the device up to here, not even a public lookup.
+        # The person sees the exact packets first; the public facts found
+        # afterwards are the only thing added to them.
+        send_consent = self._consent_to_send(
+            directory, packets(), plans, cfg, ask_to_send,
+            lookups=self._lookup_names(plan, path, lane, cfg), cancel=cancel)
+        evidence_blocks, evidence_report = self._evidence(plan, path, lang, lane, cfg)
         for task in plan.tasks:
-            if task.task_id not in pre_failed:
-                preview_by_task[task.task_id] = make_builder(task.task_id, {})(0, None)
+            block = evidence_blocks.get(task.task_id, "")
+            if block and task.task_id in plans and plans[task.task_id].role != "search":
+                plans[task.task_id].instruction = localise_instruction(
+                    _with_block(task.instruction, block), lang, path)
+        preview_by_task = packets()
+        if send_consent["remote"]:
+            directory.grant = SendGrant.of(
+                directory.allowed_remote or (),
+                [(tid, m, plans[tid].consumes) for tid, m in preview_by_task.items()])
         preview = list(preview_by_task.values())
         rho = measure_rho(preview, text)
         session_hex = contract.session_id
@@ -586,6 +623,7 @@ class Orchestrator:
             if deliberate and circle_destinations:
                 request_sent_steps.add(task_id)
         tracker.complete("PACKET GENERATION", n_packets=len(preview),
+                         send_consent=send_consent["how"],
                          rho_achieved=rho["rho_achieved"], rho_floor=rho["rho_floor"],
                          gamma_chars_max=rho["gamma_chars_max"],
                          max_packet_prompt_fraction=rho["max_packet_prompt_fraction"],
@@ -1263,6 +1301,56 @@ class Orchestrator:
             text = "\n".join(resolved[t.task_id]["text"].strip() for t in ordered)
             return text, seams, policy
         return assembly.text, seams, policy
+
+    def _consent_to_send(self, directory, packets: dict[str, dict[str, Any]],
+                         plans: dict[str, PacketPlan], cfg: dict[str, Any],
+                         ask: AskToSend | None, *, lookups: list[str],
+                         cancel: threading.Event | None = None) -> dict[str, Any]:
+        """Ask before the first byte leaves; freeze who may receive it.
+
+        The computers connected now are the ones the person is told about: one
+        that appears later does not receive anything for this request.
+        """
+        remote = [w for w in directory.available_workers()
+                  if getattr(w, "source", "") != "local"]
+        if not remote or not packets:
+            directory.allowed_remote = set()
+            return {"remote": False, "how": "not needed: nothing leaves the device"}
+        nodes = {str(w.node_id) for w in remote}
+        how = "off in settings"
+        if bool((cfg.get("privacy") or {}).get("ask_before_sending", True)):
+            if ask is None:
+                raise SendDeclined(NOT_ASKED)
+            destinations = []
+            for node_id in sorted(nodes):
+                try:
+                    seen = directory.classify_peer(node_id)
+                except Exception:
+                    seen = {}
+                destinations.append({"node": node_id[:12],
+                                     "name": str(seen.get("member_name") or ""),
+                                     "circle": str(seen.get("circle_name") or "")})
+            swarm_cfg = cfg.get("swarm") or {}
+            shown = consent_preview(
+                [(tid, m, plans[tid].consumes) for tid, m in packets.items()],
+                destinations, lookups, int(swarm_cfg.get("k_min", 1) or 1))
+            agreed = ask(shown) is True
+            if cancel is not None and cancel.is_set():
+                raise Cancelled("interrupted by the user")
+            if not agreed:
+                raise SendDeclined(DECLINED)
+            how = "approved by the person"
+        directory.allowed_remote = nodes
+        return {"remote": True, "how": how}
+
+    @staticmethod
+    def _lookup_names(plan, path: str, lane: str, cfg: dict[str, Any]) -> list[str]:
+        """The item texts :meth:`_evidence` would look up in public sources."""
+        ev_cfg = cfg.get("evidence") or {}
+        if not ev_cfg.get("enabled") or path != "enumerated" or lane != "PUBLIC":
+            return []
+        names = [text for t in plan.tasks for text in _item_texts(t.instruction).values()]
+        return names[:int(ev_cfg.get("max_items", 24))]
 
     @staticmethod
     def _evidence(plan, path: str, lang: str, lane: str, cfg: dict[str, Any]):

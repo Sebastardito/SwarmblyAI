@@ -472,7 +472,20 @@
   "colRecords": "Records",
   "speciesTableNote": "Table made by the program from the GBIF records that meet the filters, ordered by number of records. Altitude runs from 5% to 95% of the records. These are records, not official range maps.",
   "speciesTableOmitted": "{n} species with very few records were left out (possibly vagrants or captive animals).",
-  "speciesTableLink": "See the search on GBIF"
+  "speciesTableLink": "See the search on GBIF",
+  "sendTitle": "Send this text to other people's computers?",
+  "sendBody": "Nothing has left this device yet. {n} computers would receive it, and whoever runs them could read it and keep it. The app cannot tell what is private: check that there is nothing here about you or anyone else that you would not tell them.",
+  "sendBodyOne": "Nothing has left this device yet. One computer would receive it, and whoever runs it could read it and keep it. The app cannot tell what is private: check that there is nothing here about you or anyone else that you would not tell them.",
+  "sendTo": "Who receives it",
+  "sendAvoid": "Words to avoid, also sent",
+  "sendLookups": "Names looked up in public sources (Wikipedia, Wikidata)",
+  "sendGoal": "Goal, sent with every part",
+  "sendPart": "Part {i} of {n}",
+  "sendEarlier": "(also receives the results of the parts it depends on)",
+  "sendWholeList": "The whole list, sent in groups: {n} items",
+  "sendExact": "The exact fields that are sent",
+  "sendYes": "Send it",
+  "sendNo": "Answer on this computer"
  },
  "explore": {
   "title": "How this answer was made",
@@ -815,7 +828,7 @@
  },
  "tier": {
   "LOCAL": "LOCAL: nothing leaves this computer",
-  "GLOBAL": "GLOBAL: authenticated peers may receive fragments",
+  "GLOBAL": "GLOBAL: after you approve the exact text, computers of your circles can receive parts of a request",
   "TRUSTED": "TRUSTED: whitelisted swarm (not available yet)"
  },
  "detail": {
@@ -1203,6 +1216,10 @@
   "web__obscura_binary": {
    "label": "Obscura path",
    "help": "If you installed Obscura (github.com/h4ckf0r0day/obscura) outside the PATH, its path. Empty = look for it on the PATH."
+  },
+  "privacy__ask_before_sending": {
+   "label": "Ask before sending",
+   "help": "Shows the exact text and waits for your yes before a request goes to another person's computer. If you turn this off, personal text can leave without being shown: the app only recognises some wordings, in a few languages."
   }
  },
  "models": {

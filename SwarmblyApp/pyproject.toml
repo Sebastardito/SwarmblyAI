@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "swarmbly-app"
-version = "0.10.0b3"
+version = "0.10.0b4"
 description = "Swarmbly App — integrated decentralized AI client and network dashboard for SwarmblyAI + SwarmblyLCE. Fragments the problem, not the model."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -76,4 +76,5 @@ testpaths = ["tests"]
 addopts = "-q"
 markers = [
   "sandbox: heavy recipe-5 sandbox tests (need the [sandbox] extra; run with -m sandbox)",
+  "real_consent: runs with the shipped default (the app asks before sending)",
 ]

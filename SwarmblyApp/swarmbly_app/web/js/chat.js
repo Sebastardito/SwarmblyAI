@@ -1266,7 +1266,7 @@ const Chat = (() => {
   function onEvent(event) {
     const p = event.payload || {};
     if (event.type === "request.started" && p.message_id) requestOf[p.message_id] = p.request_id;
-    if (!["chat.delta", "chat.thinking", "chat.done", "chat.notice", "chat.approval"].includes(event.type)) return;
+    if (!["chat.delta", "chat.thinking", "chat.done", "chat.notice", "chat.approval", "chat.send_request"].includes(event.type)) return;
     if (event.type === "ws.open") { checkPending(true); return; }
     const entry = pending[p.message_id];
     if (entry) entry.last = Date.now();
@@ -1285,6 +1285,13 @@ const Chat = (() => {
       scroll();
     } else if (event.type === "chat.notice") {
       setNote(entry.el, p.note);
+    } else if (event.type === "chat.send_request") {
+      // The request is still alive: it waits for the person's yes or no.
+      const waiting = messageEl({ id: p.message_id, conversation_id: entry.conv,
+        role: "assistant", content: "", meta: p.meta });
+      entry.el.replaceWith(waiting);
+      entry.el = waiting;
+      waiting.scrollIntoView({ block: "start" });   // the question before the buttons
     } else if (event.type === "chat.approval") {
       delete pending[p.message_id];
       els.stop.disabled = Object.keys(pending).length === 0;
@@ -1312,6 +1319,7 @@ const Chat = (() => {
         m = messages.find((x) => x.id === mid);
       } catch (_) { continue; }
       const status = m?.meta?.status;
+      if (status === "awaiting_send" && pending[mid] && entry.el.querySelector(".send-request")) continue;
       if (m && status && status !== "running" && pending[mid]) {
         delete pending[mid];
         els.stop.disabled = Object.keys(pending).length === 0;
@@ -1400,10 +1408,11 @@ const Chat = (() => {
       if (meta.verification?.flagged?.length) article.appendChild(verificationBox(meta.verification));
       if (meta.memory_proposals) article.appendChild(memoryCard(m));
       if (meta.code) article.appendChild(codeResult(m));
+      if (meta.status === "awaiting_send" && meta.send_request) article.appendChild(sendCard(m));
       if (meta.status === "awaiting_approval" && meta.agent?.pending) {
         article.appendChild(approvalCard(m));
       }
-      article.appendChild(footer(m));
+      if (meta.status !== "awaiting_send") article.appendChild(footer(m));
     }
     return article;
   }
@@ -1446,6 +1455,66 @@ const Chat = (() => {
   /* 3.4, D-011: nothing runs until the user sees the exact call and says yes.
      Run asks the approval endpoint for the one-time token; Skip sends a denial
      back to the model; Stop ends the run with what it has. */
+  /* 0.10.0b4: the exact text that would leave, and a yes or a no. No program
+     decides here what is personal: the person reads it. */
+  function sendCard(m) {
+    const card = m.meta.send_request;
+    const n = card.destinations.length;
+    const block = (text) => h("pre.code-script",
+      { style: "max-height: 16rem; overflow: auto; white-space: pre-wrap;", dir: "auto" }, text);
+    const answer = async (agreed) => {
+      const buttons = [...cardEl.querySelectorAll("button")];
+      buttons.forEach((b) => { b.disabled = true; });
+      const article = cardEl.closest("article");
+      const live = messageEl({ id: m.id, role: "assistant", content: "" }, true);
+      const before = pending[m.id];
+      // ready before the answer travels: the first words may come back at once
+      pending[m.id] = { el: live, partial: "", conv: m.conversation_id || active, last: Date.now() };
+      try {
+        await Api.post(
+          `/api/conversations/${encodeURIComponent(m.conversation_id || active)}/messages/${encodeURIComponent(m.id)}/send`,
+          { id: card.id, agreed });
+        if (article && article.isConnected) article.replaceWith(live);
+        els.stop.disabled = false;
+        scroll();
+      } catch (e) {
+        if (before) pending[m.id] = before; else delete pending[m.id];
+        UI.toast(e.message, "error");
+        buttons.forEach((b) => { b.disabled = false; });
+      }
+    };
+    const who = card.destinations.map((d) => {
+      const name = d.name || d.node;
+      return d.circle ? `${name} (${d.circle})` : name;
+    }).join(", ");
+    const facts = [h("dt", t("chat.sendTo")), h("dd", who)];
+    if (card.avoid?.length) facts.push(h("dt", t("chat.sendAvoid")), h("dd", card.avoid.join(", ")));
+    if (card.lookups?.length) {
+      facts.push(h("dt", t("chat.sendLookups")), h("dd", card.lookups.join(" · ")));
+    }
+    const list = card.list && card.list.waves > 1
+      ? [h("p", h("strong", t("chat.sendWholeList").replace("{n}", card.list.items.length))),
+        block(card.list.items.map((x, i) => `${i + 1}. ${x}`).join("\n"))]
+      : [];
+    const cardEl = h("section.agent-approval.send-request", { role: "group", "aria-label": t("chat.sendTitle") },
+      h("h3", t("chat.sendTitle")),
+      h("p", t(n === 1 ? "chat.sendBodyOne" : "chat.sendBody").replace("{n}", n)),
+      h("dl.facts", facts),
+      card.goal ? h("p", h("strong", t("chat.sendGoal"))) : null,
+      card.goal ? block(card.goal) : null,
+      ...card.parts.flatMap((part, i) => [
+        h("p", h("strong", t("chat.sendPart").replace("{i}", i + 1).replace("{n}", card.parts.length)),
+          part.earlier_results ? h("span.muted", ` ${t("chat.sendEarlier")}`) : null),
+        block(part.text)]),
+      ...list,
+      h("details", h("summary", t("chat.sendExact")),
+        block(card.parts.map((part) => part.exact).join("\n\n"))),
+      h("div.msg-actions",
+        button(t("chat.sendYes"), () => answer(true), "primary small"),
+        button(t("chat.sendNo"), () => answer(false), "small")));
+    return cardEl;
+  }
+
   function approvalCard(m) {
     const card = m.meta.agent.pending;
     const remember = h("input", { type: "checkbox" });
