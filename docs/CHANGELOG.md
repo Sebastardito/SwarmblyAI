@@ -27,8 +27,14 @@ The default tier, LOCAL, never sent anything and still does not.
   computers connected at that moment. The one function that sends to another
   computer refuses anything else (`E_NO_CONSENT`), so new code that forgets to
   ask fails closed.
-- A long list asks once and shows every item; it asks again only if passages
-  of your documents would travel.
+- A long list asks once and shows every item; it asks again if passages of
+  your documents would travel or another computer would receive the rest.
+- An independent review of this change found, and this version fixes: a list
+  whose later groups could reach a computer that was not shown; a team in
+  which a step that had read your documents passed their text on through its
+  answer, to a computer not allowed to receive passages; a no that still let
+  the local answer look the names up in public sources; a member name written
+  to look like another computer (the card now shows the key next to it).
 - `privacy.ask_before_sending` (Settings → Privacy) turns the question off.
   API clients answer with `POST …/messages/{id}/send` or, for unattended
   tests, `allow_send: true` in the message.
