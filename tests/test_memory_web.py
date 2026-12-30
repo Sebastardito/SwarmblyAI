@@ -120,7 +120,8 @@ def test_no_search_is_said_and_an_approved_search_is_used(app_state, tmp_path, m
     system = " ".join(m["content"] for m in fake.calls[-1]["messages"] if m["role"] == "system")
     assert "[W1] Inbreeding in island mockingbirds" in system
     assert meta["citations"]["unknown"] == ["W9"]               # an invented label is flagged
-    assert "mindate=" in sent[0] and "sort=relevance" in sent[0]  # "recientes" → last 5 years, by relevance
+    # the sources are asked at the same time: PubMed is not always the first
+    assert any("mindate=" in u and "sort=relevance" in u for u in sent)  # "recientes" → last 5 years, by relevance
 
 
 def test_propose_query_drops_first_person_and_request_words():

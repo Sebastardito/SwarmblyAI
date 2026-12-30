@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.10.0b7 — One door to public sources (30 December 2026)
+
+A third review found more lookups that no question had covered. The faults had
+one cause: each part of the App decided for itself whether it might look
+something up. Sending to other computers has had a single door since 0.10.0b4;
+now public sources have one too.
+
+- **The door** (`egress.PublicDoor`): every public request of an answer passes
+  one function, which lets through only words that you approved or that a
+  public source answered with. Code that forgets to ask is stopped there. In
+  Automatic it also refuses what the lists recognise as personal.
+- **The card shows the words added to a name.** PubMed and web lookups may add
+  up to three words to find the asked fact; they were not shown.
+- **Automatic no longer reads the fine settings of Manual.** With *Ask before
+  sending* switched off, a request recognised as personal was sent.
+- In Automatic, every group of a list is checked, a search started from the
+  page is checked with its query and the message before it, and a species name
+  that only your documents have is not looked up.
+- A yes to one search or to some names no longer covers other lookups.
+- A team step that searches from this computer asks in Manual like the rest.
+- The search dialog says that species names of the answer are checked in GBIF,
+  and what GBIF receives for a list of species.
+- With *Ask before sending* off, names were looked up without their own
+  question; with lookups set to *Only if it is about me*, a personal batch was
+  not asked about. Both ask now.
+- The receipt names what was looked up in Wikipedia for a batch (it said
+  «api.php»), and lists the `robots.txt` read before a page.
+
 ## 0.10.0b6 — What Automatic keeps, and what the cards show (30 December 2026)
 
 A second independent review, of 0.10.0b5, found eight faults. b5 was never

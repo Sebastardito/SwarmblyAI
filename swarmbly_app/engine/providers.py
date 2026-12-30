@@ -45,6 +45,7 @@ def _get(url: str, timeout_s: float, user_agent: str) -> Any:
     egress.record_public_query(url, provider=urllib.parse.urlsplit(url).hostname or "")
     with test_hosts.urlopen(req, timeout=timeout_s) as resp:   # noqa: S310 (fixed hosts)
         body = resp.read().decode("utf-8", "replace")
+    egress.learn_public(body)
     return body if "retmode=xml" in url else json.loads(body)
 
 

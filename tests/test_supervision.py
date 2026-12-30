@@ -11,6 +11,7 @@ import pytest
 from swarmbly_app import supervision
 from swarmbly_app.config import DEFAULTS
 from swarmbly_app.engine.evidence import local_batch as _LOCAL_BATCH
+from swarmbly_app.local_context import public_evidence as _PUBLIC_EVIDENCE
 from test_consent import (ITEMS, LANGUAGES, ask,  # noqa: F401
                           finished, message, pair)
 from test_relay import wait_for
@@ -268,6 +269,220 @@ def test_deleting_a_conversation_closes_its_question(pair):
     member.chat.answer_send(conv, mid, card["id"], True)
     assert wait_for(lambda: not member.chat._active, timeout=20)
     assert sent == []
+
+
+# -- one door to public sources (0.10.0b7) ------------------------------------------
+
+
+@pytest.fixture()
+def wire(alone, monkeypatch):
+    """The real providers over a fake network: every URL that would leave."""
+    import io
+    import json
+    import urllib.parse
+    from swarmbly_app import test_hosts
+    urls: list[str] = []
+
+    class Reply(io.BytesIO):
+        headers: dict = {}
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    def urlopen(req, timeout=None):
+        url = urllib.parse.unquote_plus(req.full_url)
+        urls.append(url)
+        if "wbsearchentities" in url:
+            name = urllib.parse.parse_qs(urllib.parse.urlsplit(req.full_url).query)["search"][0]
+            body = {"search": [{"id": "Q1", "label": name}]}
+        else:
+            body = {"query": {"pages": {}}, "entities": {}, "esearchresult": {"idlist": []}}
+        return Reply(json.dumps(body).encode())
+    monkeypatch.setattr(test_hosts, "urlopen", urlopen)
+    monkeypatch.setattr("swarmbly_app.engine.evidence.local_batch", _LOCAL_BATCH)
+    monkeypatch.setattr("swarmbly_app.local_context.public_evidence", _PUBLIC_EVIDENCE)
+    alone.config.update({"evidence.providers": ["wikidata", "wikipedia", "pubmed"]})
+    return urls
+
+
+def test_every_word_that_leaves_was_on_the_card(alone, wire):
+    from swarmbly_app.egress import _words
+    conv, mid, card = ask(alone, SPECIES)
+    assert wire == []
+    alone.chat.answer_send(conv, mid, card["id"], True)
+    meta = finished(alone, conv, mid)["meta"]
+    assert wire, meta
+    sent = " ".join(e["valor"] for e in meta["receipt"]["envios"])
+    # q1 is the identifier Wikidata answered with
+    assert _words(sent) - {"q1"} <= _words(" ".join([*card["lookups"], card["topic"]]))
+    assert "Panthera onca" in sent and "api.php" not in sent      # the receipt names them
+    assert not [e for e in alone.chat.db.get_messages(conv) if "not approved" in str(e)]
+
+
+def test_a_caller_that_forgets_to_ask_is_stopped_at_the_door():
+    from swarmbly_app import egress
+    from swarmbly_app.engine import providers
+    door = egress.PublicDoor()
+    with egress.public_door(door):
+        with pytest.raises(egress.EgressDenied):
+            providers._get("https://en.wikipedia.org/w/api.php?action=query&list=search"
+                           "&srsearch=Laura+Gomez", 1, "x")
+        with pytest.raises(egress.EgressDenied):
+            egress.require_public("https://example.org/laura-gomez")
+        with pytest.raises(egress.EgressDenied), egress.public_search("Laura Gomez"):
+            pass
+        door.approve("Panthera onca")
+        egress.require_public("Panthera onca")
+        with pytest.raises(egress.EgressDenied):
+            egress.require_public("Panthera onca Laura Gomez")
+        # short words, numbers and other scripts count as well
+        for text in ("Li Wu", "Ana Paz", "李小龙", "639 555 0147"):
+            with pytest.raises(egress.EgressDenied):
+                egress.require_public(f"Panthera onca {text}")
+        # a title a public source answered with may be asked back; the words
+        # of an article may not
+        egress.learn_public('{"title": "Jaguar", "extract": "Laura Gomez wrote about it"}')
+        egress.require_public("Jaguar")
+        with pytest.raises(egress.EgressDenied):
+            egress.require_public("Laura Gomez")
+        with egress.public_search("Panthera onca"):
+            egress.require_public("Panthera onca conservation status")
+
+
+def test_the_card_shows_the_words_added_from_the_question(alone, wire):
+    conv, mid, card = ask(alone, "What is the current public conservation status of "
+                                 "Mimus trifasciatus?")
+    if card:
+        assert card["kind"] == "lookup"
+        alone.chat.answer_send(conv, mid, card["id"], False)
+    finished(alone, conv, mid)
+    assert wire == []
+
+
+@pytest.mark.parametrize("fine", [{"privacy.ask_before_sending": False},
+                                  {"privacy.public_lookup_consent": "always"}])
+def test_automatic_does_not_read_the_fine_settings_of_manual(pair, fine):
+    member, _owner, model, sent = pair
+    member.config.update({**AUTO, **fine})
+    _conv, meta = _run(member, "My neighbour Laura Gomez is pregnant. For each option, "
+                               "tell me one risk:" + ITEMS, mode="lan")
+    assert meta["executed"] == "local" and sent == [] and model.calls == []
+
+
+def test_automatic_checks_the_query_and_the_message_before(alone, looked):
+    alone.config.update(AUTO)
+    _run(alone, "Search online for this", web_query="my sister schizophrenia diagnosis",
+         allow_public=True, web_automatic=True)
+    assert looked == []
+    conv, _meta = _run(alone, "My sister has schizophrenia and nobody knows it")
+    looked.clear()
+    _run(alone, "Search online for treatments", conv=conv, web_query="treatments",
+         allow_public=True, web_automatic=True)
+    assert looked == []
+
+
+def test_an_approved_search_does_not_approve_other_lookups(alone, looked):
+    _conv, _meta = _run(alone, SPECIES, mode="lan", allow_public=True,
+                        web_query="longest rivers")
+    assert looked == [("search", "longest rivers")]
+
+
+def test_automatic_checks_every_group_of_a_list(pair):
+    member, _owner, _model, sent = pair
+    member.config.update({**AUTO, "swarm.n_fragments_max": 2, "swarm.min_items_per_fragment": 2})
+    items = [f"palabra{n}" for n in range(11)] + ["my sister's pregnancy"]
+    _run(member, "", mode="lan", recipe="list", list_job={
+        "operation": "Give one word for each", "items": items, "where": "swarm"})
+    assert sent == []
+
+
+def test_a_search_step_on_this_computer_is_asked_too(tmp_path, monkeypatch):
+    """A team step with the search role can run on this computer's own pool:
+    its query goes to public sources all the same."""
+    from test_relay import make_node
+    searched: list[str] = []
+    monkeypatch.setattr("swarmbly_app.web_search.search",
+                        lambda query, *a, **k: searched.append(query) or {"results": []})
+    me, _model = make_node(tmp_path, "me", extra={
+        "node_roles": {"search": {"enabled": True}},
+        "model": {"multi_model": True, "local_models": ["qwen2.5:3b", "llama3.1:8b"]}})
+    try:
+        me.config.update({"evidence.enabled": True})
+        cards: list[dict] = []
+        team = {"id": "x", "name": "T", "steps": [
+            {"id": "s1", "name": "Look", "role": "search",
+             "instruction": "mockingbird islands"},
+            {"id": "s2", "name": "Answer", "depends_on": ["s1"], "instruction": "Answer"}]}
+        from swarmbly_app import egress
+        with egress.public_door(egress.PublicDoor()):
+            me.get_orchestrator().run("mockingbirds", mode="lan", team=team,
+                                      ask_to_send=lambda shown: cards.append(shown) and False)
+        assert cards and cards[0]["kind"] == "lookup" and cards[0]["lookups"]
+        assert searched == []
+        # a yes that never reached the door does not open it…
+        with egress.public_door(egress.PublicDoor()):
+            me.get_orchestrator().run("mockingbirds", mode="lan", team=team,
+                                      ask_to_send=lambda shown: True)
+        assert searched == []
+        # …and one that did lets that query through
+        with egress.public_door(egress.PublicDoor()) as door:
+            me.get_orchestrator().run(
+                "mockingbirds", mode="lan", team=team,
+                ask_to_send=lambda shown: door.approve(*shown["lookups"]) or True)
+        assert len(searched) == 1
+    finally:
+        me.stop()
+
+
+def test_turning_off_the_send_question_keeps_the_lookup_question(pair, monkeypatch):
+    member, _owner, _model, sent = pair
+    looked: list = []
+    from swarmbly_app.engine.orchestrator import Orchestrator
+    monkeypatch.setattr(Orchestrator, "_evidence", staticmethod(
+        lambda *a, **k: (looked.append(1), ({}, None))[1]))
+    member.config.update({"evidence.enabled": True, "privacy.ask_before_sending": False})
+    conv, mid, card = ask(member, "For each person, say one thing:\n1. Laura Gomez\n"
+                                  "2. Peter Ruiz\n3. Ana Paz")
+    assert card["kind"] == "lookup" and looked == [] and sent == []
+    member.chat.answer_send(conv, mid, card["id"], False)
+    finished(member, conv, mid)
+    assert looked == [] and sent
+
+
+def test_the_personal_setting_asks_for_a_personal_batch(alone, looked):
+    alone.config.update({"privacy.public_lookup_consent": "personal"})
+    conv, mid, card = ask(alone, "My neighbour is pregnant. For each person, say one thing:"
+                                 "\n1. Laura Gomez\n2. Peter Ruiz\n3. Ana Paz")
+    assert card["kind"] == "lookup" and looked == []
+    alone.chat.answer_send(conv, mid, card["id"], False)
+    finished(alone, conv, mid)
+    assert looked == []
+
+
+def test_the_button_under_an_answer_covers_only_what_it_listed(alone):
+    from swarmbly_app.chat import ActiveRequest
+    alone.config.update({"privacy.public_lookup_consent": "ask"})
+    request = ActiveRequest("r", "c", "m", allow_public=True, can_ask=False,
+                            public_offer={"entities": ["Panthera onca"], "topic": ""})
+    ask_it = alone.chat._ask_to_send
+    assert ask_it(request, {"kind": "lookup", "lookups": ["Panthera onca"], "topic": ""})
+    assert not ask_it(request, {"kind": "lookup", "lookups": ["Panthera onca"],
+                                "topic": "toxoplasmosis, pregnancy"})
+    assert not ask_it(request, {"kind": "lookup", "lookups": ["Laura Gomez"], "topic": ""})
+
+
+def test_automatic_reads_a_result_whose_address_looks_personal():
+    from swarmbly_app import egress
+    from swarmbly_app.chat import _lane_for_receipt
+    door = egress.PublicDoor(keeps=lambda text: _lane_for_receipt(text)["lane"] != "público")
+    door.approve("malaria detection")
+    with egress.public_door(door), egress.public_search("malaria detection"):
+        egress.require_public("https://my.example.org/malaria/diagnosis", page=True)
+        with pytest.raises(egress.EgressDenied):
+            egress.require_public("my sister's diagnosis")
 
 
 def test_tools_ask_in_automatic_too(alone):

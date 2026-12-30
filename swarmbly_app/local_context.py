@@ -454,6 +454,18 @@ def focus_terms(expansion: Expansion, entity: str, known: str = "",
     return terms[:12]
 
 
+def focus_words(entities: list[dict[str, str]], expansion: Expansion, known: str = "",
+                question: str = "") -> list[str]:
+    """The words the providers may add to a name (at most three each), so the
+    card can show them."""
+    out: list[str] = []
+    for ent in entities:
+        terms = [t for t in focus_terms(expansion, ent["name"], known, question)
+                 if t != YEAR_FOCUS and len(t) >= 4][:3]
+        out += [t for t in terms if t not in out]
+    return out
+
+
 def public_evidence(entities: list[dict[str, str]], expansion: Expansion, provider: Any,
                     known: str = "", question: str = ""
                     ) -> tuple[list[dict[str, Any]], dict[str, Any]]:

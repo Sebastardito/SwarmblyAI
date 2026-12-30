@@ -33,9 +33,12 @@ import contextlib
 import contextvars
 import hashlib
 import ipaddress
+import json
 import os
+import re
 import threading
 import time
+import unicodedata
 import urllib.parse
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterator
@@ -373,7 +376,139 @@ def check_call(url: str, nbytes: int, reason: str, kind: str | None = None,
     record(**event, **extra)
 
 
-_QUERY_KEYS = ("q", "search", "srsearch", "term", "titles", "query", "ids", "id", "page")
+# ---------------------------------------------------------------------------
+# The door to public sources (0.10.0b7)
+# ---------------------------------------------------------------------------
+
+_TOKEN = re.compile(r"[^\W_]+", re.U)
+_OPERATORS = frozenset({"and", "or", "not"})      # PubMed's, never the user's
+# What a second request may repeat from an answer: names and identifiers, not
+# the text of an article, which has too many words to be a limit.
+_LEARNED_KEYS = frozenset({"title", "label", "id", "value", "text", "idlist"})
+
+
+def _words(text: str) -> set[str]:
+    folded = "".join(c for c in unicodedata.normalize("NFKD", str(text or "").lower())
+                     if not unicodedata.combining(c))
+    return set(_TOKEN.findall(folded)) - _OPERATORS
+
+
+@dataclass
+class PublicDoor:
+    """What one chat request may ask of public sources.
+
+    Three reviews in a row found lookups that no question had covered, because
+    each caller decided for itself. Every public request of the app passes
+    ``record_public_query`` or ``require_public``, so the decision is checked
+    there: a request carries only words that were approved, or that a public
+    source answered with. ``keeps`` is Automatic's rule: the text it returns
+    True for is not sent, whoever asks.
+    """
+
+    words: set[str] = field(default_factory=set)
+    learned: set[str] = field(default_factory=set)
+    keeps: Callable[[str], bool] | None = None
+
+    def approve(self, *texts: str) -> None:
+        for text in texts:
+            self.words |= _words(text)
+
+    def knows(self, text: str) -> bool:
+        return _words(text) <= self.words
+
+    def refuses(self, text: str, *, searching: bool, page: bool = False) -> str:
+        if page and searching:
+            return ""        # an address a source gave or the person ticked
+        if self.keeps is not None and self.keeps(text):
+            return "it looks personal, and in Automatic that stays on this computer"
+        if searching:
+            return ""
+        unknown = _words(text) - self.words - self.learned
+        return ("it carries words nobody approved: " + ", ".join(sorted(unknown)[:5])
+                if unknown else "")
+
+
+_door: contextvars.ContextVar[PublicDoor | None] = contextvars.ContextVar(
+    "swarmbly_public_door", default=None)
+_searching: contextvars.ContextVar[bool] = contextvars.ContextVar(
+    "swarmbly_public_search", default=False)
+
+
+@contextlib.contextmanager
+def public_door(door: PublicDoor) -> Iterator[PublicDoor]:
+    token = _door.set(door)
+    try:
+        yield door
+    finally:
+        _door.reset(token)
+
+
+@contextlib.contextmanager
+def public_search(query: str) -> Iterator[None]:
+    """One approved search. Its variants, translations, filters and the pages
+    of its results follow from the approved query, so their words are free;
+    the query itself must have been approved."""
+    door = _door.get()
+    if door is not None:
+        why = door.refuses(query, searching=False)
+        if why:
+            raise EgressDenied(f"this search was not approved: {why}. Nothing was sent.",
+                               "", PUBLIC_QUERY)
+    token = _searching.set(True)
+    try:
+        yield
+    finally:
+        _searching.reset(token)
+
+
+def require_public(value: str, host: str = "", *, page: bool = False) -> None:
+    """Raise unless the request being answered may send ``value`` (``page``:
+    the address of a page to read, a result of the approved search). Outside a
+    chat request (a button of its own, the network role) there is no door."""
+    door = _door.get()
+    if door is None:
+        return
+    why = door.refuses(value, searching=_searching.get(), page=page)
+    if why:
+        record(destino=host, clase=THIRD_PARTY, tipo=PUBLIC_QUERY, valor="", bytes=0,
+               motivo="consulta pública sin aprobar", bloqueado=True)
+        raise EgressDenied(f"{host}: this lookup was not approved: {why}. Nothing was sent.",
+                           host, PUBLIC_QUERY)
+
+
+def learn_public(body: str) -> None:
+    """Titles, labels and identifiers a public source answered with: a second
+    request (the entity behind a label, a redirected title) may use them."""
+    door = _door.get()
+    if door is None:
+        return
+    try:
+        data = json.loads(body)
+    except ValueError:
+        return
+
+    def walk(node: Any, key: str = "") -> None:
+        if isinstance(node, dict):
+            for k, v in node.items():
+                walk(v, str(k))
+        elif isinstance(node, list):
+            for v in node:
+                walk(v, key)
+        elif key in _LEARNED_KEYS and len(str(node)) <= 120:
+            door.learned |= _words(str(node))
+    walk(data)
+
+
+_QUERY_KEYS = ("q", "search", "gsrsearch", "name", "srsearch", "term", "titles", "query", "ids", "id", "page")
+
+
+# Parameters whose values are fixed by the program, never the user's words.
+_FIXED_KEYS = frozenset({
+    "action", "list", "srprop", "qField", "datetype", "engines", "format", "generator", "prop", "explaintext", "redirects", "exintro", "utf8",
+    "db", "retmode", "rettype", "sort", "tool", "language", "uselang", "categories", "type",
+    "props", "languages", "sites", "strict", "rank", "status", "limit", "offset", "key", "cx",
+    "resultType", "select", "per-page", "email", "gsrlimit", "srlimit", "exsentences",
+    "retmax", "retstart", "num", "pageSize", "page", "mailto", "synonym", "origin"})
 
 
 def record_public_query(url: str, provider: str, via: str = "") -> None:
@@ -383,8 +518,12 @@ def record_public_query(url: str, provider: str, via: str = "") -> None:
     values = [v for key in _QUERY_KEYS for v in params.get(key, [])]
     if not values and parts.path:
         values = [urllib.parse.unquote(parts.path.rsplit("/", 1)[-1])]
-    value = " | ".join(values)[:300]
     cls, host = classify_url(url)
+    # every text parameter, not only the ones the receipt shows
+    require_public(" ".join(v for key, vals in params.items()
+                            if key not in _FIXED_KEYS for v in vals)
+                   or " ".join(values), host)
+    value = " | ".join(values)[:300]
     if not via and cls != THIRD_PARTY:
         # a local metasearch engine (SearXNG) forwards the query to public engines
         via = f"{host} (reenvía a buscadores públicos)"

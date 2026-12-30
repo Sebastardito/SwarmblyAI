@@ -185,7 +185,7 @@
   "webOffer": "Search online",
   "webOfferTitle": "Nothing was searched online for this answer. You can review and approve a search.",
   "webQuery": "Text that will be sent",
-  "webHint": "Only this text is sent to PubMed and Wikipedia (and your SearXNG if configured). Neither your full question nor your documents leave this computer. Check it carries no personal data.",
+  "webHint": "Only this text is sent to PubMed and Wikipedia (and your SearXNG if configured). Neither your full question nor your documents leave this computer. Check it carries no personal data. After the answer, the species names in it are checked in GBIF, except those that appear only in your documents or conversation. For a list of species, GBIF also receives the group, category, region and altitude of your question.",
   "webOfferRemoved": "These private terms were removed from the query: {terms}.",
   "webOfferEmpty": "No public query remains after removing the private terms. Write the query you want to send, or cancel.",
   "webSend": "Search and answer again",
@@ -494,7 +494,7 @@
   "lookupNo": "Continue without looking",
   "autoChip": "automatic",
   "autoChipTitle": "Automatic mode: the app took this step without asking. The receipt says what left.",
-  "lookupTopic": "If a name alone finds nothing, these words of your question are added to it: «{topic}»."
+  "lookupTopic": "These words may be added to a name to find it: «{topic}»."
  },
  "explore": {
   "title": "How this answer was made",
