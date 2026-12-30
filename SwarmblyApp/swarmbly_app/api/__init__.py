@@ -1070,6 +1070,7 @@ def create_app(state: AppState, guard: ApiGuard | None = None) -> FastAPI:
                 think=_think_switch(body.get("think")),
                 read_pages=_read_mode(body.get("read_pages")),
                 supervision_mode=str(body.get("supervision") or ""),
+                web_automatic=body.get("web_automatic") is True,
                 read_urls=_read_urls(body.get("read_urls")))
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
@@ -1249,6 +1250,10 @@ def create_app(state: AppState, guard: ApiGuard | None = None) -> FastAPI:
                     passages = []
         detail = propose_query_details(text, glossary, private=private,
                                        passages=passages)
+        # Automatic searches this query without showing it only when the message
+        # is not one the lists recognise as personal.
+        from ..chat import _KEPT_LANES, _lane_for_receipt
+        detail["personal"] = _lane_for_receipt(text)["lane"] in _KEPT_LANES
         detail["message"] = ("no public query remains after removing private terms"
                              if detail.get("empty") else "")
         if not detail.get("empty") and not detail.get("removed") and body.get("alt", True):

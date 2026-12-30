@@ -30,6 +30,8 @@ from typing import Any, Callable
 AskToSend = Callable[[dict[str, Any]], bool]
 
 DECLINED = "you chose not to send it: answered on this device"
+PERSONAL = ("this looks personal, and in Automatic that stays here: "
+            "answered on this device")
 NOT_ASKED = ("nobody was asked for permission to send it: answered on this device")
 
 

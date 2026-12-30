@@ -951,16 +951,17 @@ const Chat = (() => {
   }
 
   async function approveResearch(text) {
-    let proposed = "", removed = [], empty = false;
+    let proposed = "", removed = [], empty = false, personal = true;
     try {
       const offer = await Api.post("/api/recipes/query", { text, project_id: projects.active || "" });
+      personal = offer.personal !== false;
       proposed = withAlt(offer);
       removed = offer.removed || [];
       empty = !!offer.empty;
     } catch (e) { proposed = ""; }
-    if (supervisionMode() === "automatic" && proposed && !empty) {
+    if (supervisionMode() === "automatic" && proposed && !empty && !personal) {
       // The guard already took the private terms out of this query.
-      return { query: proposed, read_pages: "", author: "" };
+      return { query: proposed, read_pages: "", author: "", automatic: true };
     }
     const q = h("input.text", { type: "text", value: proposed, "aria-label": t("chat.webQuery") });
     const author = h("input.text", { type: "text", value: "",
@@ -1224,6 +1225,7 @@ const Chat = (() => {
       const approved = await approveResearch(els.input.value.trim());
       if (approved) {
         extra.allow_public = true;
+        if (approved.automatic) extra.web_automatic = true;
         extra.web_query = approved.query;
         extra.read_pages = approved.read_pages;
       }
@@ -1232,6 +1234,7 @@ const Chat = (() => {
       const approved = await approveResearch(els.input.value.trim());
       if (!approved) return;
       extra.allow_public = true;
+      if (approved.automatic) extra.web_automatic = true;
       extra.web_query = approved.query;
       extra.read_pages = approved.read_pages;
       researchAuthor = approved.author || "";
@@ -1524,6 +1527,7 @@ const Chat = (() => {
       h("p", t(lookup ? "chat.lookupBody" : n === 1 ? "chat.sendBodyOne" : "chat.sendBody").replace("{n}", n)),
       facts.length ? h("dl.facts", facts) : null,
       lookup ? block(card.lookups.join("\n")) : null,
+      card.topic ? h("p.muted", t("chat.lookupTopic").replace("{topic}", card.topic)) : null,
       card.goal ? h("p", h("strong", t("chat.sendGoal"))) : null,
       card.goal ? block(card.goal) : null,
       ...card.parts.flatMap((part, i) => [

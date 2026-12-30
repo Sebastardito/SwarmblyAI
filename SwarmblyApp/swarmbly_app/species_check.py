@@ -43,14 +43,22 @@ def _match(name: str, fetch: Any, timeout: float) -> dict[str, Any]:
     return out
 
 
-def check(answer: str, fetch: Any = None, timeout: float = 8.0, limit: int = 15) -> list[dict[str, Any]]:
+def check(answer: str, fetch: Any = None, timeout: float = 8.0, limit: int = 15,
+          private: str = "", public: str = "") -> list[dict[str, Any]]:
+    """Look the answer's species names up in GBIF.
+
+    A name found in ``private`` (the user's documents and conversation) and
+    not in ``public`` (the approved query and its results) may be an
+    unpublished one: it is not sent.
+    """
     from .web_search import _binomial_names
     names = []
     for n in _binomial_names(answer or "", include_genera=False):
         n = " ".join(n.split()[:2])
         if n not in names:
             names.append(n)
-    names = names[:limit]
+    inside, outside = " ".join(private.split()).lower(), " ".join(public.split()).lower()
+    names = [n for n in names if n.lower() not in inside or n.lower() in outside][:limit]
     if not names:
         return []
     fetch = fetch or _get

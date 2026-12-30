@@ -14,7 +14,7 @@ Chat with the models on your own computer, over your own documents, with the pub
 <a href="https://github.com/Sebastardito/SwarmblyApp/actions/workflows/tests.yml"><img alt="Tests" src="https://github.com/Sebastardito/SwarmblyApp/actions/workflows/tests.yml/badge.svg"></a>
 <a href="LICENSE"><img alt="Licence: AGPL-3.0-or-later" src="https://img.shields.io/badge/licence-AGPL--3.0--or--later-2b6f4a"></a>
 <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3cc8dc">
-<img alt="Version 0.10.0b5, beta" src="https://img.shields.io/badge/version-0.10.0b5%20beta-e9b949">
+<img alt="Version 0.10.0b6, beta" src="https://img.shields.io/badge/version-0.10.0b6%20beta-e9b949">
 <a href="https://doi.org/10.5281/zenodo.23322638"><img alt="DOI" src="https://zenodo.org/badge/DOI/10.5281/zenodo.23322638.svg"></a>
 <a href="https://buymeacoffee.com/swarmbly"><img alt="Buy Me a Coffee" src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support%20Swarmbly-FFDD00?logo=buymeacoffee&logoColor=black"></a>
 </p>

@@ -156,6 +156,12 @@ class _Orch:
 
 
 class _ListFake:
+    private_material = None
+
+    @staticmethod
+    def _glossary_pairs(project_id):
+        return []
+
     def __init__(self):
         self.local_prompts, self.failed = [], []
         self.orchestrator = lambda: _Orch()

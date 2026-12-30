@@ -531,6 +531,25 @@ class WikipediaEvidence:
                                         title=urllib.parse.quote(title.replace(" ", "_")))}
 
 
+def wanted_items(items: dict[int, str], max_items: int = 24,
+                 profile: OperationProfile | None = None) -> list[tuple[int, str]]:
+    """The items a lookup sends. The question shown to the person and the
+    lookup itself both use this, so the two lists cannot differ."""
+    if profile is not None and profile.translation:
+        return []
+    return [(n, t) for n, t in sorted(items.items()) if qualifies(t)][:max_items]
+
+
+def lookup_plan(items: dict[int, str], preamble: str, ev_cfg: dict[str, Any]
+                ) -> dict[str, Any]:
+    """What a batch lookup would send: ``names`` and the ``topic`` that is
+    added to a name when the name alone finds nothing."""
+    profile = operation_profile(preamble) if ev_cfg.get("operation_aware", True) else None
+    names = [t for _n, t in wanted_items(items, int(ev_cfg.get("max_items", 24)), profile)]
+    return {"names": names,
+            "topic": (profile.query_topic if profile is not None and names else "")}
+
+
 def gather(items: dict[int, str], provider: WikipediaEvidence,
            max_items: int = 24, profile: OperationProfile | None = None
            ) -> tuple[dict[int, dict[str, Any]], dict[str, Any]]:
@@ -540,7 +559,7 @@ def gather(items: dict[int, str], provider: WikipediaEvidence,
                     "used": 0, "sources": [], "errors": [],
                     "skipped": "translation batch: its items name nothing",
                     "operation": profile.to_dict()}
-    wanted = [(n, t) for n, t in sorted(items.items()) if qualifies(t)][:max_items]
+    wanted = wanted_items(items, max_items, profile)
     found: dict[int, dict[str, Any]] = {}
     errors: list[str] = []
 
@@ -600,13 +619,13 @@ def batch_provider(lang: str, ev_cfg: dict[str, Any]):
 _NUMBERED = re.compile(r"^\s*[\[(]?(\d{1,3})[\]).:]\s+(.+?)\s*$", re.M)
 
 
-def batch_items(text: str, cfg: dict[str, Any]) -> list[str]:
-    """The item texts :func:`local_batch` would look up, to show them first."""
+def batch_plan(text: str, cfg: dict[str, Any]) -> dict[str, Any]:
+    """What :func:`local_batch` would send, to show it first."""
     ev_cfg = cfg.get("evidence") or {}
-    items = [m.group(2).strip() for m in _NUMBERED.finditer(text or "")]
+    items = {int(m.group(1)): m.group(2) for m in _NUMBERED.finditer(text or "")}
     if not ev_cfg.get("enabled") or len(items) < 3:
-        return []
-    return items[:int(ev_cfg.get("max_items", 24))]
+        return {"names": [], "topic": ""}
+    return lookup_plan(items, _NUMBERED.split(text, maxsplit=1)[0], ev_cfg)
 
 
 def local_batch(text: str, cfg: dict[str, Any], lang: str
