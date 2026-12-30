@@ -613,6 +613,8 @@ def _wait(app: rb.AppInstance, conv_id: str, msg_id: str, timeout: float) -> dic
         time.sleep(1.0)
         for m in rb.http_json("GET", f"{app.base}/api/conversations/{conv_id}/messages", app.token):
             if m["id"] == msg_id and (m.get("meta") or {}).get("status") not in (None, "running"):
+                if rb.decline_open_question(app.base, app.token, conv_id, m):
+                    continue
                 return m
     return None
 

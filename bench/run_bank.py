@@ -2342,6 +2342,22 @@ def prepare_sandbox(app: "AppInstance", timeout: float = 900.0,
     return record
 
 
+def decline_open_question(base: str, token: str, conversation_id: str,
+                          message: dict[str, Any]) -> bool:
+    """0.10.0b7: the app asks before a lookup about the user. Nobody is
+    there to read it in a run, so the answer is no. True if it was open."""
+    meta = message.get("meta") or {}
+    if meta.get("status") != "awaiting_send":
+        return False
+    try:
+        http_json("POST", f"{base}/api/conversations/{conversation_id}/messages/"
+                          f"{message['id']}/send", token,
+                  {"id": (meta.get("send_request") or {}).get("id"), "agreed": False})
+    except Exception:
+        pass                       # answered or expired meanwhile
+    return True
+
+
 class AppInstance:
     def __init__(self, python: str, data_dir: Path, sources: Path, settings: dict[str, Any],
                  proxy_url: str, log_path: Path, test_host_map: Path | None = None) -> None:
@@ -2429,6 +2445,8 @@ class AppInstance:
                 for m in http_json("GET", f"{self.base}/api/conversations/{conv['id']}/messages",
                                    self.token):
                     if m["id"] == msg_id and (m.get("meta") or {}).get("status") not in (None, "running"):
+                        if decline_open_question(self.base, self.token, conv["id"], m):
+                            continue
                         message = m
                 if message is not None:
                     break
@@ -2452,6 +2470,8 @@ class AppInstance:
                 for message in self.messages(conversation_id):
                     if message["id"] == message_id and (
                             message.get("meta") or {}).get("status") not in (None, "running"):
+                        if decline_open_question(self.base, self.token, conversation_id, message):
+                            continue
                         return message
             except Exception:
                 pass

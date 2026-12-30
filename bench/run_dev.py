@@ -790,6 +790,8 @@ def play(app: rb.AppInstance, case: dict[str, Any], timeout: float) -> dict[str,
             time.sleep(1.0)
             for m in rb.http_json("GET", f"{app.base}/api/conversations/{conv['id']}/messages", app.token):
                 if m["id"] == msg_id and (m.get("meta") or {}).get("status") not in (None, "running"):
+                    if rb.decline_open_question(app.base, app.token, conv["id"], m):
+                        continue
                     last = m
             if last is not None:
                 break
@@ -831,6 +833,8 @@ def play_list(app: rb.AppInstance, case: dict[str, Any], timeout: float) -> dict
         time.sleep(1.0)
         for m in rb.http_json("GET", f"{app.base}/api/conversations/{conv['id']}/messages", app.token):
             if m["id"] == msg_id and (m.get("meta") or {}).get("status") not in (None, "running"):
+                if rb.decline_open_question(app.base, app.token, conv["id"], m):
+                    continue
                 last = m
         if last is not None:
             break
