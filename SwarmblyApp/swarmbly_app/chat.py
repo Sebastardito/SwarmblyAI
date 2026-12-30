@@ -1284,8 +1284,11 @@ class ChatService:
             if (request.supervision == supervision.AUTOMATIC and not request.web_query
                     and not request.read_urls and request.recipe not in ("documents", "list")
                     and request.receipt_ctx.get("lane") not in _KEPT_LANES
-                    and (want_public or _ASKS_REFERENCES.search(user_text)
-                         or (lce_on and request.project_id and not sources))):
+                    # a script or a text to write needs no pages: searched
+                    # anyway, the answer only said that the pages were about
+                    # something else (30 Dec 2026)
+                    and not _general_task(user_text, context)
+                    and (want_public or _ASKS_REFERENCES.search(user_text))):
                 # automatic: the query the app would have offered is searched
                 # now. One search replaces the lookups by name, as when the
                 # person approves it.

@@ -89,10 +89,9 @@ def reason_for(peer: Any, manifest: dict[str, Any],
             return R_PIN_MISMATCH
         if str(state.get("status") or "") in _BAD_RELAY_STATES:
             return R_RELAY_UNREACHABLE
-    if peer is not None:
-        claimed = peer_manifest_version(peer, str(manifest.get("circle_id") or ""))
-        if claimed is not None and claimed < int(manifest.get("version") or 1):
-            return R_VERSION_MISMATCH
+    # 0.10.0b8: an older version claimed before the connection closed says
+    # nothing about now. The member gets the current one when it connects;
+    # showing it as the reason read as «unreachable» after every update.
     return R_OFFLINE
 
 

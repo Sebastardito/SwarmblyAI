@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.10.0b8 — Paired computers find each other again (30 December 2026)
+
+After an update of both Macs, one showed the other as «unreachable: older
+version of the circle», although nothing was broken: the owner had renewed the
+circle while the other was closed, and it only had to receive the new version.
+
+- **Computers of a circle connect when the App starts**, once its relay
+  answers, instead of waiting for the first question. `circle.connect_on_start`
+  switches it off.
+- **A question or a *Test* waits up to 8 seconds** for a member that is
+  receiving the new version of the circle. Before, that first question found
+  no other computer and was answered alone.
+- A member with no connection open is no longer called unreachable because of
+  the version it had last time.
+
+You never have to pair again after an update, a restart or a renewal.
+
+**Automatic searched the internet for a request to write a script** and then
+answered only that the pages did not help. It searches now when the question
+asks for public or current facts or for references, never for code or because
+a project has no documents about it. In that last case the search is still
+offered under the answer.
+
 ## 0.10.0b7 — One door to public sources (30 December 2026)
 
 A third review found more lookups that no question had covered. The faults had

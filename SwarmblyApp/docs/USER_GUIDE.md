@@ -2,7 +2,7 @@
 
 How to use Swarmbly App once it is running. Installing it is in [INSTALL.md](INSTALL.md), or, for the whole distribution, in the [Swarmbly AI installer](https://github.com/Sebastardito/SwarmblyAI/blob/main/docs/INSTALL.md).
 
-> **Updated for 0.10.0b7** (December 2026) · **[English](#english)** · **[Español](#español)** · What is partial or unmeasured: [Known limitations](LIMITATIONS.md).
+> **Updated for 0.10.0b8** (December 2026) · **[English](#english)** · **[Español](#español)** · What is partial or unmeasured: [Known limitations](LIMITATIONS.md).
 
 ---
 

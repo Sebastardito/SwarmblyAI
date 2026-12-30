@@ -52,6 +52,7 @@ MAX_QUEUED_TASKS_PER_PEER = 8
 # 3.5, WP3 / D-023: bounded relay connections. One idle acceptor per
 # (circle, relay); a few short-lived initiators while direct paths fail.
 MAX_RELAY_CONNECTIONS = 4
+UPDATE_WAIT_S = 8.0          # for a member that is receiving the circle's new version
 RELAY_BACKOFF_S = 1.0
 RELAY_BACKOFF_MAX_S = 30.0
 RELAY_REACH_TIMEOUT_S = 15.0
@@ -915,6 +916,7 @@ class NodeManager:
                          security_warning=False)
             self.bus.publish("relay.connected", circle_id=circle_id,
                              host=address.host, port=address.port)
+            self._spawn(self._connect_on_start(circle_id))
             handed = False
             try:
                 stream = await client.accept_pair(
@@ -1207,11 +1209,44 @@ class NodeManager:
         """
         peer = self.peers.get(node_id)
         if peer is not None and peer.connected:
+            await self._wait_for_update(peer)
             return peer
         got = await self._ensure_peer_once(node_id)
+        await self._wait_for_update(got)
         self._note_reach(node_id, got is not None and got.connected,
                          "" if got is not None else "unreachable")
         return got
+
+    async def _wait_for_update(self, peer: Peer | None,
+                               timeout: float = UPDATE_WAIT_S) -> None:
+        """A member that holds an older version of the circle connects for
+        control only until it has the current one, which takes a moment.
+
+        Without this wait the first question after a change to the circle
+        found no worker, and «Test» said the member was out of date while the
+        update was on its way.
+        """
+        if peer is None or self.circles is None:
+            return
+        end = time.monotonic() + timeout
+        while (peer.connected and not peer.admitted and time.monotonic() < end
+               and self.circles.stale_bootstrap_allowed(peer.node_id, peer.advertisement)):
+            await asyncio.sleep(0.1)
+
+    async def _connect_on_start(self, circle_id: str) -> None:
+        """Once per start: reach the circle's members when its relay answers,
+        so they do not look absent until somebody asks something."""
+        started = self.__dict__.setdefault("_started_circles", set())
+        if circle_id in started or not self.config.get("circle.connect_on_start", True):
+            return
+        started.add(circle_id)
+        manifest = self.circles.manifests.get(circle_id) if self.circles else None
+        members = [str(m.get("node_id") or "") for m in (manifest or {}).get("members") or []]
+        try:
+            await self._ensure_circle_peers_async(
+                [m for m in members if m and m != self.node_id][:16], 4)
+        except Exception:
+            pass                 # the first question or «Test» tries again
 
     async def _ensure_peer_once(self, node_id: str) -> Peer | None:
         peer = self.peers.get(node_id)
@@ -1747,6 +1782,7 @@ class NodeManager:
             return self._probe_failure(circle_id, node_id,
                                        "the owner is not reachable directly "
                                        "or through the circle relay")
+        await self._wait_for_update(peer)
         if not peer.admitted:
             return self._probe_failure(circle_id, node_id,
                                        "the owner is connected only for a "

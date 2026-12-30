@@ -168,6 +168,9 @@ DEFAULTS: dict[str, Any] = {
         "relay_push_refusal_retry_s": 300.0,
         # Bounded per-node relay connections (one acceptor per circle/relay
         # plus short-lived initiators).
+        # 0.10.0b8: when the circle's relay answers, connect to its members
+        # without waiting for the first question.
+        "connect_on_start": True,
         "relay_max_connections": 4,
     },
     # 0.9.0: opt-in update notice. Off by default and explained in Settings:

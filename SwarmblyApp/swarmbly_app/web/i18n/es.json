@@ -1771,7 +1771,7 @@
    "not_in_current_manifest": "no está en el manifiesto actual",
    "revoked": "quitado del círculo",
    "member_offline": "el miembro está desconectado",
-   "version_mismatch": "el miembro tiene una versión anterior del manifiesto",
+   "version_mismatch": "está recibiendo la versión nueva del círculo; tarda unos segundos",
    "not_tried": "aún no se ha intentado: se conecta al preguntar o con «Probar»"
   },
   "relayLink": "Pega un enlace de relay (opcional)",
