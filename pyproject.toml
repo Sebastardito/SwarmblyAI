@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "swarmbly-app"
-version = "0.10.0b8"
+version = "0.11.0b1"
 description = "Swarmbly App — integrated decentralized AI client and network dashboard for SwarmblyAI + SwarmblyLCE. Fragments the problem, not the model."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -30,7 +30,7 @@ classifiers = [
   "Topic :: System :: Distributed Computing",
 ]
 dependencies = [
-  "swarmbly-v0 @ git+https://github.com/Sebastardito/SwarmblyAI.git@51eb44e8e471757f8abe2f90e60023633719fd0b",
+  "swarmbly-v0 @ git+https://github.com/Sebastardito/SwarmblyAI.git@480fa1b1fd1f4a31a2fefdfa0f4375d2777d9008",
   "swarmbly-lce @ git+https://github.com/Sebastardito/SwarmblyLCE.git@050d4ed0503431b1d46ba02a38997692ba0d4768",
   "fastapi>=0.110",
   "uvicorn[standard]>=0.29",
@@ -76,5 +76,6 @@ testpaths = ["tests"]
 addopts = "-q"
 markers = [
   "sandbox: heavy recipe-5 sandbox tests (need the [sandbox] extra; run with -m sandbox)",
+  "real_split: runs with the shipped default (the local model reads each request)",
   "real_consent: runs with the shipped default (the app asks before sending)",
 ]

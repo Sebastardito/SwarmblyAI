@@ -79,8 +79,13 @@ def _sending_is_approved(request, monkeypatch):
     questions as they were; the ``real_consent`` mark (``test_consent.py``,
     ``test_supervision.py``) runs with the shipped defaults.
     """
+    from swarmbly_app.config import DEFAULTS
+    if request.node.get_closest_marker("real_split") is None:
+        # 0.11.0: the local model reads each request before it may leave. The
+        # fake models of earlier tests answer with prose; ``real_split``
+        # (``test_split.py``) runs with the shipped default.
+        monkeypatch.setitem(DEFAULTS["swarm"], "understand", False)
     if request.node.get_closest_marker("real_consent") is None:
-        from swarmbly_app.config import DEFAULTS
         monkeypatch.setitem(DEFAULTS["privacy"], "ask_before_sending", False)
         monkeypatch.setitem(DEFAULTS["privacy"], "public_lookup_consent", "personal")
     yield

@@ -8,6 +8,7 @@ model per conversation as required.
 
 from __future__ import annotations
 
+import dataclasses
 import functools
 import hashlib
 import os
@@ -118,6 +119,12 @@ class ActiveRequest:
     door: egress.PublicDoor = field(default_factory=egress.PublicDoor)
     public_offer: dict[str, Any] | None = None   # what the pressed button listed
     send_answer: bool | None = None
+    # 0.11.0: the split under the open card, and the person's correction of it.
+    send_proposal: dict[str, Any] | None = None
+    send_text: str = ""            # the request it divides, as it was read
+    send_changes: dict[str, Any] | None = None
+    # what the local model said of the request: "" until, or unless, it is asked
+    model_read: str | None = None
     send_asked: threading.Event = field(default_factory=threading.Event)
     send_id: str = ""              # the question being shown; an answer must name it
     memory_saved: dict[str, Any] | None = None     # "Recuerda: …" saved before answering
@@ -972,6 +979,35 @@ class ChatService:
         except Exception:
             return False
 
+    # -- the local model as a second look, never as a permission (0.11.0) -------
+    def _model_says(self, text: str, cancel: threading.Event | None = None) -> str:
+        """``split``, ``whole``, ``personal``, ``unknown``, or "" when no model
+        reads requests (switched off, or none installed)."""
+        try:
+            read = getattr(self.orchestrator() if self.orchestrator else None,
+                           "understand", None)
+            found = read(text, cancel, parts=False) if read is not None else None
+        except Exception:
+            return "unknown"
+        return found.decision if found is not None else ""
+
+    def _kept_by_model(self, request: ActiveRequest) -> bool:
+        """In Automatic: whether nothing of this request may leave by itself,
+        because the local model sees something personal or could not read it."""
+        if request.model_read is None:
+            request.model_read = self._model_says(request.task, request.stop_event)
+        return request.model_read in ("personal", "unknown")
+
+    def _needs_own_sources(self, request: ActiveRequest, text: str,
+                           context: list[dict[str, Any]]) -> bool:
+        """Whether the answer needs documents that only this computer has: its
+        parts would be answered elsewhere without them."""
+        if self._named_documents(text, request.project_id) or _DOCUMENT_CUE.search(text):
+            return True
+        return bool(request.project_id and self.retriever is not None
+                    and self.retrieval_active(request.project_id)
+                    and not _general_task(text, context) and not _general_batch(text))
+
     def _run_generation(self, request: ActiveRequest, mode: str, model: str) -> None:
         """Every outbound call of this request is checked and recorded (3.0.1)."""
         from .inference import thinking
@@ -1068,6 +1104,10 @@ class ChatService:
                 self.bus.publish("chat.notice", request_id=request.request_id,
                                  conversation_id=conv_id, message_id=request.message_id,
                                  note=local_reason)
+            if not personal and mode in ("lan", "internet", "auto") and (
+                    request.recipe in ("documents", "table") or request.read_urls):
+                # these answers are written from sources that stay here
+                personal = True
             if personal:
                 if asked_to_send:
                     request.receipt_ctx["asked_to_send"] = True
@@ -1092,6 +1132,8 @@ class ChatService:
                     if request.team is not None:
                         # 3.5, D-019: a team replaces the planner, never a gate.
                         run_kwargs["team"] = request.team
+                    elif self._needs_own_sources(request, user_text, context):
+                        run_kwargs["divide"] = False
                     with egress.purpose(egress.QUESTION):
                         outcome = self.orchestrator().run(user_text, **run_kwargs)
                 except Exception as exc:
@@ -1114,6 +1156,9 @@ class ChatService:
                 local_reason = outcome.get("reason", "")
                 routing_stages = outcome.get("stages")
                 routing_meta = outcome.get("metadata") or {}
+                seen = ((routing_meta.get("routing") or {}).get("understanding") or {})
+                if seen.get("decision"):
+                    request.model_read = str(seen["decision"])
                 self.bus.publish("chat.notice", request_id=request.request_id,
                                  conversation_id=conv_id,
                                  message_id=request.message_id,
@@ -1288,7 +1333,8 @@ class ChatService:
                     # anyway, the answer only said that the pages were about
                     # something else (30 Dec 2026)
                     and not _general_task(user_text, context)
-                    and (want_public or _ASKS_REFERENCES.search(user_text))):
+                    and (want_public or _ASKS_REFERENCES.search(user_text))
+                    and not self._kept_by_model(request)):
                 # automatic: the query the app would have offered is searched
                 # now. One search replaces the lookups by name, as when the
                 # person approves it.
@@ -3348,6 +3394,15 @@ class ChatService:
         except Exception as exc:
             orchestrator = None
             local_reasons.append(f"the local model is unavailable: {exc}")
+        read = None
+        if job.where == "swarm" and hasattr(orchestrator, "understand"):
+            # The whole list is read once; the waves are not read one by one.
+            read = orchestrator.understand(
+                "\n".join([job.operation, *(f"{n}. {item}" for n, item
+                                            in enumerate(job.items, 1))]),
+                request.stop_event, parts=False)
+            if read is not None and read.decision == "split":
+                read = dataclasses.replace(read, decision="whole", parts=())
         for wave_no, wave in enumerate(waves, 1):
             if request.stop_event.is_set():
                 return self._finish(request, None, status="stopped",
@@ -3406,6 +3461,9 @@ class ChatService:
                         return list_consent[0]
                     if shown["lookups"]:
                         shown["lookups"] = list(job.items)
+                    if passages:
+                        # the list was read; these passages were not
+                        shown["read"] = ""
                     shown["list"] = {"operation": job.operation,
                                      "items": list(job.items),
                                      "wave": wave_no, "waves": len(waves)}
@@ -3418,6 +3476,7 @@ class ChatService:
                         outcome = orchestrator.run(
                             prompt, mode="lan", request_id=request.request_id,
                             cancel=request.stop_event, ask_to_send=ask_wave,
+                            **({"proposal": read} if read is not None else {}),
                             passage_texts=wave_passages,
                             passage_peer_ids=(passage_peers
                                               if wave_passages else None))
@@ -4155,12 +4214,16 @@ class ChatService:
             return []
 
     # -- the person's yes before anything leaves (0.10.0b4) --------------------
-    def _ask_to_send(self, request: ActiveRequest, shown: dict[str, Any]) -> bool:
+    def _ask_to_send(self, request: ActiveRequest, shown: dict[str, Any]) -> Any:
         """Show the exact text and wait. No answer, a stop or a closed app is no.
+
+        True, False, or the parts as the person corrected them (only for a
+        card that carries a ``proposal``).
 
         ``shown["kind"] == "lookup"`` asks only about names for public sources.
         """
         lookup = shown.get("kind") == "lookup"
+        request_text = str(shown.pop("request_text", "") or "")
         names = {str(n) for n in shown.get("lookups") or []}
         cfg = self.config()
 
@@ -4189,6 +4252,19 @@ class ChatService:
                 from .engine.consent import PERSONAL, SendDeclined
                 request.receipt_ctx["send_consent"] = "kept_personal"
                 raise SendDeclined(PERSONAL)
+            if lookup:
+                if self._kept_by_model(request):
+                    request.lookup_refused = True
+                    return False
+            else:
+                # A team's own steps and the passages of a list were not in the
+                # request, so the model reads the text that would travel.
+                read = shown.get("read") or self._model_says(text, request.stop_event)
+                if read in ("personal", "unknown"):
+                    from .engine.consent import PERSONAL, UNREAD, SendDeclined
+                    request.lookup_refused = True
+                    request.receipt_ctx["send_consent"] = f"kept_{read}"
+                    raise SendDeclined(PERSONAL if read == "personal" else UNREAD)
             return agreed_already("automatic")
         if lookup:
             personal = (bool(shown.get("personal"))
@@ -4218,6 +4294,9 @@ class ChatService:
             return False
         request.send_asked.clear()
         request.send_answer = None
+        request.send_changes = None
+        request.send_proposal = shown.get("proposal")
+        request.send_text = request_text
         request.send_id = uuid.uuid4().hex[:12]
         card = {**shown, "id": request.send_id}
         note = ("waiting for your yes: these names have not been looked up" if lookup
@@ -4250,6 +4329,9 @@ class ChatService:
                                      "model": request.model,
                                      "request_id": request.request_id})
         self._changed(request.conversation_id)
+        if agreed and request.send_changes:
+            request.receipt_ctx["send_corrected"] = True
+            return request.send_changes
         return agreed
 
     @staticmethod
@@ -4262,8 +4344,12 @@ class ChatService:
                                if p.get("search")))
 
     def answer_send(self, conversation_id: str, message_id: str, send_id: str,
-                    agreed: bool) -> bool:
+                    agreed: bool, changes: dict[str, Any] | None = None) -> bool:
         """The person's answer to the text shown under ``send_id``.
+
+        ``changes`` = ``{"parts": [{"part": 1, "task": "…"}], "shared": "…"}``
+        corrects the parts of a split; ``ValueError`` when they cannot be used
+        (the card stays open and nothing is sent).
 
         False when that question is no longer open (answered, expired,
         stopped, or the app was restarted): an old card can never approve a
@@ -4276,6 +4362,20 @@ class ChatService:
             if request is None or not send_id or request.send_id != send_id \
                     or request.send_asked.is_set():
                 return False
+            if agreed and changes is not None:
+                from .engine.understanding import core
+                proposal = request.send_proposal
+                if core is None or not proposal:
+                    raise ValueError("these parts cannot be corrected")
+                before = core.Understanding(
+                    proposal["decision"], tuple(core.Part(p["task"], tuple(p["needs"]))
+                                                for p in proposal["parts"]),
+                    proposal["shared"], proposal["language"])
+                after = core.edited(before, changes.get("parts") or [], changes.get("shared"),
+                                    request.send_text)
+                if after.to_dict() != before.to_dict():
+                    request.send_changes = {"parts": changes.get("parts") or [],
+                                            "shared": changes.get("shared")}
             request.send_answer = bool(agreed)
             request.send_asked.set()
         return True

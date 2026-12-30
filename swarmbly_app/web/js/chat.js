@@ -1430,6 +1430,7 @@ const Chat = (() => {
       if (meta.conflicts?.length) article.appendChild(conflictBox(meta.conflicts));
       if (meta.coverage?.missing?.length) article.appendChild(coverageBox(meta.coverage.missing));
       if (meta.verification?.flagged?.length) article.appendChild(verificationBox(meta.verification));
+      if (meta.swarm?.parts?.length) article.appendChild(partsBox(meta.swarm));
       if (meta.memory_proposals) article.appendChild(memoryCard(m));
       if (meta.code) article.appendChild(codeResult(m));
       if (meta.status === "awaiting_send" && meta.send_request) article.appendChild(sendCard(m));
@@ -1488,7 +1489,11 @@ const Chat = (() => {
     const n = card.destinations.length;
     const block = (text) => h("pre.code-script",
       { style: "max-height: 16rem; overflow: auto; white-space: pre-wrap;", dir: "auto" }, text);
+    // 0.11.0: the parts a local model proposed; the person has the last word.
+    const split = !lookup && card.proposal?.parts?.length ? partsEditor(card.proposal) : null;
     const answer = async (agreed) => {
+      const changes = agreed && split ? split.changes() : null;
+      if (changes && !changes.parts.length) { UI.toast(t("chat.sendNoPart"), "error"); return; }
       const buttons = [...cardEl.querySelectorAll("button")];
       buttons.forEach((b) => { b.disabled = true; });
       const article = cardEl.closest("article");
@@ -1499,7 +1504,7 @@ const Chat = (() => {
       try {
         await Api.post(
           `/api/conversations/${encodeURIComponent(m.conversation_id || active)}/messages/${encodeURIComponent(m.id)}/send`,
-          { id: card.id, agreed });
+          { id: card.id, agreed, ...(changes ? { changes } : {}) });
         if (article && article.isConnected) article.replaceWith(live);
         els.stop.disabled = false;
         scroll();
@@ -1528,9 +1533,10 @@ const Chat = (() => {
       facts.length ? h("dl.facts", facts) : null,
       lookup ? block(card.lookups.join("\n")) : null,
       card.topic ? h("p.muted", t("chat.lookupTopic").replace("{topic}", card.topic)) : null,
-      card.goal ? h("p", h("strong", t("chat.sendGoal"))) : null,
-      card.goal ? block(card.goal) : null,
-      ...card.parts.flatMap((part, i) => [
+      card.goal && !split ? h("p", h("strong", t("chat.sendGoal"))) : null,
+      card.goal && !split ? block(card.goal) : null,
+      split ? split.el : null,
+      ...(split ? [] : card.parts).flatMap((part, i) => [
         h("p", h("strong", t("chat.sendPart").replace("{i}", i + 1).replace("{n}", card.parts.length)),
           part.search ? h("span.muted", ` ${t("chat.sendSearch")}`) : null,
           part.earlier_results ? h("span.muted",
@@ -1538,11 +1544,67 @@ const Chat = (() => {
         block(part.text)]),
       ...list,
       lookup ? null : h("details", h("summary", t("chat.sendExact")),
+        split ? h("p.muted", t("chat.sendChangedExact")) : null,
         block(card.parts.map((part) => part.exact).join("\n\n"))),
       h("div.msg-actions",
         button(t(lookup ? "chat.lookupYes" : "chat.sendYes"), () => answer(true), "primary small"),
         button(t(lookup ? "chat.lookupNo" : "chat.sendNo"), () => answer(false), "small")));
     return cardEl;
+  }
+
+  /* One text box per part. `changes()` is null when nothing was touched. */
+  function partsEditor(proposal) {
+    const area = (text, label) => h("textarea.text", { rows: Math.min(8, 1 + Math.ceil(text.length / 70)),
+      dir: "auto", "aria-label": label }, text);
+    const shared = area(proposal.shared || "", t("chat.sendShared"));
+    const rows = proposal.parts.map((part, i) => {
+      const box = area(part.task, t("chat.sendPartEdit").replace("{i}", i + 1));
+      const row = { part: i + 1, box, out: false };
+      const toggle = button(t("chat.sendPartRemove"), () => {
+        row.out = !row.out;
+        box.disabled = row.out;
+        row.el.style.opacity = row.out ? ".5" : "";
+        toggle.textContent = t(row.out ? "chat.sendPartRestore" : "chat.sendPartRemove");
+      }, "ghost small");
+      row.el = h("div.send-part", h("p", h("strong", t("chat.sendPart").replace("{i}", i + 1)
+        .replace("{n}", proposal.parts.length)),
+      part.needs.length ? h("span.muted", ` ${t("chat.sendNeeds").replace("{list}", part.needs.join(", "))}`) : null),
+      box, toggle);
+      return row;
+    });
+    return {
+      el: h("div",
+        h("p", t("chat.sendParts").replace("{n}", proposal.parts.length)),
+        ...(proposal.shared ? [h("p", h("strong", t("chat.sendShared"))), shared] : []),
+        ...rows.map((r) => r.el)),
+      changes() {
+        const parts = rows.filter((r) => !r.out && r.box.value.trim())
+          .map((r) => ({ part: r.part, task: r.box.value.trim() }));
+        const same = parts.length === rows.length && shared.value === (proposal.shared || "")
+          && parts.every((p, i) => p.task === proposal.parts[i].task);
+        return same ? null : { parts, shared: shared.value.trim() };
+      },
+    };
+  }
+
+  /* What each computer did, part by part, and how the answer was put together. */
+  function partsBox(sw) {
+    const who = (p) => (p.here ? t("chat.partsHere")
+      : p.member || p.node || t("chat.partsMissing"));
+    return h("details.parts-box",
+      h("summary", t("chat.partsTitle").replace("{n}", sw.parts.length)),
+      sw.final?.by ? h("p.muted", t(sw.final.by === "local_model"
+        ? "chat.partsFinalModel" : "chat.partsFinalJoined")) : null,
+      sw.shared ? h("p", { dir: "auto" }, h("strong", `${t("chat.sendShared")}: `), sw.shared) : null,
+      h("ol", sw.parts.map((p) => {
+        const body = h("div.md");
+        body.innerHTML = Markdown.render(p.text || "");
+        return h("li", { dir: "auto" }, h("strong", p.task),
+          p.needs.length ? h("span.muted", ` (${t("chat.sendNeeds").replace("{list}", p.needs.join(", "))})`) : null,
+          h("p.muted", p.text ? t("chat.partsBy").replace("{who}", who(p)).replace("{model}", p.model || "?")
+            : t("chat.partsMissing")),
+          body);
+      })));
   }
 
   function approvalCard(m) {

@@ -99,6 +99,13 @@ DEFAULTS: dict[str, Any] = {
         "per_item_batches": True,
         # Two batch replicas that disagree on an item get a third (P3g).
         "tie_break": True,
+        # 0.11.0: the local model decides, in any language, whether a request
+        # divides, writes the parts and says when it sees something personal.
+        # Off: only the older rules (English cues, numbered lists).
+        "understand": True,
+        "understand_model": "",       # empty: the chat model
+        # This computer works on parts too, next to the others.
+        "own_model_helps": True,
     },
     # 3.4 recipe 4: a pasted or CSV list is user-authored data. The ceiling is
     # validated here, not in the web UI.

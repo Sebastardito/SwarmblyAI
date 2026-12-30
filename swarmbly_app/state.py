@@ -754,11 +754,12 @@ class AppState:
                 local_stream = None  # bridges degrade to plain splices, recorded
             self.orchestrator = Orchestrator(
                 self.nodes, self.bus, local_stream, self.config.all,
-                local_model=cfg["model"].get("model_name", ""),
+                local_model=self._chat_model(cfg, local_stream),
                 latency=self.latency, speed=self.speed,
                 role_stats=self.role_stats, stats_sink=self._client_stats,
                 public_query=self._public_query,
                 local_pool_factory=self._local_pool,
+                own_pool_factory=self._own_pool,
                 credits=self.credits)
         return self.orchestrator
 
@@ -778,6 +779,32 @@ class AppState:
         return LocalPool(self.identity.node_id, self.worker, models, families,
                          parallel=int(model_cfg.get("local_parallel", 1) or 1),
                          roles=roles)
+
+    @staticmethod
+    def _chat_model(cfg: dict, stream: Any) -> str:
+        """The configured model or, as the chat does, the first one installed."""
+        name = str((cfg.get("model") or {}).get("model_name") or "")
+        if name or stream is None:
+            return name
+        try:
+            return str((stream.list_models() or [""])[0])
+        except Exception:
+            return ""
+
+    def _own_pool(self):
+        """This computer's chat model as one worker for the parts of a request
+        (0.11.0). Only a model that runs here: one behind another company's
+        address would receive parts nobody was told it would."""
+        from . import egress
+        from .engine.directory import LocalPool
+        cfg = self.config.all()
+        if self.worker is None or egress.model_destination(cfg).get("clase") != egress.LOCAL:
+            return None
+        model = self._chat_model(cfg, self.backends.resolve(cfg))
+        if not model:
+            return None
+        family = family_for(model, (self.model_info(model) or {}).get("family", ""))
+        return LocalPool(self.identity.node_id, self.worker, [model], {model: family})
 
     def _auto_report(self, request_id: str) -> None:
         from .reports import render_report

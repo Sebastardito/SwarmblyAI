@@ -243,6 +243,15 @@ node key can spend that node's receipts until the owner revokes the member
   concurrency, lane/tier, idle) run in code for every packet.
 - **Local API:** loopback by default; Host allowlist; Origin check on
   mutations and WebSocket; per-launch token; CSP; untrusted strings escaped.
+- **The split (0.11.0):** when another computer could receive something, the
+  local model reads the request (`swarmbly_v0.understand`, called from
+  `engine/understanding.py`) and answers split, whole or personal. A split
+  becomes a plan with dependencies; its contract is built from the parts, never
+  from the request, so nothing the parts leave out can travel. The person may
+  correct the parts in the card (`PartsEdited`). This computer's model joins as
+  one more worker and writes the final answer (`final_answer`), which is dropped
+  for the joined results when it holds a figure no result has. No usable answer
+  from the model means no split; in Automatic it also means nothing is sent.
 - **Consent (0.10.0b4):** before the first byte leaves, `engine/consent.py`
   shows the exact packets and waits for the person. The `SendGrant` binds the
   yes to those texts and to the computers connected then;
@@ -396,7 +405,7 @@ flowchart LR
 | Your documents | `lce_adapter.py`, `local_context.py` (C1 from `swarmbly_lce.c1`) | Retrieval over the user's sources with stable citations; context for answers made on this device |
 | Recipes | `recipes.py`, `tables.py`, `compose.py`, `verify.py`, `teams.py` | The five recipes; tables built by code; grounded composition; the claim verifier; stored team plans |
 | Online search | `web_search.py`, `web_reader.py`, `js_engine.py`, `searxng.py`, `species_check.py`, `species_query.py`, `engine/evidence.py`, `engine/providers.py` | The approved query and its privacy guard; reading pages; a JavaScript engine for empty pages; optional SearXNG; GBIF checks and species lists; public evidence for batches |
-| Distributed path | `engine/` (admission, packets, contract, directory, scheduler, orchestrator, composer, followup, lane, capability) | Plan admission, wire packets from fields, Γ, the worker directory, the asynchronous scheduler, the pipeline of SwarmblyCore |
+| Distributed path | `engine/` (admission, packets, contract, directory, scheduler, orchestrator, understanding, composer, followup, lane, capability) | Plan admission, wire packets from fields, Γ, the worker directory, the asynchronous scheduler, the pipeline of SwarmblyCore |
 | Network | `p2p/` (transport, handshake, messages, discovery, node, worker, circles, relay_client, connectivity, credits), `identity.py`, `node_roles.py`, `qr.py` | TLS 1.3 transport and the channel-bound handshake, mDNS, the node manager and worker, trusted circles and invitations, the relay client, connectivity metadata, reciprocity credits, node roles |
 | Egress and privacy | `egress.py`, `keystore.py`, `recent_errors.py`, `doctor_export.py` | The gate every send passes and the receipt of what left; secrets outside the configuration; the allow-listed doctor export |
 | Tools | `tools/` (broker, approvals, standing, MCP, MCP registry, schema, author), `skills.py`, `author_search.py`, `agent_adapter.py`, `sandbox/` | One broker for every tool call; MCP servers; skills as instructions; author search; the agent runtime; the recipe-5 WebAssembly sandbox |

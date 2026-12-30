@@ -81,6 +81,8 @@ class OllamaBackend:
                     interrupt: Callable[[], bool] | None = None,
                     system: str | None = None,
                     think: bool | None = None,
+                    schema: dict[str, Any] | None = None,
+                    helper: bool = False,
                     ) -> GenerationResult:
         payload: dict[str, Any] = {
             "model": model,
@@ -96,7 +98,11 @@ class OllamaBackend:
         # role, 3.3); then the backend's.  Short helper calls (keywords,
         # checks, table headers) never reason unless asked to: a reasoning
         # model spent thousands of tokens on a 90-token keyword step.
-        helper = max_tokens <= 300
+        # ``helper`` says so for a longer one (0.11.0: the split of a request),
+        # and ``schema`` makes Ollama write only JSON of that form.
+        helper = helper or max_tokens <= 300
+        if schema is not None:
+            payload["format"] = schema
         if helper:
             think = True if think is True else False
         elif thinking.mode() is not None:

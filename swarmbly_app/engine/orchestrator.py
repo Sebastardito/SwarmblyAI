@@ -31,7 +31,7 @@ from ..inference.base import StreamBackend
 from ..p2p.messages import new_session_id
 from ..p2p.node import NodeManager
 from . import admission as admission_mod
-from . import composer
+from . import composer, understanding
 from .consent import (DECLINED, NOT_ASKED, AskToSend, SendDeclined, SendGrant,
                       preview as consent_preview)
 from .directory import Directory
@@ -64,6 +64,14 @@ TIER_ORDER = {"GLOBAL": 0, "TRUSTED": 1, "LOCAL": 2}
 # Output budget: tokens asked per task relative to the requested length.
 LENGTH_HEADROOM = 1.5
 MAX_BUDGET_TOKENS = 8192
+
+
+class PartsEdited(Exception):
+    """The person corrected the parts before saying yes."""
+
+    def __init__(self, proposal: Any, nodes: set[str]):
+        super().__init__("the parts were corrected")
+        self.proposal, self.nodes = proposal, nodes
 
 
 class Cancelled(RuntimeError):
@@ -170,8 +178,11 @@ class Orchestrator:
                  local_pool_factory: Callable[[], Any] | None = None,
                  speed: Any = None, role_stats: Any = None,
                  public_query: Callable[[str, str], str] | None = None,
-                 credits: Any = None):
+                 credits: Any = None,
+                 own_pool_factory: Callable[[], Any] | None = None):
         self.nodes = nodes
+        # 0.11.0: this computer's chat model as one more worker for the parts.
+        self.own_pool_factory = own_pool_factory
         self.bus = bus
         self.local_stream = local_stream
         self.config = config_getter
@@ -201,8 +212,15 @@ class Orchestrator:
             task_roles: dict[str, str] | None = None,
             team: Any = None,
             project_id: str = "",
-            ask_to_send: AskToSend | None = None) -> dict[str, Any]:
+            ask_to_send: AskToSend | None = None,
+            proposal: Any = None, divide: bool = True) -> dict[str, Any]:
         """Execute one request. Returns ``routed`` = distributed | local | error.
+
+        ``proposal`` is an ``Understanding`` the caller already has (the waves
+        of a list are read once); otherwise the local model reads the request
+        when another computer could receive something. ``divide=False``: the
+        answer needs what only this computer has (documents of a project), so
+        the model reads the request but does not share it out.
 
         ``ask_to_send`` shows the person the exact packets and returns their
         answer. Without it, and unless ``privacy.ask_before_sending`` is off,
@@ -278,6 +296,7 @@ class Orchestrator:
         elif mode not in ("lan", "auto"):
             egress_block = f"mode {mode}: no network dispatch"
         pool = self.local_pool_factory() if self.local_pool_factory else None
+        read = None
         if not egress_block and mode in ("lan", "auto"):
             # 3.5, WP3 / D-016: a circle relay lets a member that is not on
             # this LAN become visible to placement. Direct paths are still
@@ -286,6 +305,19 @@ class Orchestrator:
                 self.nodes.ensure_circle_peers()
             except Exception:
                 pass
+            if self.nodes.available_workers():
+                read = proposal if proposal is not None else self.understand(text, cancel)
+                if cancel is not None and cancel.is_set():
+                    tracker.fail("FINAL RESPONSE", "interrupted by the user")
+                    return {"routed": "error", "reason": "interrupted by the user",
+                            "metadata": {"routing": routing_meta},
+                            "stages": tracker.list(), "status": "stopped"}
+                if read is not None:
+                    routing_meta["understanding"] = {
+                        "decision": read.decision, "parts": len(read.parts),
+                        "language": read.language, "problem": read.problem}
+                    if read.decision == "personal":
+                        egress_block = understanding.PERSONAL
         directory = Directory(self.nodes, pool, remote_allowed=not egress_block,
                               allowed_remote=passage_peer_ids)
         routing_meta["remote_allowed"] = not egress_block
@@ -375,6 +407,20 @@ class Orchestrator:
         k_min = max(1, int(swarm_cfg.get("k_min", 1)))
         whole = False
         compose = self._composer_applies(text, adm, swarm_cfg, workers)
+        # 0.11.0: a numbered batch keeps its own path (one vote per item) and a
+        # long text its outline; for everything else the local model decides.
+        batch = routing.decomposable and adm.admitted and adm.path == "enumerated"
+        if read is not None and not compose and not batch and workers:
+            if read.decision == "split" and divide and read.parts:
+                return self._run_parts(
+                    text, read, decision, lane, routing_meta, directory, tracker,
+                    request_id, started, cancel, mode, ask_to_send, declined)
+            if read.decision == "whole" and not (pool is not None and k_min >= 2):
+                tracker.complete("ROUTING / DECOMPOSABILITY", decomposable=False,
+                                 path="whole: decided by the local model",
+                                 remote_allowed=not egress_block)
+                return local(understanding.WHOLE, routing=routing_meta,
+                             router={"decomposable": False, "by": "local_model"})
         if compose:
             pass  # P1: the local model plans sections; workers write them
         elif not (routing.decomposable and adm.admitted) and pool is not None and k_min >= 2:
@@ -437,11 +483,80 @@ class Orchestrator:
                     "metadata": {"routing": routing_meta, "router": router_meta},
                     "stages": tracker.list()}
 
+    # -- the parts the local model proposes (0.11.0) ----------------------------------
+    def understand(self, text: str, cancel: threading.Event | None = None,
+                   parts: bool = True) -> Any:
+        """What the local model makes of ``text``; ``None`` when it is not asked.
+
+        ``parts=False`` asks only whether it is personal.
+        """
+        swarm_cfg = self.config()["swarm"]
+        if not swarm_cfg.get("understand", True):
+            return None
+        model = str(swarm_cfg.get("understand_model") or "") or self.local_model
+        reader = getattr(self, "_reader", None)
+        if reader is None or reader.model != model or reader.stream is not self.local_stream:
+            reader = self._reader = understanding.Reader(self.local_stream, model)
+        return reader.read(text, cancel, parts)
+
+    def _run_parts(self, text, proposal, decision, lane, routing_meta, directory, tracker,
+                   request_id, started, cancel, mode, ask, declined):
+        """Run a split. The person may correct it: what comes back from their
+        card is run as they wrote it, without a second question."""
+        approved: dict[str, Any] | None = None
+
+        def ask_parts(shown: dict[str, Any]) -> Any:
+            if approved is not None and shown.get("kind") != "lookup":
+                nodes = {d["id"] for d in shown["destinations"]}
+                if (shown["proposal"] == approved["proposal"]
+                        and nodes <= approved["nodes"]):
+                    return True
+            answer = ask(shown)
+            if isinstance(answer, dict):
+                fixed = understanding.core.edited(
+                    proposal, answer.get("parts") or [], answer.get("shared"), text)
+                raise PartsEdited(fixed, {d["id"] for d in shown["destinations"]})
+            return answer
+
+        while True:
+            adm = admission_mod.Admission(True, "parts", "divided by the local model",
+                                          text, len(proposal.parts))
+            router_meta = {"decomposable": True, "by": "local_model",
+                           "edited": approved is not None, "admission": adm.to_dict()}
+            tracker.complete("ROUTING / DECOMPOSABILITY", decomposable=True,
+                             admission=adm.to_dict(), path="parts: divided by the local model",
+                             remote_allowed=directory.remote_allowed)
+            try:
+                return self._distributed(
+                    text, adm, decision, lane, routing_meta, router_meta, directory,
+                    tracker, request_id, started, cancel, mode, proposal=proposal,
+                    ask_to_send=ask_parts if ask is not None else None)
+            except PartsEdited as exc:
+                proposal = exc.proposal
+                approved = {"proposal": proposal.to_dict(), "nodes": exc.nodes}
+            except SendDeclined as exc:
+                return declined(exc, routing_meta, router_meta)
+            except Cancelled:
+                tracker.fail("FINAL RESPONSE", "interrupted by the user")
+                return {"routed": "error", "reason": "interrupted by the user",
+                        "metadata": {"routing": routing_meta}, "stages": tracker.list(),
+                        "status": "stopped"}
+            except Exception as exc:
+                for name in PIPELINE_STAGES:
+                    if tracker.stages[name].status == "running":
+                        tracker.fail(name, str(exc)[:200])
+                tracker.skip_rest(PIPELINE_STAGES, "not reached")
+                if tracker.stages["FINAL RESPONSE"].status != "failed":
+                    tracker.fail("FINAL RESPONSE", str(exc)[:200])
+                return {"routed": "error", "reason": f"distributed execution failed: {exc}",
+                        "metadata": {"routing": routing_meta, "router": router_meta},
+                        "stages": tracker.list()}
+
     # -- the distributed path --------------------------------------------------------
     def _distributed(self, text, adm, decision, lane, routing_meta, router_meta,
                      directory, tracker, request_id, started, cancel, mode, whole=False,
                      compose=False, passage_texts=None, task_roles=None, team=None,
-                     project_id="", ask_to_send=None):
+                     project_id="", ask_to_send=None, proposal=None):
         from swarmbly_v0 import planner
         from swarmbly_v0.schema import Plan, Task
         cfg = self.config()
@@ -450,8 +565,12 @@ class Orchestrator:
 
         tracker.start("TASK PLANNING")
         path = "composition" if compose else "whole" if whole else adm.path
-        request = build_contract(text if (whole or compose or team is not None)
-                                 else adm.prompt)
+        # 0.11.0: the contract of a split is read from its parts, never from the
+        # request, so nothing the parts leave out can travel in it.
+        request = build_contract(
+            "\n".join([proposal.shared, *(p.task for p in proposal.parts)]).strip()
+            if proposal is not None else
+            text if (whole or compose or team is not None) else adm.prompt)
         contract, lang = request.contract, request.lang
         outline = None
         team_labels: dict[str, str] = {}
@@ -467,6 +586,10 @@ class Orchestrator:
                          "name": team.get("name") or "",
                          "builtin": bool(team.get("builtin")),
                          "steps": len(plan.tasks)}
+        elif proposal is not None:
+            plan = understanding.core.to_plan(text, proposal)
+            consumed = {t.task_id: tuple(t.depends_on) for t in plan.tasks}
+            levels = _topological_levels(plan)
         elif compose:
             outline = composer.make_outline(
                 text, contract, lang, int(request.target_words or 0),
@@ -490,7 +613,7 @@ class Orchestrator:
                                 answer_sheet=False)
             if plan.sequential or len(plan.tasks) < 2:
                 raise RuntimeError("the plan is a chain or a single task (SPEC §7)")
-        if team is None:
+        if team is None and proposal is None:
             levels = _topological_levels(plan)
             consumed = {t.task_id: (t.depends_on
                                     if planner.consumes_predecessor(t.instruction)
@@ -504,6 +627,7 @@ class Orchestrator:
                             if outline else {}),
                          **({"team": team_meta} if team_meta else {}),
                          path=("team: stored plan template" if team is not None else
+                               "parts: divided by the local model" if proposal is not None else
                                "composition (sections)" if compose else
                                "whole request (replicas)" if whole else adm.path),
                          dispatch_waves=len(_topological_levels_from(consumed)),
@@ -516,7 +640,8 @@ class Orchestrator:
         for level_no, level in enumerate(levels):
             for index, task_id in enumerate(sorted(level, key=_order)):
                 positions[task_id] = (level_no, index)
-        max_tokens = self._budget(cfg["model"], request, len(plan.tasks), whole)
+        max_tokens = self._budget(cfg["model"], request, len(plan.tasks),
+                                  whole or proposal is not None)
         budgets = {t.task_id: max_tokens for t in plan.tasks}
         if outline is not None:
             rate = _TOKENS_PER_WORD.get(lang, 1.3)
@@ -528,6 +653,9 @@ class Orchestrator:
             # The request's first sentence states the length of the WHOLE text
             # ("800 words"); a section must not read it as its own target.
             objective = (outline.title or outline.topic or objective)[:240]
+        if proposal is not None:
+            # What the parts agree on is the only thing said to all of them.
+            objective = proposal.shared
         plans: dict[str, PacketPlan] = {}
         gammas: dict[str, dict[str, Any]] = {}
         # A step the requester refuses to send (a search step with no safe
@@ -587,7 +715,16 @@ class Orchestrator:
         # afterwards are the only thing added to them.
         send_consent = self._consent_to_send(
             directory, packets(), plans, cfg, ask_to_send,
-            lookup=self._lookup_plan(plan, path, lane, cfg), cancel=cancel)
+            lookup=self._lookup_plan(plan, path, lane, cfg), cancel=cancel,
+            proposal=proposal,
+            # a team's own instructions were not in what the model read
+            read="" if team is not None else str(
+                (routing_meta.get("understanding") or {}).get("decision") or ""),
+            request_text=text)
+        if proposal is not None and swarm_cfg.get("own_model_helps", True):
+            # After the question on purpose: only the other computers are in it.
+            self._join_own_model(directory)
+            workers = directory.available_workers()
         if send_consent["lookups"]:
             evidence_blocks, evidence_report = self._evidence(plan, path, lang, lane, cfg)
         else:
@@ -824,7 +961,11 @@ class Orchestrator:
             # result counts as document material for the steps after it.
             if requires_passages or any(rep.executor == "corpus" for rep in replicas):
                 sensitive_tasks.add(task_id)
-            carries[task_id] = planner.summarize_fragment(outcome["text"], typed=True)
+            carries[task_id] = (
+                understanding.carry(outcome["text"], max(
+                    [len(d) for d in consumed.values() if task_id in d] or [1]))
+                if proposal is not None else
+                planner.summarize_fragment(outcome["text"], typed=True))
             return outcome
 
         plan_by_id = {t.task_id: t for t in plan.tasks}
@@ -841,7 +982,11 @@ class Orchestrator:
         for name in ("DISPATCHING", "MODEL EXECUTION", "RESULT RECEPTION"):
             tracker.start(name)
         outcome = LevelsOutcome()
-        deadline = time.monotonic() + timeout_s * max(2, k_max) * len(levels) + 30
+        # Twelve parts on two computers take six turns, not one (0.11.0).
+        slots = max(1, min(int(swarm_cfg.get("max_concurrency", 4)), directory.capacity()))
+        turns = (sum(-(-len(level) // slots) for level in _topological_levels_from(consumed))
+                 if proposal is not None else len(levels))
+        deadline = time.monotonic() + timeout_s * max(2, k_max) * turns + 30
         future = asyncio.run_coroutine_threadsafe(
             run_levels(scheduler, order, consumed, run_one, outcome=outcome,
                        deadline=deadline, cancel=cancel), self._loop())
@@ -990,7 +1135,21 @@ class Orchestrator:
             # privacy.third_party_passages, no bridge text may be generated
             # from it; the fragments are spliced without a bridge.
             bridge_backend = LocalPromptBackend(None, "")
-        if outline is not None:
+        final_meta = None
+        if proposal is not None:
+            texts, final_meta = understanding.final_answer(
+                text, [(t.instruction, resolved[t.task_id]["text"])
+                       for t in plan.tasks if t.task_id in resolved],
+                [plan_by_id[s["step"]].instruction for s in missing_steps],
+                proposal.language, self.local_stream, self.local_model,
+                MAX_BUDGET_TOKENS,
+                cancel) if resolved else ("", {"by": "none", "why": "no part came back"})
+            if cancel is not None and cancel.is_set():
+                raise Cancelled()
+            seams, seam_policy = [], ("one answer written by this computer's model"
+                                      if final_meta["by"] == "local_model"
+                                      else f"parts joined: {final_meta['why']}")
+        elif outline is not None:
             texts, seams, seam_policy = self._assemble_composition(
                 plan, outline, resolved, embedder)
         else:
@@ -1051,6 +1210,9 @@ class Orchestrator:
             "missing_steps": missing_steps,
             "partial_note": partial_note,
             "team": team_meta,
+            **({"shared": proposal.shared, "final": final_meta,
+                "parts": self._parts_report(plan, resolved, steps_meta, directory)}
+               if proposal is not None else {}),
             **({"request_sent_to_circle": circle_request_sends}
                if circle_request_sends else {}),
             "n_tasks": len(plan.tasks), "n_levels": len(levels),
@@ -1121,6 +1283,38 @@ class Orchestrator:
                 "status": answer_status, "stages": tracker.list()}
 
     # -- pieces ---------------------------------------------------------------------
+    def _join_own_model(self, directory: Any) -> None:
+        """Let this computer's model take parts too, when it is not already in."""
+        if directory.local is not None or self.own_pool_factory is None:
+            return
+        try:
+            pool = self.own_pool_factory()
+        except Exception:
+            return
+        if pool is not None:
+            directory.add_local(pool)
+
+    @staticmethod
+    def _parts_report(plan, resolved, steps_meta, directory) -> list[dict[str, Any]]:
+        """Each part, who worked on it and what came back."""
+        state = {s["step"]: s for s in steps_meta}
+        local_id = directory.local.peer.node_id[:12] if directory.local is not None else ""
+        out = []
+        for number, task in enumerate(plan.tasks, 1):
+            got = resolved.get(task.task_id) or {}
+            meta = (got.get("replica_meta") or [{}])[0]
+            step = state.get(task.task_id) or {}
+            node = str(meta.get("node") or "")
+            out.append({"part": number, "task": task.instruction,
+                        "needs": [_order(d) + 1 for d in task.depends_on],
+                        "status": step.get("status", ""), "reason": step.get("reason", ""),
+                        "node": node, "model": str(meta.get("model") or ""),
+                        "here": bool(node and node == local_id) or bool(step.get("fallback")),
+                        "member": str(meta.get("member_name") or ""),
+                        "circle": str(meta.get("circle_name") or ""),
+                        "text": str(got.get("text") or "")})
+        return out
+
     @staticmethod
     def _team_circle_destinations(directory: Any) -> tuple[bool, list[dict[str, str]]]:
         """Whether every remote destination is an admitted CIRCLE member.
@@ -1310,8 +1504,13 @@ class Orchestrator:
     def _consent_to_send(self, directory, packets: dict[str, dict[str, Any]],
                          plans: dict[str, PacketPlan], cfg: dict[str, Any],
                          ask: AskToSend | None, *, lookup: dict[str, Any],
-                         cancel: threading.Event | None = None) -> dict[str, Any]:
+                         cancel: threading.Event | None = None,
+                         proposal: Any = None, read: str = "",
+                         request_text: str = "") -> dict[str, Any]:
         """Ask before the first byte leaves; freeze who may receive it.
+
+        ``read`` is what the local model said of the request ("" when it was
+        not asked); Automatic does not send what it could not read.
 
         The computers connected now are the ones the person is told about: one
         that appears later does not receive anything for this request.
@@ -1364,6 +1563,11 @@ class Orchestrator:
                 destinations, lookups, int(swarm_cfg.get("k_min", 1) or 1),
                 roles={tid: plans[tid].role for tid in packets})
             shown["topic"] = lookup["topic"]
+            shown["read"] = read
+            if proposal is not None:
+                # the parts as the model wrote them: what the person can correct
+                shown["proposal"] = proposal.to_dict()
+                shown["request_text"] = request_text      # never on the card
             agreed = ask(shown) is True
             if cancel is not None and cancel.is_set():
                 raise Cancelled("interrupted by the user")

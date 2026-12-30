@@ -2,7 +2,7 @@
 
 Limitations are documented, never hidden. Each one stays here until a change removes it and a measurement shows it.
 
-> **Updated for 0.10.0b8** (December 2026) · **[English](#english)** · **[Español](#español)** · Item numbers are stable: other documents cite them.
+> **Updated for 0.11.0b1** (December 2026) · **[English](#english)** · **[Español](#español)** · Item numbers are stable: other documents cite them.
 
 ---
 
@@ -13,7 +13,7 @@ Limitations are documented, never hidden. Each one stays here until a change rem
 | Area | Items |
 |---|---|
 | What is measured, and how much | [50](#measurement), [26](#documents-memory-teams-and-circles-2141), [21](#documents-memory-teams-and-circles-2141) |
-| Fragmenting, consensus and verification | 56, 1, 2, 6, 7, 8, 9, 10, 17 |
+| Fragmenting, consensus and verification | 56, 58, 1, 2, 6, 7, 8, 9, 10, 17 |
 | Privacy and identity | **55**, 4, 5, 11, 14, 25, 49 |
 | Network, circles and the relay | 3, 12, 27, 28, 33, 34, 35, 36, 47 |
 | Documents and memory | 21, 24, 26, 39, 40, 41 |
@@ -88,9 +88,10 @@ Limitations are documented, never hidden. Each one stays here until a change rem
 52. **Answering simple requests without reasoning trades a little accuracy for speed.** Batches and one-line questions skip the model's reasoning (`model.think_skip_simple`): batches answer in seconds instead of minutes and no answer is left unwritten, but qwen3.5:9b without reasoning named Colombo, not Sri Jayawardenepura Kotte, as the capital of Sri Lanka. Turn the setting off to keep reasoning everywhere.
 53. **One answer in 150 ended with an unexpected error** in the golden-set run on 0.9.0rc1 («list index out of range», after an approved search). Since 0.9.0 such an error is logged with its trace and the answer says where it happened; retry the question.
 54. **«Connect with someone» trusts the relay to deliver, not to read.** The code (8 characters, about 40 bits) is never sent: the relay sees only a scrypt-derived mailbox name, and every message carries a key derived from the code, so the relay cannot forge or change one. A relay operator who recorded the mailbox name could still try every code offline (2^40 scrypt runs) during the 15 minutes; the safety number on both screens detects that. The paired circle holds at most 5 people; the relay must run protocol v3 with open circles enabled (`--open-circles`), otherwise the code is refused. Names are labels, not accounts: the 4-character suffix tells two «Seb» apart, nothing proves who a person is.
-55. **The app cannot tell what is personal.** The lists that recognise personal or sensitive text know some wordings in Spanish and English and very little in other languages; with invented personal requests they missed 11 of 12 (0.10.0b4 changelog). They can only keep a request at home, never clear it to leave. What protects you is reading the text the app shows before it is sent. In Automatic supervision, nothing does.
-56. **Whether a request is divided still depends on its language.** The router's cues are English, and the App adds «for each» in a few languages. The same task may be shared in one language and answered here in another. A local model that decides this in any language is the next step, and it will be measured against these rules before it replaces them.
+55. **The app cannot tell what is personal.** The word lists know some wordings in Spanish and English; the local model that reads each request since 0.11.0 knows any language but still misses many: on 80 invented personal texts in 10 languages, qwen2.5:7b missed 31 and qwen3.5:9b missed 20 (30 December 2026, with an earlier version of its instructions). Both can only keep a request at home, never clear it to leave. What protects you is reading the parts the app shows before it sends them. In Automatic supervision nobody reads them.
+56. **How well a request is divided depends on your model.** Since 0.11.0 your computer's model decides, in any language, whether a request divides, and writes the parts. In the test of 30 December 2026 the two models chose right in 144 of 144 texts that were not personal, outside Quechua; in Quechua they often failed. A part can still be worded badly, lose a detail of your request or change language. In Manual you can correct it. Without a usable answer from the model, the older rules apply (English cues, numbered lists).
 57. **Automatic supervision has not been measured.** It was built so that lookups, searches and shared parts happen without questions; whether its answers are better than those of Manual, and by how much, is still to be tested.
+58. **The parts are not checked against sources yet.** When a request is divided by the local model, each part is answered by one computer and your model writes the final answer from the results. It refuses a final answer with figures that no result holds, but it does not notice two figures swapped, and a wrong result from another computer reaches the answer. Whether sharing gives better answers than one good local model has not been measured. Open «How it was shared» to see who answered what.
 
 ### Upstream (audited repositories)
 
@@ -116,7 +117,7 @@ The App keeps its MINOR-safe extension list in item 16, so this appendix lives h
 | Área | Puntos |
 |---|---|
 | Qué se ha medido, y cuánto | [50](#medición), [26](#documentos-memoria-equipos-y-círculos-2141), [21](#documentos-memoria-equipos-y-círculos-2141) |
-| Fragmentación, consenso y verificación | 56, 1, 2, 6, 7, 8, 9, 10, 17 |
+| Fragmentación, consenso y verificación | 56, 58, 1, 2, 6, 7, 8, 9, 10, 17 |
 | Privacidad e identidad | **55**, 4, 5, 11, 14, 25, 49 |
 | Red, círculos y relé | 3, 12, 27, 28, 33, 34, 35, 36, 47 |
 | Documentos y memoria | 21, 24, 26, 39, 40, 41 |
@@ -191,9 +192,10 @@ The App keeps its MINOR-safe extension list in item 16, so this appendix lives h
 52. **Responder sin razonar a las peticiones simples cambia un poco de exactitud por velocidad.** Los lotes y las preguntas de una línea no usan el razonamiento del modelo (`model.think_skip_simple`): los lotes responden en segundos en vez de minutos y ninguna respuesta queda sin escribir, pero qwen3.5:9b sin razonar dio Colombo, no Sri Jayawardenepura Kotte, como capital de Sri Lanka. Apaga el ajuste para razonar siempre.
 53. **Una respuesta de 150 terminó con un error inesperado** en la corrida del conjunto de oro sobre la 0.9.0rc1 («list index out of range», tras una búsqueda aprobada). Desde la 0.9.0 ese error queda en el registro con su traza y la respuesta dice dónde ocurrió; repite la pregunta.
 54. **«Conectar con alguien» confía en que el relé entregue, no en que lea.** El código (8 caracteres, unos 40 bits) nunca se envía: el relé solo ve el nombre de un buzón derivado con scrypt, y cada mensaje lleva una clave derivada del código, así que el relé no puede falsificarlo ni cambiarlo. Un operador del relé que anotara el nombre del buzón aún podría probar todos los códigos sin conexión (2^40 ejecuciones de scrypt) durante esos 15 minutos; el número de seguridad de las dos pantallas lo detecta. El círculo así creado admite como máximo 5 personas; el relé debe hablar el protocolo v3 con los círculos abiertos activados (`--open-circles`); si no, el código se rechaza. Los nombres son etiquetas, no cuentas: el sufijo de 4 caracteres distingue a dos «Seb», pero nada prueba quién es una persona.
-55. **La app no sabe distinguir lo que es personal.** Las listas que reconocen texto personal o sensible conocen algunas formas de decirlo en español e inglés y muy poco en otros idiomas; con peticiones personales inventadas se les escaparon 11 de 12 (cambios de la 0.10.0b4). Solo pueden retener una petición en casa, nunca darla por buena para salir. Lo que te protege es leer el texto que la app muestra antes de enviarlo. En supervisión Automática no te protege nada.
-56. **Que una petición se divida todavía depende de su idioma.** Las señales del enrutador están en inglés y la App añade «para cada» en unos pocos idiomas. La misma tarea puede compartirse en un idioma y responderse aquí en otro. El siguiente paso es que lo decida un modelo local en cualquier idioma, y se medirá contra estas reglas antes de sustituirlas.
+55. **La app no sabe distinguir lo que es personal.** Las listas conocen algunas formas de decirlo en español e inglés; el modelo local que lee cada petición desde la 0.11.0 entiende cualquier idioma, pero se le escapan muchas: de 80 textos personales inventados en 10 idiomas, qwen2.5:7b no reconoció 31 y qwen3.5:9b no reconoció 20 (30 de diciembre de 2026, con una versión anterior de sus instrucciones). Los dos solo pueden retener una petición en casa, nunca darla por buena para salir. Lo que te protege es leer las partes que la app muestra antes de enviarlas. En supervisión Automática no las lee nadie.
+56. **Lo bien que se divide una petición depende de tu modelo.** Desde la 0.11.0 el modelo de tu computadora decide, en cualquier idioma, si una petición se divide, y escribe las partes. En la prueba del 30 de diciembre de 2026 los dos modelos acertaron en 144 de 144 textos no personales fuera del quechua; en quechua fallaron a menudo. Aun así, una parte puede quedar mal redactada, perder un detalle de tu petición o cambiar de idioma. En Manual puedes corregirla. Sin una respuesta útil del modelo se aplican las reglas anteriores (señales en inglés, listas numeradas).
 57. **La supervisión Automática no se ha medido.** Se construyó para que las consultas, las búsquedas y el reparto ocurran sin preguntas; falta probar si sus respuestas son mejores que las de Manual, y cuánto.
+58. **Las partes todavía no se comprueban con fuentes.** Cuando el modelo local divide una petición, cada parte la responde una computadora y tu modelo escribe la respuesta final con los resultados. Rechaza una respuesta final con cifras que no estén en ningún resultado, pero no nota dos cifras intercambiadas, y un resultado equivocado de otra computadora sí llega a la respuesta. No se ha medido si repartir da mejores respuestas que un buen modelo local solo. En «Cómo se repartió» ves quién respondió qué.
 
 ### Repositorios de origen (auditados)
 

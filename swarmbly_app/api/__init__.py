@@ -1366,8 +1366,16 @@ def create_app(state: AppState, guard: ApiGuard | None = None) -> FastAPI:
         agreed = (body or {}).get("agreed")
         if not isinstance(agreed, bool):
             raise HTTPException(status_code=400, detail="agreed must be true or false")
-        if not state.chat.answer_send(conv_id, message_id,
-                                      str((body or {}).get("id") or ""), agreed):
+        changes = (body or {}).get("changes")
+        if changes is not None and (not isinstance(changes, dict) or not all(
+                isinstance(row, dict) for row in changes.get("parts") or [])):
+            raise HTTPException(status_code=400, detail="changes must hold a list of parts")
+        try:
+            open_card = state.chat.answer_send(
+                conv_id, message_id, str((body or {}).get("id") or ""), agreed, changes)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        if not open_card:
             raise HTTPException(status_code=409,
                                 detail="that question is no longer open; nothing was sent")
         return {"agreed": agreed}

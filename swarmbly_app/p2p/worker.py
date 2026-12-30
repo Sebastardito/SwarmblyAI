@@ -759,12 +759,14 @@ class WorkerService:
         return True
 
     def execute_local(self, message: dict[str, Any], models: list[str],
-                      timeout_s: float) -> dict[str, Any]:
+                      timeout_s: float,
+                      cancel_event: threading.Event | None = None) -> dict[str, Any]:
         """Run a packet on this device's own models (local multi-model pool).
         Same packet, rendering, guard and signature as for a remote worker;
         nothing leaves the device and nothing counts as served to others."""
         return self._execute(message, time.monotonic() + timeout_s, 0,
-                             models=models, serving_others=False, local=True)
+                             models=models, serving_others=False, local=True,
+                             cancel_event=cancel_event)
 
     def _forbidden_sink(self, text: str) -> None:
         raise RuntimeError("task content must never reach LCE stores (I2)")
