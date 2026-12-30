@@ -485,6 +485,23 @@ def test_automatic_reads_a_result_whose_address_looks_personal():
             egress.require_public("my sister's diagnosis")
 
 
+@pytest.mark.parametrize("text", [
+    # the maintainer's own request of 30 December 2026: «buscar» is something
+    # the script does, not something to look for on the internet
+    "Crea un script de python con tres componentes separados pero que se vinculen para "
+    "procesar una base de datos en csv. El primer script debe buscar todos los datos "
+    "faltantes y poner NA, el segundo tabular las dos primeras columnas y el tercero "
+    "exportar la tabla en formatos tsv y xlsx.",
+    "Write a python script that looks for today's date in every row and saves the table",
+    "Escribe un poema corto sobre el mar en otoño"])
+def test_automatic_does_not_search_for_a_task_that_needs_no_pages(alone, looked, tmp_path,
+                                                                  text):
+    project = alone.projects.create("Vacío", parent=tmp_path / "p")
+    alone.config.update({**AUTO, "lce.enabled": True})
+    _run(alone, text, project=project.id)
+    assert [x for x in looked if x[0] == "search"] == []
+
+
 def test_tools_ask_in_automatic_too(alone):
     """D-011: the adapter never reads the supervision mode."""
     import inspect
