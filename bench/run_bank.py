@@ -2421,7 +2421,7 @@ class AppInstance:
                 elif case.allow_public:
                     body["allow_public"] = True
             sent = http_json("POST", f"{self.base}/api/conversations/{conv['id']}/messages",
-                             self.token, body, timeout=60)
+                             self.token, {**body, "allow_send": True}, timeout=60)
             msg_id = sent["assistant_message"]["id"]
             message = None
             while time.monotonic() - started < timeout:
@@ -2463,7 +2463,7 @@ class AppInstance:
         """Send one message and wait until it is done or waiting for approval."""
         started = time.monotonic()
         sent = http_json("POST", f"{self.base}/api/conversations/{conversation_id}/messages",
-                         self.token, body, timeout=60)
+                         self.token, {**body, "allow_send": True}, timeout=60)
         message_id = sent["assistant_message"]["id"]
         message = self.wait_message(conversation_id, message_id, timeout)
         return {"sent": sent, "message": message, "message_id": message_id,

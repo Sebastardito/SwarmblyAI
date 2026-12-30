@@ -18,7 +18,7 @@ The layers and the request flow below still hold. What was added on top, and whe
 | Online search that reads approved pages, open paper indexes, species lists from GBIF, live steps (0.9) | [App user guide §3](../SwarmblyApp/docs/USER_GUIDE.md#3-searching-online), [App module map](../SwarmblyApp/docs/ARCHITECTURE.md#7-module-map-090b1) |
 | The launcher and the installer | [INSTALL.md](INSTALL.md) |
 
-In practice every conversation tested so far was answered on the device (privacy lane, the user's documents, or not decomposable); the distributed path is exercised by the test suites and the benchmark harness, not yet by everyday use.
+Everyday use is still mostly local: 22 of the 25 conversations of the golden set are answered on the device. The distributed path is exercised by the test suites and the benchmark harness, and on 29 December 2026 it ran for the first time between two computers on different networks, through a circle's relay.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="figures/relay_animated_dark.svg"><img alt="Animated diagram of a circle across the internet: the owner's signed manifest reaches the relay; an encrypted fragment goes from the owner through the relay to a member on another network and back; a non-member is refused." src="figures/relay_animated_light.svg" width="820"></picture></p>
 
@@ -40,7 +40,7 @@ Each layer only knows the one below. The target, which the next releases move to
 
 ### A request, step by step
 
-1. **Lane.** Sensitive or personal requests (passwords, health, money; first-person requests about the user's own material) never leave the device.
+1. **Your yes.** Nothing goes to another person's computer until you have seen the exact text and approved it, in any language. With the default tier, LOCAL, nothing is sent at all. A list of words also keeps some personal requests at home, but it misses most of them ([App limitation 55](../SwarmblyApp/docs/LIMITATIONS.md)): it is an extra net, not the protection.
 2. **Router and admission.** A request that splits into independent items with an operation per item ("for each…", classify, translate) becomes a batch; essays, rubrics and instructions do not.
 3. **Local answer.** Retrieval over the user's sources (hybrid: keywords + local embeddings, glossary across languages), public facts looked up by name only, and a fusion template that keeps "my documents" apart from "public sources". A larger local model can write only the fused answers.
 4. **Distributed answer.** Fragments with a shared contract (Γ) and per-item public evidence go once to volunteer nodes of different model families; per-item vote, selection of whole replicas for compositions, hedging and immediate local fallback.
@@ -50,9 +50,9 @@ Each layer only knows the one below. The target, which the next releases move to
 
 | What | Where it can go |
 |---|---|
-| Your documents and passages from them | Nowhere: only answers produced on this device use them |
-| Requests in a sensitive or personal lane | Nowhere |
-| Public batch fragments | Volunteer nodes on your LAN (TLS 1.3 + Ed25519, signed results) |
+| Your documents and passages from them | Nowhere by default. A list job can attach passages for the members of a circle only with that circle's switch on, and you see them before they are sent |
+| Your request | Nowhere, unless you choose tier GLOBAL and approve its exact text; then, parts of it to the computers you were shown |
+| Public batch fragments | Computers of your circles, on your network or through the circle's relay (TLS 1.3 + Ed25519, signed results) |
 | Public look-ups | Only names of the things asked about (Wikidata, Wikipedia, PubMed, your local SearXNG); a person's name only when you explicitly ask for a search (planned) |
 | Conversation history | Nowhere: follow-ups are rewritten locally into a standalone request |
 
@@ -82,7 +82,7 @@ Las capas y el recorrido de una petición siguen valiendo. Lo que se añadió en
 | Búsqueda en línea que lee las páginas aprobadas, índices abiertos de artículos, listas de especies desde GBIF, pasos en vivo (0.9) | [Guía de la App §3](../SwarmblyApp/docs/USER_GUIDE.md#3-buscar-en-línea), [mapa de módulos de la App](../SwarmblyApp/docs/ARCHITECTURE.md#mapa-de-módulos-090b1) |
 | El lanzador y el instalador | [INSTALL.md](INSTALL.md#español) |
 
-En la práctica, todas las conversaciones probadas hasta ahora se respondieron en el equipo (por privacidad, por los documentos del usuario o por no ser descomponibles); el camino distribuido lo ejercitan las pruebas y el arnés de medición, todavía no el uso diario.
+El uso diario todavía es sobre todo local: 22 de las 25 conversaciones del conjunto de oro se responden en el equipo. El camino distribuido lo ejercitan las pruebas y el arnés de medición, y el 29 de diciembre de 2026 funcionó por primera vez entre dos computadoras de redes distintas, por el relé de un círculo.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="figures/relay_animated_dark.svg"><img alt="Animated diagram of a circle across the internet: the owner's signed manifest reaches the relay; an encrypted fragment goes from the owner through the relay to a member on another network and back; a non-member is refused." src="figures/relay_animated_light.svg" width="820"></picture></p>
 
@@ -104,7 +104,7 @@ Cada capa solo conoce a la de abajo. El objetivo, hacia el que van las próximas
 
 ### Una petición, paso a paso
 
-1. **Carril.** Las peticiones sensibles o personales (contraseñas, salud, dinero; peticiones en primera persona sobre el material del usuario) nunca salen del equipo.
+1. **Tu sí.** Nada va a la computadora de otra persona hasta que has visto el texto exacto y lo has aprobado, en cualquier idioma. Con el nivel por defecto, LOCAL, no se envía nada. Una lista de palabras retiene además algunas peticiones personales, pero se le escapa la mayoría ([limitación 55 de la App](../SwarmblyApp/docs/LIMITATIONS.md)): es una red extra, no la protección.
 2. **Enrutador y admisión.** Una petición que se divide en elementos independientes con una operación por elemento («para cada…», clasifica, traduce) se convierte en un lote; los ensayos, las rúbricas y las instrucciones no.
 3. **Respuesta local.** Recuperación sobre las fuentes del usuario (híbrida: palabras clave + vectores locales, glosario entre idiomas), datos públicos consultados solo por nombre y una plantilla de fusión que separa «mis documentos» de «fuentes públicas». Un modelo local mayor puede redactar solo las respuestas fusionadas.
 4. **Respuesta distribuida.** Fragmentos con un contrato compartido (Γ) y evidencia pública por elemento viajan una sola vez a nodos voluntarios de familias de modelos distintas; voto por elemento, selección de réplicas enteras en las composiciones, coberturas y respaldo local inmediato.
@@ -114,9 +114,9 @@ Cada capa solo conoce a la de abajo. El objetivo, hacia el que van las próximas
 
 | Qué | Adónde puede ir |
 |---|---|
-| Tus documentos y sus pasajes | A ninguna parte: solo los usan las respuestas producidas en tu equipo |
-| Peticiones de un carril sensible o personal | A ninguna parte |
-| Fragmentos de lotes públicos | Nodos voluntarios de tu red local (TLS 1.3 + Ed25519, resultados firmados) |
+| Tus documentos y sus pasajes | A ninguna parte por defecto. Un trabajo de lista puede adjuntar pasajes para los miembros de un círculo solo con el interruptor de ese círculo encendido, y los ves antes de que se envíen |
+| Tu petición | A ninguna parte, salvo que elijas el nivel GLOBAL y apruebes su texto exacto; entonces, partes de ella a las computadoras que se te mostraron |
+| Fragmentos de lotes públicos | Computadoras de tus círculos, en tu red o por el relé del círculo (TLS 1.3 + Ed25519, resultados firmados) |
 | Consultas públicas | Solo nombres de lo que se pregunta (Wikidata, Wikipedia, PubMed, tu SearXNG local); el nombre de una persona solo cuando pides una búsqueda explícitamente (previsto) |
 | Historial de la conversación | A ninguna parte: los seguimientos se reescriben en local como una petición autónoma |
 

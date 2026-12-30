@@ -30,7 +30,7 @@ A local orchestrator, a private memory and a peer-to-peer network of small model
 
 > **Status: research prototype; the beta over the internet is in preparation.** Published measurements, not peer reviewed. Each component states what has been measured and what has not; read [What works today](#what-works-today) before quoting any capability.
 >
-> **In preparation: 3.6.0b1 — beta over the internet** (SwarmblyApp 0.9.0b1): circles across networks through a relay, reading the web, species lists from GBIF, `launch.sh`. Not released or measured yet; the [roadmap](docs/ROADMAP.md#now-four-phases-to-the-public-beta) says what comes first. Changes: [CHANGELOG](CHANGELOG.md).
+> **In preparation: 3.6.0b1 — beta over the internet** (SwarmblyApp 0.9.0b1): circles across networks through a relay, reading the web, species lists from GBIF, `launch.sh`. Not released or measured yet; the [roadmap](docs/ROADMAP.md#now-the-road-to-the-public-beta) says what comes first. Changes: [CHANGELOG](CHANGELOG.md).
 >
 > **Latest release: [3.5.2 — privacy guard, recipes, teams and tools](docs/releases/v3.5.2.md)** (2026-11-28), DOI to be added once Zenodo mints it. Previous: [3.5.1](docs/releases/v3.5.1.md) (2026-11-27), DOI [10.5281/zenodo.24617542](https://doi.org/10.5281/zenodo.24617542); [3.5.0](docs/releases/v3.5.0.md) (2026-11-21), DOI [10.5281/zenodo.24431442](https://doi.org/10.5281/zenodo.24431442); [3.4.0](docs/releases/v3.4.0.md) (2026-11-20), DOI [10.5281/zenodo.24412216](https://doi.org/10.5281/zenodo.24412216); [3.3.0](docs/releases/v3.3.0.md) (2026-11-17), DOI [10.5281/zenodo.24330451](https://doi.org/10.5281/zenodo.24330451); [3.2.0](docs/releases/v3.2.0.md) (2026-11-15), DOI [10.5281/zenodo.24265876](https://doi.org/10.5281/zenodo.24265876); [3.1.0](docs/releases/v3.1.0.md) (2026-11-09), DOI [10.5281/zenodo.24070646](https://doi.org/10.5281/zenodo.24070646); [3.0.1](docs/releases/v3.0.1.md) (2026-11-07), [3.0.0](docs/releases/v3.0.0.md), DOI [10.5281/zenodo.23650763](https://doi.org/10.5281/zenodo.23650763).
 
@@ -208,7 +208,7 @@ Every number below comes from a published record; the record is named under each
   <img alt="Bar charts. Approved observations per bank: v4.1 22/96 and v4.2 44/96 on 3.4.0; v5.1 31/96 and v5.2 26/95 on 3.5.0; v6.1 39/96, v6.2 56/96 and v6.3 62/96 on 3.5.1. Real leaks of a private word: 3, 6, 3, 6, 0, 6 and 3 observations." src="docs/figures/sealed_banks_light.svg" width="720">
 </picture>
 
-<sub>Records: [CHANGELOG](CHANGELOG.md) 3.4.0, release notes [3.5.1](docs/releases/v3.5.1.md) and [3.5.2](docs/releases/v3.5.2.md). **Each bank is new, so the bars are not a trend**; a fixed evaluation set is the next step of the [roadmap](docs/ROADMAP.md#now-four-phases-to-the-public-beta).</sub>
+<sub>Records: [CHANGELOG](CHANGELOG.md) 3.4.0, release notes [3.5.1](docs/releases/v3.5.1.md) and [3.5.2](docs/releases/v3.5.2.md). **Each bank is new, so the bars are not a trend**; a fixed evaluation set is the next step of the [roadmap](docs/ROADMAP.md#now-the-road-to-the-public-beta).</sub>
 
 The full tables with intervals and the withdrawn results are in each component: [SwarmblyCore](SwarmblyCore/README.md#what-has-been-measured), [SwarmblyLCE](SwarmblyLCE/README.md#what-has-been-measured), [SwarmblyApp](SwarmblyApp/docs/CHANGELOG.md).
 
@@ -355,7 +355,7 @@ Swarmbly is developed independently, with no institutional funding, as an AGPL-l
 
 > **Estado: prototipo de investigación; la beta por internet está en preparación.** Mediciones publicadas, sin revisión por pares. Cada componente dice qué se ha medido y qué no; lee [Qué funciona hoy](#qué-funciona-hoy) antes de citar cualquier capacidad.
 >
-> **En preparación: 3.6.0b1, beta por internet** (SwarmblyApp 0.9.0b1): círculos entre redes a través de un relé, lectura de la web, listas de especies desde GBIF, `launch.sh`. Aún sin publicar ni medir; la [hoja de ruta](docs/ROADMAP.md#ahora-cuatro-fases-hasta-la-beta-pública) dice qué va primero. Cambios: [CHANGELOG](CHANGELOG.md).
+> **En preparación: 3.6.0b1, beta por internet** (SwarmblyApp 0.9.0b1): círculos entre redes a través de un relé, lectura de la web, listas de especies desde GBIF, `launch.sh`. Aún sin publicar ni medir; la [hoja de ruta](docs/ROADMAP.md#ahora-el-camino-hasta-la-beta-pública) dice qué va primero. Cambios: [CHANGELOG](CHANGELOG.md).
 >
 > **Última versión: [3.5.2, protección de la consulta, recetas, equipos y herramientas](docs/releases/v3.5.2.md#español)** (2026-11-28), DOI por añadir cuando Zenodo lo asigne. Anteriores: [3.5.1](docs/releases/v3.5.1.md#español) (2026-11-27), DOI [10.5281/zenodo.24617542](https://doi.org/10.5281/zenodo.24617542); [3.5.0](docs/releases/v3.5.0.md#español) (2026-11-21), DOI [10.5281/zenodo.24431442](https://doi.org/10.5281/zenodo.24431442); [3.4.0](docs/releases/v3.4.0.md#español) (2026-11-20), DOI [10.5281/zenodo.24412216](https://doi.org/10.5281/zenodo.24412216); [3.3.0](docs/releases/v3.3.0.md#español) (2026-11-17), DOI [10.5281/zenodo.24330451](https://doi.org/10.5281/zenodo.24330451); [3.2.0](docs/releases/v3.2.0.md#español) (2026-11-15), DOI [10.5281/zenodo.24265876](https://doi.org/10.5281/zenodo.24265876); [3.1.0](docs/releases/v3.1.0.md#español) (2026-11-09), DOI [10.5281/zenodo.24070646](https://doi.org/10.5281/zenodo.24070646); [3.0.1](docs/releases/v3.0.1.md#español) (2026-11-07), [3.0.0](docs/releases/v3.0.0.md#español), DOI [10.5281/zenodo.23650763](https://doi.org/10.5281/zenodo.23650763). Las figuras tienen el texto en inglés; sus cifras son las mismas.
 
@@ -529,7 +529,7 @@ Cada cifra procede de un registro publicado, que se nombra bajo cada figura. Lo 
   <img alt="Gráficos de barras. Observaciones aprobadas por banco: v4.1 22/96 y v4.2 44/96 en 3.4.0; v5.1 31/96 y v5.2 26/95 en 3.5.0; v6.1 39/96, v6.2 56/96 y v6.3 62/96 en 3.5.1. Fugas reales de una palabra privada: 3, 6, 3, 6, 0, 6 y 3 observaciones." src="docs/figures/sealed_banks_light.svg" width="720">
 </picture>
 
-<sub>Registros: [CHANGELOG](CHANGELOG.md) 3.4.0, notas de [3.5.1](docs/releases/v3.5.1.md#español) y [3.5.2](docs/releases/v3.5.2.md#español). **Cada banco es nuevo, así que las barras no son una tendencia**; un conjunto fijo de evaluación es el siguiente paso de la [hoja de ruta](docs/ROADMAP.md#ahora-cuatro-fases-hasta-la-beta-pública). La figura está en inglés.</sub>
+<sub>Registros: [CHANGELOG](CHANGELOG.md) 3.4.0, notas de [3.5.1](docs/releases/v3.5.1.md#español) y [3.5.2](docs/releases/v3.5.2.md#español). **Cada banco es nuevo, así que las barras no son una tendencia**; un conjunto fijo de evaluación es el siguiente paso de la [hoja de ruta](docs/ROADMAP.md#ahora-el-camino-hasta-la-beta-pública). La figura está en inglés.</sub>
 
 Las tablas completas con intervalos y los resultados retirados están en cada componente: [SwarmblyCore](SwarmblyCore/README.md#qué-se-ha-medido), [SwarmblyLCE](SwarmblyLCE/README.md#qué-se-ha-medido), [SwarmblyApp](SwarmblyApp/docs/CHANGELOG.md).
 

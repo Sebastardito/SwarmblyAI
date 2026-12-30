@@ -198,7 +198,7 @@ Both instrument defects are fixed and regression-tested, and the harness now ref
 
 ### Where the research led (December 2026)
 
-The measurements above decided what the product does. The research campaign is closed; what continues is the distribution's own evaluation ([roadmap](../docs/ROADMAP.md#now-four-phases-to-the-public-beta)).
+The measurements above decided what the product does. The research campaign is closed; what continues is the distribution's own evaluation ([roadmap](../docs/ROADMAP.md#now-the-road-to-the-public-beta)).
 
 | Finding here | What it became in Swarmbly AI |
 |---|---|
@@ -586,7 +586,7 @@ Los dos defectos de instrumento están corregidos y tienen pruebas de regresión
 
 ### Adónde llevó la investigación (diciembre de 2026)
 
-Las mediciones de arriba decidieron qué hace el producto. La campaña de investigación está cerrada; lo que sigue es la evaluación propia de la distribución ([hoja de ruta](../docs/ROADMAP.md#ahora-cuatro-fases-hasta-la-beta-pública)).
+Las mediciones de arriba decidieron qué hace el producto. La campaña de investigación está cerrada; lo que sigue es la evaluación propia de la distribución ([hoja de ruta](../docs/ROADMAP.md#ahora-el-camino-hasta-la-beta-pública)).
 
 | Hallazgo aquí | En qué se convirtió en Swarmbly AI |
 |---|---|

@@ -26,7 +26,7 @@
 | **How it is built** | [ARCHITECTURE.md](ARCHITECTURE.md) · [App architecture](../SwarmblyApp/docs/ARCHITECTURE.md) · [COMPONENTS.md](COMPONENTS.md) · [relay](../relay/README.md) · [agent runtime](../SwarmblyCore/agent/README.md) · [LCE](../SwarmblyLCE/README.md) |
 | **Releases** | [releases/](releases/): notes of every version and [how artifacts are signed](releases/SIGNING.md) · [CHANGELOG](../CHANGELOG.md) · [App changelog](../SwarmblyApp/docs/CHANGELOG.md) |
 | **Research** | SwarmblyCore: [README](../SwarmblyCore/README.md), [index of every result and whitepaper](../SwarmblyCore/docs/STATUS.md), [specification](../SwarmblyCore/docs/SPEC_EN.md) · SwarmblyLCE: [README](../SwarmblyLCE/README.md), [index](../SwarmblyLCE/docs/STATUS.md) · [benchmark harness](../bench/README.md) |
-| **Where it is going** | [ROADMAP.md](ROADMAP.md): four phases to the public beta, history, decisions |
+| **Where it is going** | [ROADMAP.md](ROADMAP.md): eight stages to the public beta, history, decisions |
 | **Project** | [GOVERNANCE.md](../GOVERNANCE.md) · [TRADEMARK.md](../TRADEMARK.md) · [CONTRIBUTING.md](../CONTRIBUTING.md) · [SECURITY.md](../SECURITY.md) · [brand](../SwarmblyApp/docs/brand/README.md) |
 | **How the work is run** *(EN)* | [internal/](internal/README.md): [state](internal/STATE.md), [tasks](internal/TASKS.md), [decisions](internal/DECISIONS.md), [risks](internal/RISKS.md), architecture notes and design spikes |
 
@@ -68,7 +68,7 @@ All charts come in a light and a dark version and are drawn from published recor
 | **Cómo está hecho** | [ARCHITECTURE.md](ARCHITECTURE.md#español) · [Arquitectura de la App](../SwarmblyApp/docs/ARCHITECTURE.md#español) · [COMPONENTS.md](COMPONENTS.md#español) · [relé](../relay/README.md#español-resumen) · [runtime de agentes](../SwarmblyCore/agent/README.md) · [LCE](../SwarmblyLCE/README.md) |
 | **Versiones** | [releases/](releases/): notas de cada versión y [cómo se firman los artefactos](releases/SIGNING.md) · [CHANGELOG](../CHANGELOG.md) · [changelog de la App](../SwarmblyApp/docs/CHANGELOG.md) |
 | **Investigación** | SwarmblyCore: [README](../SwarmblyCore/README.md#español), [índice de cada resultado y whitepaper](../SwarmblyCore/docs/STATUS.md), [especificación](../SwarmblyCore/docs/SPEC_ES.md) · SwarmblyLCE: [README](../SwarmblyLCE/README.md), [índice](../SwarmblyLCE/docs/STATUS.md) · [arnés de medición](../bench/README.md#español) |
-| **Hacia dónde va** | [ROADMAP.md](ROADMAP.md#español): cuatro fases hasta la beta pública, historia, decisiones |
+| **Hacia dónde va** | [ROADMAP.md](ROADMAP.md#español): ocho etapas hasta la beta pública, historia, decisiones |
 | **Proyecto** | [GOVERNANCE.md](../GOVERNANCE.md) · [TRADEMARK.md](../TRADEMARK.md) · [CONTRIBUTING.md](../CONTRIBUTING.md#español) · [SECURITY.md](../SECURITY.md#español) · [marca](../SwarmblyApp/docs/brand/README.md) |
 | **Cómo se lleva el trabajo** *(EN)* | [internal/](internal/README.md): [estado](internal/STATE.md), [tareas](internal/TASKS.md), [decisiones](internal/DECISIONS.md), [riesgos](internal/RISKS.md), notas de arquitectura y estudios de diseño |
 

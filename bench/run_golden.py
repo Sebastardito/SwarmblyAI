@@ -635,7 +635,7 @@ def play(app: rb.AppInstance, case: dict[str, Any], timeout: float) -> dict[str,
             body["mode"] = case["modo"]
         started = time.monotonic()
         sent = rb.http_json("POST", f"{app.base}/api/conversations/{conv['id']}/messages",
-                            app.token, body, timeout=60)
+                            app.token, {**body, "allow_send": True}, timeout=60)
         msg = _wait(app, conv["id"], sent["assistant_message"]["id"], timeout)
         record: dict[str, Any] = {"texto": turn["texto"], "oferta": "", "consulta_aprobada": ""}
         if msg is not None and turn.get("aprobar_busqueda"):

@@ -6,7 +6,7 @@
 >
 > Los criterios de salida son **objetivos**, escritos antes de medir para que la meta no se mueva; no llevan fechas. Los resultados que no alcancen un objetivo se publican tal cual.
 
-> **Updated 10 December 2026.** What comes next is in [Now: four phases to the public beta](#now-four-phases-to-the-public-beta) · Lo que viene está en [Ahora: cuatro fases hasta la beta pública](#ahora-cuatro-fases-hasta-la-beta-pública).
+> **Updated 29 December 2026.** What comes next is in [Now: the road to the public beta](#now-the-road-to-the-public-beta) · Lo que viene está en [Ahora: el camino hasta la beta pública](#ahora-el-camino-hasta-la-beta-pública).
 
 ---
 
@@ -14,7 +14,7 @@
 
 ### Contents
 
-1. [Now: four phases to the public beta](#now-four-phases-to-the-public-beta)
+1. [Now: the road to the public beta](#now-the-road-to-the-public-beta)
 2. [From the idea to today](#from-the-idea-to-today)
 3. [Where the project stands](#where-the-project-stands)
 4. [The road to a public network with volunteers](#the-road-to-a-public-network-with-volunteers)
@@ -22,24 +22,31 @@
 6. [Tracks that run alongside](#tracks-that-run-alongside)
 7. [Decisions behind this roadmap](#decisions-behind-this-roadmap)
 
-### Now: four phases to the public beta
+### Now: the road to the public beta
 
-The audit of 10 December 2026 found the code healthy and the obstacles elsewhere: no fixed yardstick to compare versions, behaviour patched case by case without a measurement after it, the swarm never exercised in real use, and the beta's operational steps not done. The next releases follow four phases, each with an exit test.
+The review of 29 December 2026 compared the App with the design and found that it had drifted: whether a request is divided, and whether it is personal, was decided by lists of words in a few languages. The specification puts a local model in that place. The four phases of 10 December are replaced by eight stages; phases 0 and 1 (consolidation, golden set) were done.
+
+**Goal.** Anyone downloads Swarmbly and asks **in their language**. Their computer understands the request, divides it when it helps, shares the parts, checks what comes back against sources and gives one answer. Nothing leaves without being seen and approved. There are two ways to connect: **circles of trust**, by code and invitation, and an **open network** between people who do not know each other, off by default, switched on when needed. A circle can grow from people met there.
 
 ```mermaid
 flowchart LR
-  P0["<b>0 · Consolidate</b><br/>versions, packaging,<br/>docs, clean-up"] --> P1["<b>1 · A fixed yardstick</b><br/>20–30 real conversations,<br/>2 models × 3 runs"]
-  P1 --> P2["<b>2 · Beta between<br/>real networks</b><br/>relay, clean installs"]
-  P2 --> P3["<b>3 · Public beta</b>"]
-  style P0 fill:#1f9d6b22,stroke:#1f9d6b
+  E1["<b>1</b> · Close the leak"] --> E2{"<b>2</b> · Does a local model understand requests in 10 languages?"} --> E3["<b>3</b> · One complete path"] --> E4{"<b>4</b> · Is the swarm's answer better?"}
+  E4 --> E5["<b>5</b> · Open network"] --> E6["<b>6</b> · Ready for others"] --> E7["<b>7</b> · Closed beta"] --> E8["<b>8</b> · Public beta"]
+  style E1 fill:#1f9d6b22,stroke:#1f9d6b
 ```
 
-| Phase | What | Exit test | Status |
-|---|---|---|---|
-| **0 · Consolidate** | App 0.9.0b1 and distribution 3.6.0b1; licence as an SPDX expression in every package; LCE mirror and results without machine paths; documents brought up to date, bilingual and indexed; old branches and working copies removed | Every suite passes; every user document describes 0.9; no broken link | **Done** (10 December 2026) |
-| **1 · A fixed yardstick** | A golden set of 20–30 real conversations (code, documents, privacy, public search, species lists), run with two fixed models (qwen2.5:7b, qwen3.5:9b) and three repetitions before each release, with intervals; the chat pipeline split into stages with switches, so each heuristic is measured (ablation) and kept only if it helps | The set runs with one command and its report is published with each release; no regression against the previous release | Next |
-| **2 · Beta between real networks** | The first circle between two computers on different networks through the relay on the Raspberry Pi (`bench/run_offlan.py` report); clean installs on macOS (Intel and Apple silicon, Python 3.12–3.14), Linux and Windows; the signing decision; the beta kit and a feedback channel | The off-LAN report passes; ≥ 90 % of clean installs succeed; the volunteer guide tested by someone outside the project | After phase 1 |
-| **3 · Public beta** | Open invitations to circles; the 3.6 items below as they are ready | The golden set stable for two releases and the off-LAN test passed | — |
+| Stage | What | Exit test |
+|---|---|---|
+| **1 · Close the leak** | Nothing is sent before the person reads the exact text and says yes | Invented personal requests in 10 languages send nothing without the yes. **App 0.10.0b4** |
+| **2 · Understanding** | 24 requests × 10 languages: today's rules against two local models | 0 of 80 personal requests taken as public; ≥ 85 % right decisions; ≥ 95 % valid form; weakest language ≥ 70 % (Quechua reported apart); better than the rules. If no model passes, the person sees and corrects the split |
+| **3 · One complete path** | Understand → share → check with sources → assemble, for a list, a question that needs several sources, and a task with linked parts. The orchestrator is born in SwarmblyCore | The three work between two real computers through the relay, and each node's part is visible |
+| **4 · Is it better?** | 30 new cases against the best local model alone | It improves without leaks. A kind of request that does not improve is switched off in the beta, and the documents say so |
+| **5 · Open network** | The switch, the directory and the minimum defences: trial period and control questions for new nodes, limits per address, blocking and reporting; never documents, memory or conversation | Two computers that never met help each other; simulated abuse neither takes it down nor passes false control answers |
+| **6 · Ready for others** | Clean installs, onboarding that explains both ways to connect, a relay with its own name, documents | Someone outside the project installs and connects without help |
+| **7 · Closed beta** | 3–5 groups that do not know each other, with the open network on | ≥ 90 % of installs succeed and two weeks pass without a serious fault |
+| **8 · Public beta** | Download, open network and invitations | — |
+
+More connected computers mean more help available. That they give **better** answers is what stage 4 has to show: in our own tests, spreading 8 items over more nodes scored worse than over fewer.
 
 Sealed banks keep their role (a new bank, run once and blind, for privacy and permissions), but they cannot show a trend: each is new. The golden set is what compares versions.
 
@@ -166,7 +173,7 @@ Taken on 4 November 2026 (1–5), 15 November 2026 (6), 17 November 2026 (7), 20
 
 ### Contenido
 
-1. [Ahora: cuatro fases hasta la beta pública](#ahora-cuatro-fases-hasta-la-beta-pública)
+1. [Ahora: el camino hasta la beta pública](#ahora-el-camino-hasta-la-beta-pública)
 2. [De la idea a hoy](#de-la-idea-a-hoy)
 3. [Dónde está el proyecto](#dónde-está-el-proyecto)
 4. [El camino a una red pública con voluntarios](#el-camino-a-una-red-pública-con-voluntarios)
@@ -174,24 +181,31 @@ Taken on 4 November 2026 (1–5), 15 November 2026 (6), 17 November 2026 (7), 20
 6. [Líneas de trabajo paralelas](#líneas-de-trabajo-paralelas)
 7. [Decisiones detrás de esta hoja de ruta](#decisiones-detrás-de-esta-hoja-de-ruta)
 
-### Ahora: cuatro fases hasta la beta pública
+### Ahora: el camino hasta la beta pública
 
-La auditoría del 10 de diciembre de 2026 encontró el código sano y los obstáculos en otra parte: no había una vara fija para comparar versiones, el comportamiento se corregía caso por caso sin medir después, el enjambre nunca se había usado de verdad, y faltaban los pasos operativos de la beta. Las próximas versiones siguen cuatro fases, cada una con su prueba de salida.
+La revisión del 29 de diciembre de 2026 comparó la App con el diseño y encontró que se había desviado: que una petición se divida, y que sea personal, lo decidían listas de palabras en unos pocos idiomas. La especificación pone ahí un modelo local. Ocho etapas sustituyen a las cuatro fases del 10 de diciembre; las fases 0 y 1 (consolidación, conjunto de oro) quedaron hechas.
+
+**Meta.** Cualquier persona descarga Swarmbly y pregunta **en su idioma**. Su computadora entiende la petición, la divide cuando conviene, reparte las partes, comprueba lo que vuelve con fuentes y da una sola respuesta. Nada sale sin que lo vea y lo apruebe. Hay dos maneras de conectarse: **círculos de confianza**, con código e invitación, y una **red abierta** entre personas que no se conocen, apagada por defecto, que se enciende cuando hace falta. Un círculo puede crecer con quienes se conocen ahí.
 
 ```mermaid
 flowchart LR
-  P0["<b>0 · Consolidar</b><br/>versiones, empaquetado,<br/>documentos, limpieza"] --> P1["<b>1 · Una vara fija</b><br/>20–30 conversaciones reales,<br/>2 modelos × 3 corridas"]
-  P1 --> P2["<b>2 · Beta entre<br/>redes reales</b><br/>relé, instalaciones limpias"]
-  P2 --> P3["<b>3 · Beta pública</b>"]
-  style P0 fill:#1f9d6b22,stroke:#1f9d6b
+  E1["<b>1</b> · Cerrar la fuga"] --> E2{"<b>2</b> · ¿Un modelo local entiende peticiones en 10 idiomas?"} --> E3["<b>3</b> · Un recorrido completo"] --> E4{"<b>4</b> · ¿La respuesta del enjambre es mejor?"}
+  E4 --> E5["<b>5</b> · Red abierta"] --> E6["<b>6</b> · Lista para otros"] --> E7["<b>7</b> · Beta cerrada"] --> E8["<b>8</b> · Beta pública"]
+  style E1 fill:#1f9d6b22,stroke:#1f9d6b
 ```
 
-| Fase | Qué | Prueba de salida | Estado |
-|---|---|---|---|
-| **0 · Consolidar** | App 0.9.0b1 y distribución 3.6.0b1; la licencia como expresión SPDX en cada paquete; el espejo de LCE y resultados sin rutas de la máquina; documentos al día, bilingües e indexados; ramas y copias de trabajo viejas eliminadas | Todas las pruebas pasan; cada documento de usuario describe la 0.9; ningún enlace roto | **Hecha** (10 de diciembre de 2026) |
-| **1 · Una vara fija** | Un conjunto de oro de 20–30 conversaciones reales (código, documentos, privacidad, búsqueda pública, listas de especies), corrido con dos modelos fijos (qwen2.5:7b, qwen3.5:9b) y tres repeticiones antes de cada versión, con intervalos; el flujo del chat separado en etapas con interruptores, para medir cada heurística (ablación) y conservar solo las que ayudan | El conjunto corre con un comando y su informe se publica con cada versión; ninguna regresión frente a la versión anterior | Siguiente |
-| **2 · Beta entre redes reales** | El primer círculo entre dos computadoras en redes distintas a través del relé de la Raspberry Pi (informe de `bench/run_offlan.py`); instalaciones limpias en macOS (Intel y Apple Silicon, Python 3.12–3.14), Linux y Windows; la decisión sobre la firma; el kit de la beta y un canal de comentarios | El informe fuera de la LAN pasa; ≥ 90 % de instalaciones limpias con éxito; la guía del voluntario probada por alguien ajeno al proyecto | Después de la fase 1 |
-| **3 · Beta pública** | Invitaciones abiertas a círculos; los puntos de la 3.6 de abajo a medida que estén listos | El conjunto de oro estable durante dos versiones y la prueba fuera de la LAN aprobada | — |
+| Etapa | Qué | Prueba de salida |
+|---|---|---|
+| **1 · Cerrar la fuga** | No se envía nada antes de que la persona lea el texto exacto y diga que sí | Peticiones personales inventadas en 10 idiomas no envían nada sin el sí. **App 0.10.0b4** |
+| **2 · Comprensión** | 24 peticiones × 10 idiomas: las reglas de hoy frente a dos modelos locales | 0 de 80 personales tratadas como públicas; ≥ 85 % de decisiones correctas; ≥ 95 % con formato válido; idioma más débil ≥ 70 % (el quechua, aparte); mejor que las reglas. Si ningún modelo pasa, la persona ve y corrige el reparto |
+| **3 · Un recorrido completo** | Entender → repartir → comprobar con fuentes → ensamblar, para una lista, una pregunta que necesita varias fuentes y una tarea de partes vinculadas. El orquestador nace en SwarmblyCore | Las tres funcionan entre dos computadoras reales por el relé, y se ve la parte de cada nodo |
+| **4 · ¿Es mejor?** | 30 casos nuevos frente al mejor modelo local solo | Mejora sin fugas. El tipo de petición que no mejore se apaga en la beta, y los documentos lo dicen |
+| **5 · Red abierta** | El interruptor, el directorio y las defensas mínimas: periodo de prueba y preguntas de control para nodos nuevos, límites por dirección, bloqueo y denuncia; nunca documentos, memoria ni conversación | Dos computadoras que nunca se habían visto se ayudan; el abuso simulado no la tumba ni cuela respuestas de control falsas |
+| **6 · Lista para otros** | Instalaciones limpias, una bienvenida que explica las dos maneras de conectarse, un relé con nombre propio, documentos | Alguien ajeno al proyecto la instala y se conecta sin ayuda |
+| **7 · Beta cerrada** | 3–5 grupos que no se conocen entre sí, con la red abierta encendida | ≥ 90 % de instalaciones logradas y dos semanas sin un fallo grave |
+| **8 · Beta pública** | Descarga, red abierta e invitaciones | — |
+
+Más computadoras conectadas significan más ayuda disponible. Que den **mejores** respuestas es lo que tiene que demostrar la etapa 4: en nuestras propias pruebas, repartir 8 ítems entre más nodos dio peor resultado que entre menos.
 
 Los bancos sellados conservan su papel (un banco nuevo, corrido una vez y a ciegas, para privacidad y permisos), pero no pueden mostrar una tendencia: cada uno es nuevo. Lo que compara versiones es el conjunto de oro.
 

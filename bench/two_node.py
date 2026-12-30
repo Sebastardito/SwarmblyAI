@@ -530,7 +530,7 @@ class TwoNodeEnv:
         started = time.monotonic()
         sent = http_json("POST",
                          f"{owner.base}/api/conversations/{conversation['id']}/messages",
-                         owner.token, {"text": text, "team_id": team_id})
+                         owner.token, {"text": text, "team_id": team_id, "allow_send": True})
         message_id = sent["assistant_message"]["id"]
         message = None
         while time.monotonic() - started < timeout:

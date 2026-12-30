@@ -17,7 +17,7 @@ Thank you for helping. Where a contribution goes depends on what it changes:
 
 **Never edit `SwarmblyLCE/` or `SwarmblyApp/` here.** They are mirrors; a pull request that changes them will fail the mirror check. Make the change in the component's repository; it reaches this distribution with the next synchronisation.
 
-Proposals that change the protocol or a component's design go through a SWIP (see the issue template). Commits are signed off (`git commit -s`, Developer Certificate of Origin). Code and specification are AGPL-3.0-or-later. Tests use fictitious data only. What the project is working on now: [roadmap](docs/ROADMAP.md#now-four-phases-to-the-public-beta) and [task ledger](docs/internal/TASKS.md).
+Proposals that change the protocol or a component's design go through a SWIP (see the issue template). Commits are signed off (`git commit -s`, Developer Certificate of Origin). Code and specification are AGPL-3.0-or-later. Tests use fictitious data only. What the project is working on now: [roadmap](docs/ROADMAP.md#now-the-road-to-the-public-beta) and [task ledger](docs/internal/TASKS.md).
 
 ## Español
 
@@ -34,4 +34,4 @@ Gracias por ayudar. Adónde va una contribución depende de lo que cambia:
 
 **Nunca edites aquí `SwarmblyLCE/` ni `SwarmblyApp/`.** Son espejos: una pull request que los cambie fallará la comprobación de espejos. Haz el cambio en el repositorio del componente; llegará a esta distribución con la siguiente sincronización.
 
-Las propuestas que cambian el protocolo o el diseño de un componente pasan por un SWIP (ver la plantilla de incidencias). Los commits llevan firma de origen (`git commit -s`, Developer Certificate of Origin). El código y la especificación son AGPL-3.0-or-later. Las pruebas usan solo datos ficticios. En qué trabaja ahora el proyecto: [hoja de ruta](docs/ROADMAP.md#ahora-cuatro-fases-hasta-la-beta-pública) y [registro de tareas](docs/internal/TASKS.md) (en inglés).
+Las propuestas que cambian el protocolo o el diseño de un componente pasan por un SWIP (ver la plantilla de incidencias). Los commits llevan firma de origen (`git commit -s`, Developer Certificate of Origin). El código y la especificación son AGPL-3.0-or-later. Las pruebas usan solo datos ficticios. En qué trabaja ahora el proyecto: [hoja de ruta](docs/ROADMAP.md#ahora-el-camino-hasta-la-beta-pública) y [registro de tareas](docs/internal/TASKS.md) (en inglés).

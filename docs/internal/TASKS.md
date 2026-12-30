@@ -117,7 +117,7 @@ Architecture: [`ARCH_3.5.md`](ARCH_3.5.md) (accepted, D-015…D-022).
 
 ## Tasks · 3.6.0b1 and the four phases
 
-Plan: the audit of 10 December 2026 and the [roadmap](../ROADMAP.md#now-four-phases-to-the-public-beta). No behaviour change in the App until T15.1 exists (decision 10).
+Plan: the audit of 10 December 2026 and the [roadmap](../ROADMAP.md#now-the-road-to-the-public-beta). No behaviour change in the App until T15.1 exists (decision 10).
 
 | ID | Repo | Goal | Depends on | Status | Verification | Next |
 |---|---|---|---|---|---|---|
@@ -130,4 +130,7 @@ Plan: the audit of 10 December 2026 and the [roadmap](../ROADMAP.md#now-four-pha
 | T16.1 | all | First circle between two computers on different networks through the relay on the Raspberry Pi; `bench/run_offlan.py` report | T13.1, T13.2 | part 1 done (28 December 2026): relay on srpi3 reachable from outside at its public address with the pinned certificate; with the script's test identities, the main Mac on the home network and the 2019 Mac on a phone hotspot formed a circle through the relay: TLS 1.3 inner handshake 133 ms (member) / 231 ms (owner), registration 476 / 1 084 ms, 3 of 3 tasks, round trip p50 130 ms and p95 251 ms, non-member refused on both sides | Content-free reports in the maintainer's `_sync/offlan`; the reports counted only one direction of the task bytes, fixed in `run_offlan.py` | Part 2 with the App (28 December): invitation and approval did not cross networks (join request only over a direct connection; the relay serves members only). Fixed by «Connect with someone» (App 0.10.0b1, relay protocol v3). Part 2 done on 29 December 2026: the two Macs paired with a code through the Pi and a question from the main Mac ran on the 2019 Mac through the relay (162 ms round trip, receipt with the relay hop); App 0.10.0b2 fixes the «unreachable» shown before the first question |
 | T16.2 | umbrella | Clean installs: macOS Intel and Apple silicon with Python 3.12–3.14, Linux, Windows | T14.2 | todo | — | — |
 | T16.3 | maintainer | Signing decision (Apple and Windows accounts, or Sigstore with a notice), beta kit reviewed, feedback channel | — | todo | — | — |
-
+| T17.1 | SwarmblyApp | Stage 1: the person's yes to the exact text before anything is sent; documents that promised more corrected | — | done (0.10.0b4) | App suite; `tests/test_consent.py` in 10 languages with the word lists switched off | Maintainer updates both Macs |
+| T17.2 | umbrella (bench) | Stage 2: 24 requests × 10 languages, the rules against two local models | T17.1 | the 24 requests drafted, waiting for the maintainer's review | Criteria in `docs/ROADMAP.md` | Translate, runner, run on the Mac |
+| T17.3 | SwarmblyCore, App | Stage 3: one complete path, orchestrator in SwarmblyCore | T17.2 | todo | Three requests between two computers | — |
+| T17.4 | umbrella (relay), App | Stage 5: open network between strangers, opt-in | T17.3 | researched | Simulated abuse | Legal advice; where the public relay lives |

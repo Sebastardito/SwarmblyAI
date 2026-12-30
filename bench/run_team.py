@@ -88,7 +88,7 @@ def ask_team(app: Any, text: str, team_id: str, timeout: float) -> dict[str, Any
     conv = _json(f"{app.base}/api/conversations", app.token, {}, "POST")
     started = time.monotonic()
     sent = _json(f"{app.base}/api/conversations/{conv['id']}/messages", app.token,
-                 {"text": text, "team_id": team_id}, "POST")
+                 {"text": text, "team_id": team_id, "allow_send": True}, "POST")
     message_id = sent["assistant_message"]["id"]
     message = None
     while time.monotonic() - started < timeout:

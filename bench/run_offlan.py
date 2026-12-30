@@ -664,7 +664,7 @@ def _app_tasks(app: AppAPI, *, prompts: Iterable[str], timeout: float) -> dict[s
     for prompt in prompts:
         started = time.monotonic()
         sent = app.post(f"/api/conversations/{conv_id}/messages",
-                        {"text": prompt, "mode": "lan"}, timeout=60)
+                        {"text": prompt, "mode": "lan", "allow_send": True}, timeout=60)
         message_id = (sent.get("assistant_message") or {}).get("id")
         final = None
         while time.monotonic() - started < timeout:

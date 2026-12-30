@@ -59,7 +59,7 @@ creates them once.
 - Install and verification: [`../INSTALL.md`](../INSTALL.md)
 - Signing and OS warnings: [`../releases/SIGNING.md`](../releases/SIGNING.md)
 - Running the beta relay: [`../../relay/deploy/HOSTING.md`](../../relay/deploy/HOSTING.md); testing a circle between two networks: [P2P testing, test C](../../SwarmblyApp/docs/P2P_TESTING.md#5-test-c-two-networks-through-a-circle-relay)
-- The plan and exit tests of the beta: [roadmap, phases 2–3](../ROADMAP.md#now-four-phases-to-the-public-beta)
+- The plan and exit tests of the beta: [roadmap, phases 2–3](../ROADMAP.md#now-the-road-to-the-public-beta)
 - Security reports that should not be public: [`../../SECURITY.md`](../../SECURITY.md)
 
 ---
@@ -112,5 +112,5 @@ las crea una vez.
 - Instalación y verificación: [`../INSTALL.md`](../INSTALL.md)
 - Firma y avisos del sistema: [`../releases/SIGNING.md`](../releases/SIGNING.md)
 - Operar el relé de la beta: [`../../relay/deploy/HOSTING.md`](../../relay/deploy/HOSTING.md#español); probar un círculo entre dos redes: [pruebas P2P, prueba C](../../SwarmblyApp/docs/P2P_TESTING.md#5-prueba-c-dos-redes-a-través-del-relé-de-un-círculo)
-- El plan y las pruebas de salida de la beta: [hoja de ruta, fases 2–3](../ROADMAP.md#ahora-cuatro-fases-hasta-la-beta-pública)
+- El plan y las pruebas de salida de la beta: [hoja de ruta, fases 2–3](../ROADMAP.md#ahora-el-camino-hasta-la-beta-pública)
 - Informes de seguridad que no deben ser públicos: [`../../SECURITY.md`](../../SECURITY.md)

@@ -6,7 +6,7 @@
 
 ## English
 
-> **Harness 1.4.6** · updated December 2026 · Sealed banks v3–v6 have run; v7 (for 3.5.2) was not run, because a fixed **golden set** of real conversations will compare versions from now on ([roadmap, phase 1](../docs/ROADMAP.md#now-four-phases-to-the-public-beta)); its runner is [`run_golden.py`](#golden-set).
+> **Harness 1.4.6** · updated December 2026 · Sealed banks v3–v6 have run; v7 (for 3.5.2) was not run, because a fixed **golden set** of real conversations will compare versions from now on ([roadmap, phase 1](../docs/ROADMAP.md#now-the-road-to-the-public-beta)); its runner is [`run_golden.py`](#golden-set).
 
 ### What is here
 
@@ -331,7 +331,7 @@ Requirements: Swarmbly installed (the installer's `.venv`, or `--python`), Ollam
 
 ## Español
 
-> **Arnés 1.4.6** · actualizado en diciembre de 2026 · Se corrieron los bancos sellados v3–v6; el v7 (para la 3.5.2) no se corrió, porque a partir de ahora un **conjunto de oro** fijo de conversaciones reales comparará las versiones ([hoja de ruta, fase 1](../docs/ROADMAP.md#ahora-cuatro-fases-hasta-la-beta-pública)); su corredor es [`run_golden.py`](#conjunto-de-oro).
+> **Arnés 1.4.6** · actualizado en diciembre de 2026 · Se corrieron los bancos sellados v3–v6; el v7 (para la 3.5.2) no se corrió, porque a partir de ahora un **conjunto de oro** fijo de conversaciones reales comparará las versiones ([hoja de ruta, fase 1](../docs/ROADMAP.md#ahora-el-camino-hasta-la-beta-pública)); su corredor es [`run_golden.py`](#conjunto-de-oro).
 
 ### Qué hay aquí
 

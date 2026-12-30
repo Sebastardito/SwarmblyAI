@@ -1,15 +1,15 @@
 # State
 
-**Last updated:** 2026-12-11
+**Last updated:** 2026-12-29
 
-**Current objective:** consolidate and prepare the internet beta (App 0.9.0b1, distribution 3.6.0b1). The plan, in four phases, is in the audit of 10 December 2026 (project document `AUDITORIA_2026-12-10`): consolidate → a fixed evaluation set → the beta between real networks → the public beta.
+**Current objective:** the road to the public beta in eight stages ([ROADMAP](../ROADMAP.md#now-the-road-to-the-public-beta)). Stage 1 is done in App 0.10.0b4: nothing is sent before the person approves the exact text. Next, stage 2: whether a local model understands requests in 10 languages.
 
 **Repositories**
 
 | Repository | Local folder | Branch | Head |
 |---|---|---|---|
 | SwarmblyAI (umbrella) | `Swarmbly-AI_Clean` | `edge` (`main` = last release, 3.5.2) | see `git log` |
-| SwarmblyApp | `SwarmblyApp` | `main` | 0.9.0b1, unreleased (`3d40799`) |
+| SwarmblyApp | `SwarmblyApp` | `main` | 0.10.0b4, unreleased (see `git log`) |
 | SwarmblyLCE | `LCE` | `main` | `25d4da5` (0.2.1 + packaging and README) |
 
 **Last releases:** Swarmbly AI 3.5.2 and SwarmblyApp 0.8.2 (28 Nov; DOIs pending), SwarmblyLCE 0.2.1 (10.5281/zenodo.24330449).

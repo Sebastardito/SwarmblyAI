@@ -783,7 +783,7 @@ def play(app: rb.AppInstance, case: dict[str, Any], timeout: float) -> dict[str,
             body.update(allow_public=True)          # a public lookup allowed for this question
         started = time.monotonic()
         sent = rb.http_json("POST", f"{app.base}/api/conversations/{conv['id']}/messages",
-                            app.token, body, timeout=60)
+                            app.token, {**body, "allow_send": True}, timeout=60)
         msg_id = sent["assistant_message"]["id"]
         last = None
         while time.monotonic() - started < timeout:
@@ -824,7 +824,7 @@ def play_list(app: rb.AppInstance, case: dict[str, Any], timeout: float) -> dict
     }
     started = time.monotonic()
     sent = rb.http_json("POST", f"{app.base}/api/conversations/{conv['id']}/messages",
-                        app.token, body, timeout=60)
+                        app.token, {**body, "allow_send": True}, timeout=60)
     msg_id = sent["assistant_message"]["id"]
     last = None
     while time.monotonic() - started < timeout:
