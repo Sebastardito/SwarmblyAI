@@ -2,7 +2,7 @@
 
 How to use Swarmbly App once it is running. Installing it is in [INSTALL.md](INSTALL.md), or, for the whole distribution, in the [Swarmbly AI installer](https://github.com/Sebastardito/SwarmblyAI/blob/main/docs/INSTALL.md).
 
-> **Updated for 0.10.0b3** (December 2026) · **[English](#english)** · **[Español](#español)** · What is partial or unmeasured: [Known limitations](LIMITATIONS.md).
+> **Updated for 0.10.0b4** (December 2026) · **[English](#english)** · **[Español](#español)** · What is partial or unmeasured: [Known limitations](LIMITATIONS.md).
 
 ---
 
@@ -32,7 +32,7 @@ Type a message and press **Send** (Enter; Shift+Enter for a new line). Answers s
 | Automatic | Shared only when the request splits cleanly and workers are available |
 | Swarm Internet (Phase 3) | An open internet swarm is not available. Members of your trusted circles on other networks are already reached through the circle's relay (section 6) with *Swarm LAN* or *Automatic* |
 
-Two conditions must hold before anything is shared: a swarm mode **and** a privacy tier that allows it (Settings → Privacy → *Privacy tier* = GLOBAL). With the default tier, LOCAL, the hint under the composer says nothing will be sent.
+Two conditions must hold before anything is shared: a swarm mode **and** a privacy tier that allows it (Settings → Privacy → *Privacy tier* = GLOBAL). With the default tier, LOCAL, the hint under the composer says nothing will be sent. Even then, **the app asks first**: it shows the exact text of every part, who would receive it and which names would be looked up, and waits. *Send it* shares it; *Answer on this computer* keeps it here. Read it: the app cannot tell what is private.
 
 **Reasoning.** Models that can reason (qwen3.5, for example) think before they answer. The **Reasoning** selector next to the model chooses *Auto*, *Think* or *Don't think* for each message; it is passed only to models that support it, and short helper calls never reason. The budget is in Settings → Models (6,144 tokens by default). Every call asks Ollama for the context window it needs, within Settings → Models → minimum and maximum context (8,192 and 32,768 by default); a prompt that still filled the window is flagged in the answer's metadata.
 
@@ -262,7 +262,7 @@ El **Modo** decide dónde puede procesarse un mensaje:
 | Automático | Se comparte solo cuando la petición se divide limpiamente y hay trabajadores disponibles |
 | Enjambre por internet (Fase 3) | Un enjambre abierto por internet no está disponible. A los miembros de tus círculos en otras redes ya se llega a través del relé del círculo (sección 6) con *Enjambre LAN* o *Automático* |
 
-Para compartir algo hacen falta dos condiciones: un modo de enjambre **y** un nivel de privacidad que lo permita (Ajustes → Privacidad → *Nivel de privacidad* = GLOBAL). Con el nivel por defecto, LOCAL, la nota bajo el cuadro de texto dice que no se enviará nada.
+Para compartir algo hacen falta dos condiciones: un modo de enjambre **y** un nivel de privacidad que lo permita (Ajustes → Privacidad → *Nivel de privacidad* = GLOBAL). Con el nivel por defecto, LOCAL, la nota bajo el cuadro de texto dice que no se enviará nada. Aun así, **la app pregunta antes**: muestra el texto exacto de cada parte, quién lo recibiría y qué nombres se consultarían, y espera. *Enviar* lo comparte; *Responder en este equipo* lo deja aquí. Léelo: la app no sabe distinguir lo que es privado.
 
 **Razonamiento.** Los modelos que razonan (qwen3.5, por ejemplo) piensan antes de responder. El selector **Razonamiento**, junto al modelo, elige *Automático*, *Pensar* o *No pensar* para cada mensaje; solo se pasa a los modelos que lo admiten, y las llamadas auxiliares cortas nunca razonan. El presupuesto está en Ajustes → Modelos (6.144 tokens por defecto). Cada llamada pide a Ollama la ventana de contexto que necesita, dentro del mínimo y el máximo de Ajustes → Modelos (8.192 y 32.768 por defecto); un prompt que aun así llenó la ventana se marca en los metadatos de la respuesta.
 

@@ -13,6 +13,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from conftest import AnyGrant
 from swarmbly_app import egress
 from swarmbly_app.chat import ActiveRequest
 from swarmbly_app.engine.directory import Directory
@@ -599,7 +600,8 @@ def test_role_task_runs_on_a_real_circle_worker_and_reannounces(nodes):
         entry["role"] for entry in owner.nodes.peers[
             role_worker.identity.node_id].advertisement.get("roles", [])})
 
-    directory = Directory(owner.nodes, None, remote_allowed=True)
+    directory = Directory(owner.nodes, None, remote_allowed=True,
+                          grant=AnyGrant())
     scheduler = Scheduler(directory, _Bus(), "r", k_min=1, k_max=1,
                           max_concurrency=2, timeout_s=8, hedge_fallback_s=4,
                           latency=LatencyStats(), min_params_b=1.5,

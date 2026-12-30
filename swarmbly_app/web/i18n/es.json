@@ -472,7 +472,20 @@
   "colRecords": "Registros",
   "speciesTableNote": "Tabla hecha por el programa con los registros de GBIF que cumplen los filtros, ordenada por número de registros. La altitud va del 5 % al 95 % de los registros. Son registros, no mapas oficiales de distribución.",
   "speciesTableOmitted": "Se omitieron {n} especies con muy pocos registros (posibles individuos de paso o en cautiverio).",
-  "speciesTableLink": "Ver la búsqueda en GBIF"
+  "speciesTableLink": "Ver la búsqueda en GBIF",
+  "sendTitle": "¿Enviar este texto a computadoras de otras personas?",
+  "sendBody": "Todavía no ha salido nada de este equipo. Lo recibirían {n} computadoras, y quien las usa podría leerlo y guardarlo. La app no sabe distinguir lo que es privado: comprueba que aquí no haya nada tuyo ni de otra persona que no les contarías.",
+  "sendBodyOne": "Todavía no ha salido nada de este equipo. Lo recibiría una computadora, y quien la usa podría leerlo y guardarlo. La app no sabe distinguir lo que es privado: comprueba que aquí no haya nada tuyo ni de otra persona que no le contarías.",
+  "sendTo": "Quién lo recibe",
+  "sendAvoid": "Palabras que hay que evitar, también se envían",
+  "sendLookups": "Nombres que se buscan en fuentes públicas (Wikipedia, Wikidata)",
+  "sendGoal": "Objetivo, se envía con cada parte",
+  "sendPart": "Parte {i} de {n}",
+  "sendEarlier": "(también recibe los resultados de las partes de las que depende)",
+  "sendWholeList": "La lista completa, se envía por grupos: {n} elementos",
+  "sendExact": "Los campos exactos que se envían",
+  "sendYes": "Enviar",
+  "sendNo": "Responder en este equipo"
  },
  "explore": {
   "title": "Cómo se construyó esta respuesta",
@@ -815,7 +828,7 @@
  },
  "tier": {
   "LOCAL": "LOCAL: nada sale de esta computadora",
-  "GLOBAL": "GLOBAL: pares autenticados pueden recibir fragmentos",
+  "GLOBAL": "GLOBAL: después de que apruebes el texto exacto, las computadoras de tus círculos pueden recibir partes de una solicitud",
   "TRUSTED": "TRUSTED: enjambre con lista blanca (aún no disponible)"
  },
  "detail": {
@@ -1203,6 +1216,10 @@
   "web__obscura_binary": {
    "label": "Ruta de Obscura",
    "help": "Si instalaste Obscura (github.com/h4ckf0r0day/obscura) fuera del PATH, su ruta. Vacío = buscarlo en el PATH."
+  },
+  "privacy__ask_before_sending": {
+   "label": "Preguntar antes de enviar",
+   "help": "Muestra el texto exacto y espera tu sí antes de que una solicitud vaya a la computadora de otra persona. Si lo apagas, puede salir texto personal sin que lo veas: la app solo reconoce algunas formas de decirlo, en pocos idiomas."
   }
  },
  "models": {
@@ -1493,7 +1510,11 @@
   "about you and your documents: answered on this device with your sources (nothing sent to the swarm)": "sobre ti y tus documentos: respondida en este equipo con tus fuentes (no se envió nada al enjambre)",
   "this message refers to earlier turns and no local model could rewrite it as a self-contained request; answered locally with the conversation": "este mensaje se refiere a turnos anteriores y ningún modelo local pudo reescribirlo como una solicitud independiente; se respondió localmente con la conversación",
   "not fragmented: *": "no se fragmentó: ",
-  "mode local: no network dispatch": "modo local: no se envía nada por la red"
+  "mode local: no network dispatch": "modo local: no se envía nada por la red",
+  "you chose not to send it: answered on this device": "elegiste no enviarlo: respondido en este equipo",
+  "nobody was asked for permission to send it: answered on this device": "no se pidió permiso para enviarlo: respondido en este equipo",
+  "waiting for your yes: nothing has left this device": "esperando tu respuesta: no ha salido nada de este equipo",
+  "the app closed before you answered: nothing was sent": "la app se cerró antes de que respondieras: no se envió nada"
  },
  "tools": {
   "title": "Herramientas",

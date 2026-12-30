@@ -14,7 +14,7 @@ Chat with the models on your own computer, over your own documents, with the pub
 <a href="https://github.com/Sebastardito/SwarmblyApp/actions/workflows/tests.yml"><img alt="Tests" src="https://github.com/Sebastardito/SwarmblyApp/actions/workflows/tests.yml/badge.svg"></a>
 <a href="LICENSE"><img alt="Licence: AGPL-3.0-or-later" src="https://img.shields.io/badge/licence-AGPL--3.0--or--later-2b6f4a"></a>
 <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3cc8dc">
-<img alt="Version 0.10.0b3, beta" src="https://img.shields.io/badge/version-0.10.0b3%20beta-e9b949">
+<img alt="Version 0.10.0b4, beta" src="https://img.shields.io/badge/version-0.10.0b4%20beta-e9b949">
 <a href="https://doi.org/10.5281/zenodo.23322638"><img alt="DOI" src="https://zenodo.org/badge/DOI/10.5281/zenodo.23322638.svg"></a>
 <a href="https://buymeacoffee.com/swarmbly"><img alt="Buy Me a Coffee" src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support%20Swarmbly-FFDD00?logo=buymeacoffee&logoColor=black"></a>
 </p>
@@ -136,7 +136,7 @@ Free prose stays on your computer, and the record says why. A shared request goe
 
 ### Privacy by default
 
-- Nothing leaves your computer until you allow it: the default privacy tier is LOCAL, local-network discovery is off, online search asks each time.
+- Nothing leaves your computer until you allow it: the default privacy tier is LOCAL, local-network discovery is off, online search asks each time. When you do share, the app shows the exact text and waits for your yes.
 - A public query never carries a name or term your documents or glossary mark as private; you see and edit the exact text before it is sent.
 - Every packet passes an egress gate: a peer outside every circle is refused. Passages of your documents reach a circle only with that circle's switch on.
 - The circle's relay splices bytes it cannot read: the nodes' TLS runs end to end.
@@ -316,7 +316,7 @@ La prosa libre se queda en tu computadora, y el registro dice por qué. Una peti
 
 ### Privacidad por defecto
 
-- Nada sale de tu computadora hasta que lo permites: el nivel de privacidad por defecto es LOCAL, el descubrimiento en la red local está apagado y la búsqueda en línea pregunta cada vez.
+- Nada sale de tu computadora hasta que lo permites: el nivel de privacidad por defecto es LOCAL, el descubrimiento en la red local está apagado y la búsqueda en línea pregunta cada vez. Cuando compartes, la app muestra el texto exacto y espera tu sí.
 - Una consulta pública nunca lleva un nombre o término que tus documentos o tu glosario marcan como privado; ves y editas el texto exacto antes de enviarlo.
 - Cada paquete pasa por una compuerta de salida: un par fuera de todo círculo se rechaza. Los pasajes de tus documentos llegan a un círculo solo con el interruptor de ese círculo encendido.
 - El relé del círculo empalma bytes que no puede leer: el TLS de los nodos va de punta a punta.

@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.10.0b4 — Nothing is sent before you read it (29 December 2026)
+
+**Security fix. If you use tier GLOBAL with *LAN swarm*, update.** Until
+0.10.0b3 a request that could be divided went to the connected computers
+unless a list of words recognised it as personal. Those lists only know some
+wordings, in a few languages. Measured with invented personal requests
+(a pregnancy, an HIV test, an address, a confidential purchase…) of a shape
+that is divided, with a worker connected:
+
+| Version | Spanish | English | Other languages |
+|---|---|---|---|
+| 0.8.2 and 0.10.0b2 | 0 of 12 would leave | **11 of 12** | Arabic and Russian: yes |
+| 0.10.0b3 | **11 of 12** | **11 of 12** | also French and Portuguese |
+| 0.10.0b4 | 0 without your yes | 0 without your yes | 0 without your yes, in any language |
+
+The default tier, LOCAL, never sent anything and still does not.
+
+- **The app shows the exact text and waits.** Before the first byte leaves,
+  the chat shows every part, who would receive it, and the names that would be
+  looked up in public sources. *Send it* or *Answer on this computer*. No
+  answer in 15 minutes, a stop or a closed app is a no.
+- **It does not depend on the language**, because it does not read the text.
+  The word lists stay only to keep some requests at home earlier.
+- **The check is at the door.** The yes is bound to those texts and to the
+  computers connected at that moment. The one function that sends to another
+  computer refuses anything else (`E_NO_CONSENT`), so new code that forgets to
+  ask fails closed.
+- A long list asks once and shows every item; it asks again only if passages
+  of your documents would travel.
+- `privacy.ask_before_sending` (Settings → Privacy) turns the question off.
+  API clients answer with `POST …/messages/{id}/send` or, for unattended
+  tests, `allow_send: true` in the message.
+
 ## 0.10.0b3 — Spanish batches reach the swarm (29 December 2026)
 
 In the same test, «Para cada uno de los siguientes países, indica solo el

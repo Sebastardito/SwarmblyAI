@@ -426,7 +426,7 @@ class _CapturingSwarm:
         self.prompts: list[str] = []
 
     def run(self, prompt, *, mode="lan", request_id=None, cancel=None,
-            history=None, passage_texts=None, passage_peer_ids=None):
+            history=None, passage_texts=None, passage_peer_ids=None, ask_to_send=None):
         self.prompts.append(str(prompt))
         items = re.findall(r"^\s*(\d+)\.\s+(.+)$", prompt, re.M)
         text = "\n".join(f"{n}. answer {n}" for n, _ in items)

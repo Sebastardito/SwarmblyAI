@@ -243,8 +243,15 @@ node key can spend that node's receipts until the owner revokes the member
   concurrency, lane/tier, idle) run in code for every packet.
 - **Local API:** loopback by default; Host allowlist; Origin check on
   mutations and WebSocket; per-launch token; CSP; untrusted strings escaped.
-- **Privacy:** LOCAL tier and SANITISABLE/SENSITIVE lanes never leave the
-  device; packets never carry the session id or the complete request.
+- **Consent (0.10.0b4):** before the first byte leaves, `engine/consent.py`
+  shows the exact packets and waits for the person. The `SendGrant` binds the
+  yes to those texts and to the computers connected then;
+  `Directory.dispatch_async`, the only door to another computer, refuses any
+  packet it does not cover (`E_NO_CONSENT`). It never reads the text, so it
+  works the same in every language.
+- **Privacy:** the LOCAL tier sends nothing. The SANITISABLE/SENSITIVE lanes
+  keep a request at home when a word list recognises it, which is seldom
+  (LIMITATIONS 55); packets never carry the session id or the complete request.
 - **Credits (D-020).** Receipts are signed by their issuer and carry a hash of
 the attempt id, never task content. The wallet is a local 0600 file, bounded,
 and a receipt is spendable only by the named worker in the same circle. The

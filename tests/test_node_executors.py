@@ -16,6 +16,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from conftest import AnyGrant
 from swarmbly_app import egress
 from swarmbly_app.chat import ActiveRequest
 from swarmbly_app.engine.directory import Directory
@@ -118,7 +119,8 @@ def builder(role, instruction):
 
 
 def scheduler_for(owner, *, k_min=1, k_max=1):
-    directory = Directory(owner.nodes, None, remote_allowed=True)
+    directory = Directory(owner.nodes, None, remote_allowed=True,
+                          grant=AnyGrant())
     return Scheduler(directory, SimpleNamespace(publish=lambda *a, **k: None),
                      "r", k_min=k_min, k_max=k_max, max_concurrency=2,
                      timeout_s=8, hedge_fallback_s=4, latency=LatencyStats(),

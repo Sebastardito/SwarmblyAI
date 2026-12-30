@@ -25,7 +25,7 @@ Swarmbly App is beta software. Only the latest release, and the beta in preparat
 | Who may receive work | Circle admission: a peer outside every signed, unexpired manifest is refused at the handshake and at the egress gate; revocation is checked for every task |
 | Messages between nodes | Fresh nonces, a per-peer attempt-id window, frame size and peer caps, signed results checked before assembly |
 | The circle relay | The relay's certificate is pinned (SHA-256, signed into the manifest); the nodes' own TLS runs end to end through the splice; an enrolment code stays on the owner's computer and is used once |
-| What workers see | A micro-task and minimal context; never the session id or the complete request; sensitive lanes and the LOCAL tier never leave the device; document passages only with a per-circle switch |
+| What workers see | A micro-task and minimal context; never the session id or the complete request; the person sees and approves the exact text before it leaves, in any language; the LOCAL tier sends nothing; the automatic detection of sensitive text is only an extra net and misses most of it; document passages only with a per-circle switch |
 | What leaves the computer | One egress gate for peers, model services, search, page reading, GBIF and the update check; every send is recorded in the answer's receipt |
 | Public queries | You see and edit the exact text; names and terms marked private are removed in every form |
 | Web pages | The reader never opens an address of this computer or the local network, caps size and time, obeys robots.txt, and gives page text to the model as data with an instruction not to follow it |
@@ -60,7 +60,7 @@ Swarmbly App es software beta. Solo la última versión publicada, y la beta en 
 | Quién puede recibir trabajo | Admisión por círculo: un par fuera de todo manifiesto firmado y vigente se rechaza en el saludo y en la compuerta de salida; la revocación se comprueba en cada tarea |
 | Mensajes entre nodos | Nonces nuevos, una ventana de ids de intento por par, límites de tamaño de trama y de pares, resultados firmados comprobados antes del ensamblaje |
 | El relé del círculo | El certificado del relé está fijado (SHA-256, firmado en el manifiesto); el TLS propio de los nodos va de punta a punta a través del empalme; un código de alta se queda en la computadora del dueño y se usa una vez |
-| Qué ven los trabajadores | Una microtarea y el contexto mínimo; nunca el id de sesión ni la petición completa; los carriles sensibles y el nivel LOCAL nunca salen del dispositivo; pasajes de documentos solo con un interruptor por círculo |
+| Qué ven los trabajadores | Una microtarea y el contexto mínimo; nunca el id de sesión ni la petición completa; la persona ve y aprueba el texto exacto antes de que salga, en cualquier idioma; el nivel LOCAL no envía nada; la detección automática de texto sensible es solo una red extra y se le escapa la mayor parte; pasajes de documentos solo con un interruptor por círculo |
 | Qué sale de la computadora | Una sola compuerta de salida para pares, servicios de modelos, búsqueda, lectura de páginas, GBIF y la comprobación de actualizaciones; cada envío queda en el recibo de la respuesta |
 | Consultas públicas | Ves y editas el texto exacto; los nombres y términos marcados como privados se quitan en todas sus formas |
 | Páginas web | El lector nunca abre una dirección de esta computadora ni de la red local, limita tamaño y tiempo, obedece robots.txt y entrega el texto al modelo como dato con la instrucción de no seguirlo |

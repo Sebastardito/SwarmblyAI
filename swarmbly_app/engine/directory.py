@@ -72,6 +72,10 @@ class Directory:
     # D-017: when a list wave carries document passages, only peers whose
     # circle switch is on may receive it. ``None`` means no filter.
     allowed_remote: set[str] | None = None
+    # 0.10.0b4: the person's yes to the exact packets (``consent.SendGrant``).
+    # Without one, nothing goes to another computer: the check is here, at the
+    # only door, so a new caller cannot forget it.
+    grant: Any = None
     peers: dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
@@ -147,6 +151,9 @@ class Directory:
             return await self.local.dispatch(message, timeout_s)
         if not self.remote_allowed or self.nodes is None:
             raise PeerError("E_TIER_VIOLATION", "remote dispatch not allowed")
+        if self.grant is None or not self.grant.covers(node_id, message):
+            raise PeerError("E_NO_CONSENT", "the person did not approve sending "
+                                            "this text to this computer")
         if offer_credit:
             # D-020: a credit is offered only to a worker known to be busy.
             return await self.nodes.dispatch_async(node_id, message, timeout_s,

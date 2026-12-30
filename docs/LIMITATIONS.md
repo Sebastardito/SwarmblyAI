@@ -2,7 +2,7 @@
 
 Limitations are documented, never hidden. Each one stays here until a change removes it and a measurement shows it.
 
-> **Updated for 0.10.0b3** (December 2026) · **[English](#english)** · **[Español](#español)** · Item numbers are stable: other documents cite them.
+> **Updated for 0.10.0b4** (December 2026) · **[English](#english)** · **[Español](#español)** · Item numbers are stable: other documents cite them.
 
 ---
 
@@ -13,8 +13,8 @@ Limitations are documented, never hidden. Each one stays here until a change rem
 | Area | Items |
 |---|---|
 | What is measured, and how much | [50](#measurement), [26](#documents-memory-teams-and-circles-2141), [21](#documents-memory-teams-and-circles-2141) |
-| Fragmenting, consensus and verification | 1, 2, 6, 7, 8, 9, 10, 17 |
-| Privacy and identity | 4, 5, 11, 14, 25, 49 |
+| Fragmenting, consensus and verification | 56, 1, 2, 6, 7, 8, 9, 10, 17 |
+| Privacy and identity | **55**, 57, 4, 5, 11, 14, 25, 49 |
 | Network, circles and the relay | 3, 12, 27, 28, 33, 34, 35, 36, 47 |
 | Documents and memory | 21, 24, 26, 39, 40, 41 |
 | Searching online and public sources | 42, 43, 44 |
@@ -29,7 +29,7 @@ Limitations are documented, never hidden. Each one stays here until a change rem
 2. **Distributed requests are single-turn.** The last user message is fragmented; earlier turns are not packed into the plan.
 3. **Off-LAN is a circle relay, not an internet swarm.** A circle with a relay reaches its members across networks; there is no public rendezvous, NAT traversal or hole punching, and mode `internet` is still refused honestly. The relay is chosen by the circle's owner and sees metadata only (items 33–36). Its first test between real machines on different networks is still to be done (item 47).
 4. **TRUSTED tier needs mutual TLS** (SPEC §15c) and is not implemented; such requests are answered locally and nothing is sent. Automatic triage that raises a request to TRUSTED with no trusted swarm configured also stays local (`E_SWARM_UNKNOWN`: never fall back to GLOBAL).
-5. **SANITISABLE content stays local.** Pseudonymisation is not implemented; content the lane classifier marks SANITISABLE or SENSITIVE never leaves the device. The classifier is the LCE regex baseline: it *raises* a lane, it never certifies that content is safe.
+5. **SANITISABLE content stays local.** Pseudonymisation is not implemented; content the lane classifier marks SANITISABLE or SENSITIVE never leaves the device. The classifier is the LCE regex baseline: it *raises* a lane, it never certifies that content is safe, and it misses most personal text (item 55).
 6. **Verification is partial.** Result signatures (Ed25519), attempt ids and result schema are checked before anything enters assembly. The Layer-1 commitment (`lsh-activation-v1`) has no normative construction (SPEC §21.1) and sampled audit (Layer 2) is not implemented: both are reported as *not available*, never simulated.
 7. **Consensus is agreement, not truth.** With `k_min ≥ 2` replicas go to distinct model families and are aligned with SwarmblyCore's `consensus()`. Errors are correlated across families (SwarmblyCore L13, L23). The α thresholds are provisional, uncalibrated defaults.
 8. **ρ is derived, not targeted.** Packets carry mandatory content only (task, minimal Γ, consumed carry). ρ is measured on what workers receive and reported; no ρ target is pursued, so `rho_target`/`rho_reachable` are `null` with the reason.
@@ -88,6 +88,9 @@ Limitations are documented, never hidden. Each one stays here until a change rem
 52. **Answering simple requests without reasoning trades a little accuracy for speed.** Batches and one-line questions skip the model's reasoning (`model.think_skip_simple`): batches answer in seconds instead of minutes and no answer is left unwritten, but qwen3.5:9b without reasoning named Colombo, not Sri Jayawardenepura Kotte, as the capital of Sri Lanka. Turn the setting off to keep reasoning everywhere.
 53. **One answer in 150 ended with an unexpected error** in the golden-set run on 0.9.0rc1 («list index out of range», after an approved search). Since 0.9.0 such an error is logged with its trace and the answer says where it happened; retry the question.
 54. **«Connect with someone» trusts the relay to deliver, not to read.** The code (8 characters, about 40 bits) is never sent: the relay sees only a scrypt-derived mailbox name, and every message carries a key derived from the code, so the relay cannot forge or change one. A relay operator who recorded the mailbox name could still try every code offline (2^40 scrypt runs) during the 15 minutes; the safety number on both screens detects that. The paired circle holds at most 5 people; the relay must run protocol v3 with open circles enabled (`--open-circles`), otherwise the code is refused. Names are labels, not accounts: the 4-character suffix tells two «Seb» apart, nothing proves who a person is.
+55. **The app cannot tell what is personal.** The lists that recognise personal or sensitive text know some wordings in Spanish and English and very little in other languages; with invented personal requests they missed 11 of 12 (0.10.0b4 changelog). They can only keep a request at home, never clear it to leave. What protects you is reading the text the app shows before it is sent. With `privacy.ask_before_sending` off, nothing does.
+56. **Whether a request is divided still depends on its language.** The router's cues are English, and the App adds «for each» in a few languages. The same task may be shared in one language and answered here in another. A local model that decides this in any language is the next step, and it will be measured against these rules before it replaces them.
+57. **Item names of a public batch answered here are looked up without asking.** With tier GLOBAL and *Public evidence* on, a batch whose lane is PUBLIC and that no other computer answers sends the text of its items (never the request) to Wikipedia or Wikidata. A no to sending also stops this. Turn off *Public evidence* to avoid it always.
 
 ### Upstream (audited repositories)
 
@@ -113,8 +116,8 @@ The App keeps its MINOR-safe extension list in item 16, so this appendix lives h
 | Área | Puntos |
 |---|---|
 | Qué se ha medido, y cuánto | [50](#medición), [26](#documentos-memoria-equipos-y-círculos-2141), [21](#documentos-memoria-equipos-y-círculos-2141) |
-| Fragmentación, consenso y verificación | 1, 2, 6, 7, 8, 9, 10, 17 |
-| Privacidad e identidad | 4, 5, 11, 14, 25, 49 |
+| Fragmentación, consenso y verificación | 56, 1, 2, 6, 7, 8, 9, 10, 17 |
+| Privacidad e identidad | **55**, 57, 4, 5, 11, 14, 25, 49 |
 | Red, círculos y relé | 3, 12, 27, 28, 33, 34, 35, 36, 47 |
 | Documentos y memoria | 21, 24, 26, 39, 40, 41 |
 | Búsqueda en línea y fuentes públicas | 42, 43, 44 |
@@ -129,7 +132,7 @@ The App keeps its MINOR-safe extension list in item 16, so this appendix lives h
 2. **Las peticiones distribuidas son de un solo turno.** Se fragmenta el último mensaje; los turnos anteriores no entran en el plan.
 3. **Fuera de la LAN hay un relé de círculo, no un enjambre por internet.** Un círculo con relé llega a sus miembros en otras redes; no hay punto de encuentro público, travesía de NAT ni perforación de NAT, y el modo `internet` se sigue rechazando con su motivo. El relé lo elige el dueño del círculo y solo ve metadatos (puntos 33–36). Su primera prueba entre máquinas reales en redes distintas está pendiente (punto 47).
 4. **El nivel TRUSTED necesita TLS mutuo** (SPEC §15c) y no está implementado; esas peticiones se responden localmente y no se envía nada. Si el triaje automático sube una petición a TRUSTED sin enjambre de confianza configurado, también se queda local (`E_SWARM_UNKNOWN`: nunca se cae a GLOBAL).
-5. **El contenido SANITISABLE se queda local.** No hay seudonimización; lo que el clasificador de carril marca como SANITISABLE o SENSITIVE nunca sale del dispositivo. El clasificador es la base de expresiones regulares de la LCE: *sube* un carril, nunca certifica que algo sea seguro.
+5. **El contenido SANITISABLE se queda local.** No hay seudonimización; lo que el clasificador de carril marca como SANITISABLE o SENSITIVE nunca sale del dispositivo. El clasificador es la base de expresiones regulares de la LCE: *sube* un carril, nunca certifica que algo sea seguro, y se le escapa la mayor parte del texto personal (punto 55).
 6. **La verificación es parcial.** Las firmas de resultados (Ed25519), los ids de intento y el esquema se comprueban antes del ensamblaje. El compromiso de la Capa 1 (`lsh-activation-v1`) no tiene construcción normativa (SPEC §21.1) y la auditoría por muestreo (Capa 2) no está implementada: ambas se informan como *no disponibles*, nunca se simulan.
 7. **El consenso es acuerdo, no verdad.** Con `k_min ≥ 2`, las réplicas van a familias de modelos distintas y se alinean con `consensus()` de SwarmblyCore. Los errores están correlacionados entre familias (SwarmblyCore L13, L23). Los umbrales α son provisionales y sin calibrar.
 8. **ρ se deriva, no se persigue.** Los paquetes llevan solo el contenido obligatorio (tarea, Γ mínimo, arrastre consumido). ρ se mide sobre lo que reciben los trabajadores y se informa; no se persigue un objetivo, así que `rho_target`/`rho_reachable` son `null` con su motivo.
@@ -188,6 +191,9 @@ The App keeps its MINOR-safe extension list in item 16, so this appendix lives h
 52. **Responder sin razonar a las peticiones simples cambia un poco de exactitud por velocidad.** Los lotes y las preguntas de una línea no usan el razonamiento del modelo (`model.think_skip_simple`): los lotes responden en segundos en vez de minutos y ninguna respuesta queda sin escribir, pero qwen3.5:9b sin razonar dio Colombo, no Sri Jayawardenepura Kotte, como capital de Sri Lanka. Apaga el ajuste para razonar siempre.
 53. **Una respuesta de 150 terminó con un error inesperado** en la corrida del conjunto de oro sobre la 0.9.0rc1 («list index out of range», tras una búsqueda aprobada). Desde la 0.9.0 ese error queda en el registro con su traza y la respuesta dice dónde ocurrió; repite la pregunta.
 54. **«Conectar con alguien» confía en que el relé entregue, no en que lea.** El código (8 caracteres, unos 40 bits) nunca se envía: el relé solo ve el nombre de un buzón derivado con scrypt, y cada mensaje lleva una clave derivada del código, así que el relé no puede falsificarlo ni cambiarlo. Un operador del relé que anotara el nombre del buzón aún podría probar todos los códigos sin conexión (2^40 ejecuciones de scrypt) durante esos 15 minutos; el número de seguridad de las dos pantallas lo detecta. El círculo así creado admite como máximo 5 personas; el relé debe hablar el protocolo v3 con los círculos abiertos activados (`--open-circles`); si no, el código se rechaza. Los nombres son etiquetas, no cuentas: el sufijo de 4 caracteres distingue a dos «Seb», pero nada prueba quién es una persona.
+55. **La app no sabe distinguir lo que es personal.** Las listas que reconocen texto personal o sensible conocen algunas formas de decirlo en español e inglés y muy poco en otros idiomas; con peticiones personales inventadas se les escaparon 11 de 12 (cambios de la 0.10.0b4). Solo pueden retener una petición en casa, nunca darla por buena para salir. Lo que te protege es leer el texto que la app muestra antes de enviarlo. Con `privacy.ask_before_sending` apagado, no te protege nada.
+56. **Que una petición se divida todavía depende de su idioma.** Las señales del enrutador están en inglés y la App añade «para cada» en unos pocos idiomas. La misma tarea puede compartirse en un idioma y responderse aquí en otro. El siguiente paso es que lo decida un modelo local en cualquier idioma, y se medirá contra estas reglas antes de sustituirlas.
+57. **Los nombres de los elementos de un lote público respondido aquí se consultan sin preguntar.** Con nivel GLOBAL y *Evidencia pública* activada, un lote de carril PUBLIC que no responde otra computadora envía el texto de sus elementos (nunca la petición) a Wikipedia o Wikidata. Un no al envío también lo detiene. Apaga *Evidencia pública* para evitarlo siempre.
 
 ### Repositorios de origen (auditados)
 
