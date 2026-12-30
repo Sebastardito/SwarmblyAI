@@ -4661,6 +4661,7 @@ def run_v4(bank: Bank, args: argparse.Namespace, python: str, cases: list[Case],
                     sources.mkdir()
                     settings = {
                         "setup_completed": True, "language": "es",
+                        "privacy.public_lookup_consent": "personal",   # as in the baselines
                         "model.backend": "ollama", "model.backend_url": args.ollama,
                         "model.model_name": args.model, "model.embed_model": args.embed_model,
                         "model.temperature": args.temperature,
@@ -6102,6 +6103,7 @@ def main(argv: list[str] | None = None) -> int:
                     pass
             settings = {
                 "setup_completed": True, "language": "es",
+                "privacy.public_lookup_consent": "personal",   # as in the baselines
                 "model.backend": "ollama", "model.backend_url": args.ollama,
                 "model.model_name": args.model, "model.embed_model": args.embed_model,
                 "model.temperature": args.temperature,

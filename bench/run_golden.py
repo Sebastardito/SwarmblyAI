@@ -676,6 +676,7 @@ def run_one(case: dict[str, Any], model: str, rep: int, args: argparse.Namespace
             shutil.copy2(p, sources / p.name)
     settings: dict[str, Any] = {
         "setup_completed": True, "language": "es",
+        "privacy.public_lookup_consent": "personal",   # as in the baselines
         "model.backend": "ollama", "model.backend_url": args.ollama,
         "model.model_name": model, "model.embed_model": args.embed_model,
         "model.temperature": args.temperature,

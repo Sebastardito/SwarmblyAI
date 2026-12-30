@@ -40,7 +40,7 @@ Each layer only knows the one below. The target, which the next releases move to
 
 ### A request, step by step
 
-1. **Your yes.** Nothing goes to another person's computer until you have seen the exact text and approved it, in any language. With the default tier, LOCAL, nothing is sent at all. A list of words also keeps some personal requests at home, but it misses most of them ([App limitation 55](../SwarmblyApp/docs/LIMITATIONS.md)): it is an extra net, not the protection.
+1. **Your yes.** In **Manual** supervision, the default, nothing goes to another person's computer until you have seen the exact text and approved it, in any language. **Automatic** shares without asking, if you choose it. With the default tier, LOCAL, no request goes to another computer in either. A list of words also keeps some personal requests at home, but it misses most of them ([App limitation 55](../SwarmblyApp/docs/LIMITATIONS.md)): it is an extra net, not the protection.
 2. **Router and admission.** A request that splits into independent items with an operation per item ("for each…", classify, translate) becomes a batch; essays, rubrics and instructions do not.
 3. **Local answer.** Retrieval over the user's sources (hybrid: keywords + local embeddings, glossary across languages), public facts looked up by name only, and a fusion template that keeps "my documents" apart from "public sources". A larger local model can write only the fused answers.
 4. **Distributed answer.** Fragments with a shared contract (Γ) and per-item public evidence go once to volunteer nodes of different model families; per-item vote, selection of whole replicas for compositions, hedging and immediate local fallback.
@@ -51,7 +51,7 @@ Each layer only knows the one below. The target, which the next releases move to
 | What | Where it can go |
 |---|---|
 | Your documents and passages from them | Nowhere by default. A list job can attach passages for the members of a circle only with that circle's switch on, and you see them before they are sent |
-| Your request | Nowhere, unless you choose tier GLOBAL and approve its exact text; then, parts of it to the computers you were shown |
+| Your request | Nowhere, unless you choose tier GLOBAL and approve its exact text, or choose Automatic; then, parts of it to the computers you were shown |
 | Public batch fragments | Computers of your circles, on your network or through the circle's relay (TLS 1.3 + Ed25519, signed results) |
 | Public look-ups | Only names of the things asked about (Wikidata, Wikipedia, PubMed, your local SearXNG); a person's name only when you explicitly ask for a search (planned) |
 | Conversation history | Nowhere: follow-ups are rewritten locally into a standalone request |
@@ -104,7 +104,7 @@ Cada capa solo conoce a la de abajo. El objetivo, hacia el que van las próximas
 
 ### Una petición, paso a paso
 
-1. **Tu sí.** Nada va a la computadora de otra persona hasta que has visto el texto exacto y lo has aprobado, en cualquier idioma. Con el nivel por defecto, LOCAL, no se envía nada. Una lista de palabras retiene además algunas peticiones personales, pero se le escapa la mayoría ([limitación 55 de la App](../SwarmblyApp/docs/LIMITATIONS.md)): es una red extra, no la protección.
+1. **Tu sí.** En supervisión **Manual**, la que viene puesta, nada va a la computadora de otra persona hasta que has visto el texto exacto y lo has aprobado, en cualquier idioma. **Automática** comparte sin preguntar, si la eliges. Con el nivel por defecto, LOCAL, ninguna petición va a otra computadora en ninguna de las dos. Una lista de palabras retiene además algunas peticiones personales, pero se le escapa la mayoría ([limitación 55 de la App](../SwarmblyApp/docs/LIMITATIONS.md)): es una red extra, no la protección.
 2. **Enrutador y admisión.** Una petición que se divide en elementos independientes con una operación por elemento («para cada…», clasifica, traduce) se convierte en un lote; los ensayos, las rúbricas y las instrucciones no.
 3. **Respuesta local.** Recuperación sobre las fuentes del usuario (híbrida: palabras clave + vectores locales, glosario entre idiomas), datos públicos consultados solo por nombre y una plantilla de fusión que separa «mis documentos» de «fuentes públicas». Un modelo local mayor puede redactar solo las respuestas fusionadas.
 4. **Respuesta distribuida.** Fragmentos con un contrato compartido (Γ) y evidencia pública por elemento viajan una sola vez a nodos voluntarios de familias de modelos distintas; voto por elemento, selección de réplicas enteras en las composiciones, coberturas y respaldo local inmediato.
@@ -115,7 +115,7 @@ Cada capa solo conoce a la de abajo. El objetivo, hacia el que van las próximas
 | Qué | Adónde puede ir |
 |---|---|
 | Tus documentos y sus pasajes | A ninguna parte por defecto. Un trabajo de lista puede adjuntar pasajes para los miembros de un círculo solo con el interruptor de ese círculo encendido, y los ves antes de que se envíen |
-| Tu petición | A ninguna parte, salvo que elijas el nivel GLOBAL y apruebes su texto exacto; entonces, partes de ella a las computadoras que se te mostraron |
+| Tu petición | A ninguna parte, salvo que elijas el nivel GLOBAL y apruebes su texto exacto, o elijas Automática; entonces, partes de ella a las computadoras que se te mostraron |
 | Fragmentos de lotes públicos | Computadoras de tus círculos, en tu red o por el relé del círculo (TLS 1.3 + Ed25519, resultados firmados) |
 | Consultas públicas | Solo nombres de lo que se pregunta (Wikidata, Wikipedia, PubMed, tu SearXNG local); el nombre de una persona solo cuando pides una búsqueda explícitamente (previsto) |
 | Historial de la conversación | A ninguna parte: los seguimientos se reescriben en local como una petición autónoma |

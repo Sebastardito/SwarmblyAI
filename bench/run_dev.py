@@ -1119,6 +1119,7 @@ def main(argv: list[str] | None = None) -> int:
                     shutil.copy2(p, sources / p.name)
                 settings = {
                     "setup_completed": True, "language": "es",
+                    "privacy.public_lookup_consent": "personal",   # as in the baselines
                     "model.backend": "ollama", "model.backend_url": args.ollama,
                     "model.model_name": args.model, "model.embed_model": args.embed_model,
                     "model.temperature": args.temperature,
