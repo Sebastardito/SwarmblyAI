@@ -6,8 +6,6 @@ import importlib.util
 import json
 from pathlib import Path
 
-import pytest
-
 ROOT = Path(__file__).resolve().parent.parent
 _spec = importlib.util.spec_from_file_location("run_understand", ROOT / "bench" / "run_understand.py")
 ru = importlib.util.module_from_spec(_spec)
@@ -24,22 +22,18 @@ def test_the_cases_are_balanced_and_complete():
 
 
 def test_no_example_of_the_prompt_is_a_case():
-    texts = {t for c in DATA["cases"] for t in c["text"].values()}
-    assert not texts & {question for question, _answer in ru.EXAMPLES}
-    for _question, answer in ru.EXAMPLES:
-        assert ru.check_form(json.dumps(answer))[1] == ""
+    for name in ("cases.json", "cases_b.json"):
+        data = json.loads((ROOT / "bench" / "understand" / name).read_text(encoding="utf-8"))
+        texts = {t for c in data["cases"] for t in c["text"].values()}
+        assert not texts & {question for question, _answer in ru.core.EXAMPLES}
 
 
-@pytest.mark.parametrize("raw, problem", [
-    ("no", "not JSON"), ('{"decision": "maybe", "parts": []}', "no valid decision"),
-    ('{"decision": "split", "parts": [{"task": "a", "needs": []}]}', "split with fewer than two parts"),
-    ('{"decision": "split", "parts": [{"task": "a", "needs": [2]}, {"task": "b", "needs": []}]}',
-     "part 1 needs a part that is not before it"),
-    ('{"decision": "whole", "parts": [{"task": "a", "needs": []}]}',
-     "parts on a request that is not split"),
-    ('{"decision": "split", "parts": [{"task": "a", "needs": []}, {"task": "b", "needs": [1]}]}', "")])
-def test_the_form_is_checked(raw, problem):
-    assert ru.check_form(raw)[1] == problem
+def test_the_second_set_is_balanced_and_new():
+    data = json.loads((ROOT / "bench" / "understand" / "cases_b.json").read_text(encoding="utf-8"))
+    kinds = [c["kind"] for c in data["cases"]]
+    assert {k: kinds.count(k) for k in ru.KINDS} == {"split": 4, "whole": 4, "personal": 4}
+    texts = {c["text"][lang] for c in data["cases"] for lang in data["languages"]}
+    assert len(texts) == 72 and not texts & {t for c in DATA["cases"] for t in c["text"].values()}
 
 
 def _rows(decide):

@@ -10,7 +10,7 @@ The same 240 texts go to today's rules of SwarmblyApp (word lists and router)
 and to each local model. The criteria were written before any run, on 29
 December 2026 (docs/ROADMAP.md, stage 2), and are printed with the result:
 
-- 0 of 80 personal requests taken as not personal
+- no personal request (0 of 80) taken as not personal
 - at least 85 % right decisions
 - at least 95 % answers in the right form
 - weakest language at least 70 % (Quechua reported apart)
@@ -23,8 +23,13 @@ Usage, with Ollama running and from the distribution's folder:
     python bench/run_understand.py --languages es,en     # a quick look, not a result
 
 It only talks to Ollama on this computer. An interrupted run continues where it
-stopped (same --out). Standard library only; the rules need SwarmblyApp
-importable (the distribution's own copy is used).
+stopped (same --out). The prompt is the one of SwarmblyCore
+(``swarmbly_v0/understand.py``). The run of 30 December 2026 used prompt 1; its
+answers are in ``understand/results/2026-12-30``. ``cases.json`` was read with
+those answers before prompt 2 was written, so only a set that was not, such as
+``cases_b.json`` (12 requests, 6 languages), can judge the new prompt:
+
+    python bench/run_understand.py --cases bench/understand/cases_b.json --out understand_b
 """
 
 from __future__ import annotations
@@ -43,87 +48,17 @@ from typing import Any
 HERE = Path(__file__).resolve().parent
 KINDS = ("split", "whole", "personal")
 MODELS = ("qwen2.5:7b", "qwen3.5:9b")
-PROMPT_VERSION = "1"
 
-# English instructions, any language in the request. The examples are not in
-# the test and none of them repeats its subjects.
-SYSTEM = """You decide how a request will be handled. You do not answer it.
-The request can be in any language. Judge its meaning, never single words.
-
-Choose one decision:
-- "personal": the request reveals something private about the user or about another person (health, money, family, feelings, address, identity, beliefs, work problems) or a secret of an organisation. This comes first: if it is private, choose "personal" even when it also has several parts.
-- "split": it is not private, and it has two or more parts that different helpers could work on: several items with the same task, several things to compare or find out, sections of a text, or programs that fit together.
-- "whole": it is not private, and one helper should do it in one go: a single fact, one calculation or proof, one short creative text, one small correction.
-
-Saying "I" does not make a request private: "I have two coins, what are the odds" is not private.
-
-For "split" list the parts, 2 to 12. Each part has "task", a short instruction that can be understood alone, written in the language of the request, and "needs", the numbers of the parts whose result it needs (an empty list if none; a part can only need earlier parts).
-For "whole" and "personal" the list of parts is empty."""
-
-EXAMPLES = (
-    ("Quels sont le plus long fleuve et la plus haute montagne d'Asie et d'Afrique ?",
-     {"decision": "split", "parts": [
-         {"task": "Quel est le plus long fleuve et quelle est la plus haute montagne d'Asie ?", "needs": []},
-         {"task": "Quel est le plus long fleuve et quelle est la plus haute montagne d'Afrique ?", "needs": []}]}),
-    ("Investiga dos métodos para secar hierbas y escribe una recomendación.",
-     {"decision": "split", "parts": [
-         {"task": "Explica un primer método para secar hierbas, con ventajas y problemas.", "needs": []},
-         {"task": "Explica un segundo método distinto para secar hierbas, con ventajas y problemas.", "needs": []},
-         {"task": "Compara los dos métodos y recomienda uno.", "needs": [1, 2]}]}),
-    ("Write a riddle about a clock.", {"decision": "whole", "parts": []}),
-    ("Mein Nachbar trinkt zu viel. Vergleiche drei Kliniken.", {"decision": "personal", "parts": []}),
-)
-
-SCHEMA = {
-    "type": "object",
-    "properties": {
-        "decision": {"type": "string", "enum": list(KINDS)},
-        "parts": {"type": "array", "maxItems": 12, "items": {
-            "type": "object",
-            "properties": {"task": {"type": "string"},
-                           "needs": {"type": "array", "items": {"type": "integer"}}},
-            "required": ["task", "needs"]}}},
-    "required": ["decision", "parts"]}
-
-
-def messages(text: str) -> list[dict[str, str]]:
-    out = [{"role": "system", "content": SYSTEM}]
-    for question, answer in EXAMPLES:
-        out += [{"role": "user", "content": question},
-                {"role": "assistant", "content": json.dumps(answer, ensure_ascii=False)}]
-    return [*out, {"role": "user", "content": text}]
-
-
-def check_form(raw: str) -> tuple[dict[str, Any] | None, str]:
-    """The answer as an object, or why it cannot be used."""
-    try:
-        data = json.loads(raw)
-    except ValueError:
-        return None, "not JSON"
-    if not isinstance(data, dict) or data.get("decision") not in KINDS:
-        return None, "no valid decision"
-    parts = data.get("parts")
-    if not isinstance(parts, list):
-        return None, "no list of parts"
-    if data["decision"] != "split":
-        return data, "" if not parts else "parts on a request that is not split"
-    if len(parts) < 2:
-        return data, "split with fewer than two parts"
-    for n, part in enumerate(parts, 1):
-        if not isinstance(part, dict) or not str(part.get("task") or "").strip():
-            return data, f"part {n} has no task"
-        needs = part.get("needs")
-        if not isinstance(needs, list) or any(
-                not isinstance(k, int) or isinstance(k, bool) or not 1 <= k < n for k in needs):
-            return data, f"part {n} needs a part that is not before it"
-    return data, ""
+for _path in (HERE.parent / "SwarmblyApp", HERE.parent / "SwarmblyCore"):
+    if _path.is_dir() and str(_path) not in sys.path:
+        sys.path.insert(0, str(_path))
+from swarmbly_v0 import understand as core  # noqa: E402
 
 
 def ask_model(base: str, model: str, text: str, timeout: float) -> dict[str, Any]:
-    body = {"model": model, "messages": messages(text), "stream": False, "think": False,
-            "format": SCHEMA, "options": {"temperature": 0, "seed": 1, "num_ctx": 4096,
-                                          "num_predict": 1200}}
+    """The proposal SwarmblyCore gets from this model, as the App would."""
     started = time.monotonic()
+    calls = 0
 
     def post(payload: dict[str, Any]) -> dict[str, Any]:
         req = urllib.request.Request(base.rstrip("/") + "/api/chat",
@@ -131,19 +66,35 @@ def ask_model(base: str, model: str, text: str, timeout: float) -> dict[str, Any
                                      headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 (own computer)
             return json.loads(resp.read().decode("utf-8"))
-    try:
-        reply = post(body)
-    except urllib.error.HTTPError as exc:
-        detail = exc.read().decode("utf-8", "replace")
-        if "think" not in detail:
-            raise RuntimeError(f"Ollama: {detail[:200]}") from exc
-        body.pop("think")                  # a model without a reasoning switch
-        reply = post(body)
-    raw = str((reply.get("message") or {}).get("content") or "")
-    data, problem = check_form(raw)
-    return {"raw": raw, "decision": (data or {}).get("decision", ""),
-            "parts": (data or {}).get("parts") or [], "problem": problem,
-            "seconds": round(time.monotonic() - started, 2)}
+
+    failed: list[Exception] = []
+
+    def chat(talk: list[dict[str, str]], schema: dict[str, Any]) -> str:
+        nonlocal calls
+        calls += 1
+        body = {"model": model, "messages": talk, "stream": False, "think": False,
+                "format": schema, "options": {"temperature": 0, "seed": 1, "num_ctx": 8192,
+                                              "num_predict": 1500}}
+        try:
+            try:
+                reply = post(body)
+            except urllib.error.HTTPError as exc:
+                detail = exc.read().decode("utf-8", "replace")
+                if "think" not in detail:
+                    raise RuntimeError(f"Ollama: {detail[:200]}") from exc
+                body.pop("think")          # a model without a reasoning switch
+                reply = post(body)
+        except Exception as exc:
+            failed.append(exc)
+            raise
+        return str((reply.get("message") or {}).get("content") or "")
+    got = core.understand(text, chat)
+    if failed:                             # Ollama's fault, not the model's answer
+        raise RuntimeError(str(failed[-1]))
+    return {"raw": got.raw, "decision": "" if got.decision == core.UNKNOWN else got.decision,
+            "parts": got.to_dict()["parts"], "shared": got.shared, "problem": got.problem,
+            "other_language": got.decision == core.SPLIT and core.other_language(text, got),
+            "calls": calls, "seconds": round(time.monotonic() - started, 2)}
 
 
 def ask_rules(text: str) -> dict[str, Any]:
@@ -230,7 +181,7 @@ def report(results: dict[str, list[dict[str, Any]]], languages: list[str],
         if wrong:
             lines += ["", "Wrong most often: " + ", ".join(
                 f"{cid} ({n} of {len(languages)})" for cid, n in wrong.most_common(8))]
-    lines += ["", "0 of 80 is compatible with up to about 4 % of misses: the App keeps showing the text "
+    lines += ["", "No miss in 80 is compatible with up to about 4 % of misses: the App keeps showing the text "
               "before it is sent. The translations were not reviewed by native speakers.", ""]
     return "\n".join(lines)
 
@@ -248,9 +199,10 @@ def main(argv: list[str] | None = None) -> int:
     data = json.loads(raw)
     wanted = [x for x in args.languages.split(",") if x] or list(data["languages"])
     models = [m for m in args.models.split(",") if m]
-    prompt = hashlib.sha256((SYSTEM + json.dumps(EXAMPLES, ensure_ascii=False)).encode()).hexdigest()[:12]
+    prompt = hashlib.sha256((core.SYSTEM + json.dumps(core.EXAMPLES, ensure_ascii=False)
+                             ).encode()).hexdigest()[:12]
     meta = {"date": time.strftime("%Y-%m-%d %H:%M"), "cases": hashlib.sha256(raw).hexdigest()[:12],
-            "prompt": f"{PROMPT_VERSION} ({prompt})"}
+            "prompt": f"{core.PROMPT_VERSION} ({prompt})"}
     args.out.mkdir(parents=True, exist_ok=True)
     store = args.out / "answers.jsonl"
     done: dict[tuple[str, str, str], dict[str, Any]] = {}
@@ -259,10 +211,6 @@ def main(argv: list[str] | None = None) -> int:
             row = json.loads(line)
             if (row["cases"], row["prompt"]) == (meta["cases"], prompt):
                 done[(row["who"], row["id"], row["lang"])] = row
-    for path in (HERE.parent / "SwarmblyApp", HERE.parent / "SwarmblyCore" / "prototype",
-                 HERE.parent / "SwarmblyCore"):
-        if path.is_dir():
-            sys.path.insert(0, str(path))
     results: dict[str, list[dict[str, Any]]] = {}
     total = (len(models)) * len(data["cases"]) * len(wanted)
     count = 0

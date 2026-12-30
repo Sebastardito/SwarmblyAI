@@ -356,6 +356,7 @@ A trusted swarm relocates trust to whoever holds the whitelist; it does not remo
 | [`docs/REFERENCES.md`](docs/REFERENCES.md) | Annotated bibliography |
 | [`docs/DIVULGACION_EN.md`](docs/DIVULGACION_EN.md) | Plain-language version |
 | `swarmbly_v0/` | V0 harness: privacy, router, planner, packing, assembler (macro), consensus (micro), metrics, experiment, report |
+| `swarmbly_v0/understand.py` | The orchestrator's first step (0.2.0): a local model decides, in any language, whether a request divides, and writes the parts. It never certifies that a request is public |
 | `swarmbly_ref/` | Reference implementation (protocol v0.3) and the 473-run corpus (`data/benchmark.jsonl`) |
 | [`swarmbly_validation/`](swarmbly_validation/README_EN.md) | Falsification harness for M1–M5, zero dependencies |
 | `tests/` | pytest suite, including tests that every published figure is one the harness still produces, in both languages |
@@ -744,6 +745,7 @@ Un enjambre de confianza traslada la confianza a quien tiene la lista blanca; no
 | [`docs/REFERENCES.md`](docs/REFERENCES.md) | Bibliografía anotada |
 | [`docs/DIVULGACION_ES.md`](docs/DIVULGACION_ES.md) | Versión divulgativa |
 | `swarmbly_v0/` | Banco V0: privacidad, router, planificador, empaquetado, ensamblador (macro), consenso (micro), métricas, experimento, informe |
+| `swarmbly_v0/understand.py` | El primer paso del orquestador (0.2.0): un modelo local decide, en cualquier idioma, si una petición se divide, y escribe las partes. Nunca certifica que una petición sea pública |
 | `swarmbly_ref/` | Implementación de referencia (protocolo v0.3) y el corpus de 473 corridas (`data/benchmark.jsonl`) |
 | [`swarmbly_validation/`](swarmbly_validation/README.md) | Arnés de falsación de M1–M5, sin dependencias |
 | `tests/` | Suite de pytest, incluidas pruebas de que cada cifra publicada es una que el arnés sigue produciendo, en ambos idiomas |

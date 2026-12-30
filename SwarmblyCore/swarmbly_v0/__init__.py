@@ -33,7 +33,7 @@ Quick start::
 
 from __future__ import annotations
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 __license__ = "AGPL-3.0-or-later"
 
 from .schema import (
