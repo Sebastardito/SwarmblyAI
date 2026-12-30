@@ -6,7 +6,7 @@
 
 const Wizard = (() => {
   const { h, clear, t, button, chip } = UI;
-  const STEPS = ["welcome", "system", "profile", "models", "permissions", "memory", "done"];
+  const STEPS = ["welcome", "system", "profile", "models", "permissions", "supervision", "memory", "done"];
   let index = 0;
   let overlay;
   let body;
@@ -36,7 +36,7 @@ const Wizard = (() => {
     clear(nav);
     stepAction = null;
     const step = STEPS[index];
-    ({ welcome, system, profile, models, permissions, memory, done })[step]();
+    ({ welcome, system, profile, models, permissions, supervision, memory, done })[step]();
     if (index > 0 && step !== "done") nav.appendChild(button(t("wizard.back"), () => go(-1), "ghost"));
     nav.appendChild(h("span.spacer"));
     if (step !== "done") nav.appendChild(button(t("wizard.skipAll"), finish, "ghost"));
@@ -142,6 +142,36 @@ const Wizard = (() => {
       h("p.muted", t("perm.internet.help"))), chip(t("wizard.notYet"))));
     body.appendChild(h("p.muted", t("wizard.permLater")));
     stepAction = next;
+  }
+
+  /* 0.10.0b5: how much the app asks. Manual is chosen until the person says
+     otherwise: automatic can send text nobody has read. */
+  function supervision() {
+    body.appendChild(h("h2", t("wizard.supervisionTitle")));
+    body.appendChild(h("p", t("wizard.supervisionBody")));
+    answers.supervision = answers.supervision
+      || App.state.config?.privacy?.supervision || "manual";
+    const list = h("div.levels.compact");
+    const paint = () => {
+      clear(list);
+      for (const mode of ["manual", "automatic"]) {
+        list.appendChild(h(`button.level.choice${answers.supervision === mode ? ".current" : ""}`,
+          { type: "button", "aria-pressed": String(answers.supervision === mode),
+            onclick: () => { answers.supervision = mode; paint(); } },
+          h("span.level-adds", h("strong", t(`supervision.${mode}`)), " — ", t(`supervision.${mode}Adds`)),
+          h("span.muted", t(`supervision.${mode}Note`))));
+      }
+    };
+    paint();
+    body.appendChild(list);
+    body.appendChild(h("p.muted", t("supervision.always")));
+    stepAction = button(t("wizard.next"), async () => {
+      try {
+        await App.saveConfig({ "privacy.supervision": answers.supervision }, { quiet: true });
+        await App.reloadConfig();
+      } catch (e) { UI.toast(e.message, "error"); return; }
+      go(1);
+    }, "primary");
   }
 
   async function memory() {

@@ -487,7 +487,13 @@
   "sendYes": "Enviar",
   "sendNo": "Responder en este equipo",
   "sendEarlierDocs": "(también recibe los resultados de las partes de las que depende, que pueden contener texto de tus documentos; solo van a computadoras autorizadas a recibir pasajes)",
-  "sendSearch": "(esa computadora busca este texto en páginas públicas)"
+  "sendSearch": "(esa computadora busca este texto en páginas públicas)",
+  "lookupTitle": "¿Consultar estos nombres en fuentes públicas?",
+  "lookupBody": "Solo se enviarían los nombres de abajo, a Wikipedia, Wikidata o las fuentes públicas que tengas activadas. Tu pregunta no se envía.",
+  "lookupYes": "Consultar",
+  "lookupNo": "Seguir sin consultar",
+  "autoChip": "automática",
+  "autoChipTitle": "Supervisión automática: la app dio este paso sin preguntar. El recibo dice qué salió."
  },
  "explore": {
   "title": "Cómo se construyó esta respuesta",
@@ -829,7 +835,7 @@
   "server": "Embeddings de Ollama"
  },
  "tier": {
-  "LOCAL": "LOCAL: nada sale de esta computadora",
+  "LOCAL": "LOCAL: ninguna petición va a computadoras de otras personas",
   "GLOBAL": "GLOBAL: después de que apruebes el texto exacto, las computadoras de tus círculos pueden recibir partes de una solicitud",
   "TRUSTED": "TRUSTED: enjambre con lista blanca (aún no disponible)"
  },
@@ -1221,7 +1227,15 @@
   },
   "privacy__ask_before_sending": {
    "label": "Preguntar antes de enviar",
-   "help": "Muestra el texto exacto y espera tu sí antes de que una solicitud vaya a la computadora de otra persona. Si lo apagas, puede salir texto personal sin que lo veas: la app solo reconoce algunas formas de decirlo, en pocos idiomas."
+   "help": "Solo en manual. Muestra el texto exacto y espera tu sí antes de que una solicitud vaya a la computadora de otra persona. Si lo apagas, puede salir texto personal sin que lo veas: la app solo reconoce algunas formas de decirlo, en pocos idiomas."
+  },
+  "privacy__supervision": {
+   "label": "Supervisión",
+   "help": "Manual pregunta antes de cada paso que saca algo de esta computadora. Automática da esos pasos sin preguntar. Herramientas, código, memoria y descargas preguntan en las dos."
+  },
+  "privacy__public_lookup_consent": {
+   "label": "Preguntar antes de consultar nombres",
+   "help": "Solo en manual: cuándo pregunta la app antes de consultar nombres en fuentes públicas."
   }
  },
  "models": {
@@ -1398,7 +1412,8 @@
    "models": "Modelos",
    "permissions": "Permisos",
    "memory": "Memoria",
-   "done": "Listo"
+   "done": "Listo",
+   "supervision": "Supervisión"
   },
   "welcomeTitle": "Tu computadora, parte de un enjambre",
   "welcomeBody": "Swarmbly responde con los modelos de tu computadora. Si lo permites, divide las solicitudes por ítems en tareas pequeñas que otras computadoras Swarmbly resuelven en paralelo, y ensambla la respuesta aquí.",
@@ -1419,7 +1434,9 @@
   "memoryLater": "Los demás niveles se describen en Memoria.",
   "doneTitle": "Listo",
   "doneBody": "Swarmbly está configurado. La vista Enjambre muestra otras computadoras a medida que aparecen, y cada respuesta puede explorarse paso a paso.",
-  "answerBoth": "Elige Permitir o Ahora no en cada pregunta para continuar."
+  "answerBoth": "Elige Permitir o Ahora no en cada pregunta para continuar.",
+  "supervisionTitle": "¿Cuánto quieres que te pregunte?",
+  "supervisionBody": "Puedes cambiarlo cuando quieras, junto al cuadro de mensaje."
  },
  "websearch": {
   "title": "Búsqueda web (opcional)",
@@ -1516,7 +1533,8 @@
   "you chose not to send it: answered on this device": "elegiste no enviarlo: respondido en este equipo",
   "nobody was asked for permission to send it: answered on this device": "no se pidió permiso para enviarlo: respondido en este equipo",
   "waiting for your yes: nothing has left this device": "esperando tu respuesta: no ha salido nada de este equipo",
-  "the app closed before you answered: nothing was sent": "la app se cerró antes de que respondieras: no se envió nada"
+  "the app closed before you answered: nothing was sent": "la app se cerró antes de que respondieras: no se envió nada",
+  "waiting for your yes: these names have not been looked up": "esperando tu respuesta: todavía no se ha consultado ningún nombre"
  },
  "tools": {
   "title": "Herramientas",
@@ -2071,5 +2089,21 @@
    "unreachable": "Todavía no se pudo abrir la conexión; se volverá a intentar al preguntar o con «Probar» en Conectividad.",
    "opening": "Abriendo la conexión…"
   }
+ },
+ "supervision": {
+  "label": "Supervisión",
+  "manual": "Manual",
+  "automatic": "Automática",
+  "manualAdds": "pregunta antes de cada paso",
+  "automaticAdds": "da todos los pasos sin preguntar",
+  "manualNote": "Ves el texto exacto antes de que vaya a otra computadora, los nombres antes de consultarlos y la búsqueda antes de hacerla.",
+  "automaticNote": "Consulta, busca en internet y reparte partes entre tus círculos para llegar a la respuesta mejor respaldada que pueda. Puede salir texto personal sin que lo veas: la app reconoce poco. El recibo de cada respuesta dice qué salió.",
+  "always": "En las dos, la app pregunta antes de usar herramientas, ejecutar código, guardar en la memoria o descargar. Mientras tu nivel de privacidad sea LOCAL, ninguna parte de una petición va a otras computadoras; las consultas públicas y las búsquedas siguen esta elección.",
+  "manualToast": "Manual: la app preguntará antes de cada paso.",
+  "automaticToast": "Automática: la app buscará y compartirá sin preguntar. Lo que escribas puede salir sin que lo veas.",
+  "lookupAsk": "Preguntar siempre",
+  "lookupPersonal": "Solo si trata de mí o de mis documentos",
+  "lookupAlways": "No preguntar nunca",
+  "hint": "Supervisión automática: no preguntará antes."
  }
 }

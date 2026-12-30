@@ -249,7 +249,12 @@ node key can spend that node's receipts until the owner revokes the member
   `Directory.dispatch_async`, the only door to another computer, refuses any
   packet it does not cover (`E_NO_CONSENT`). It never reads the text, so it
   works the same in every language.
-- **Privacy:** the LOCAL tier sends nothing. The SANITISABLE/SENSITIVE lanes
+- **Supervision (0.10.0b5):** `supervision.py` holds one choice. *Manual*
+  asks before packets, lookups and searches (`ChatService._ask_to_send`, one
+  open question at a time, bound to its id); *automatic* answers those
+  questions itself and searches with the query it would have offered. The
+  grant is still built and still checked. Tools never read this setting.
+- **Privacy:** the LOCAL tier sends no request to another computer. The SANITISABLE/SENSITIVE lanes
   keep a request at home when a word list recognises it, which is seldom
   (LIMITATIONS 55); packets never carry the session id or the complete request.
 - **Credits (D-020).** Receipts are signed by their issuer and carry a hash of

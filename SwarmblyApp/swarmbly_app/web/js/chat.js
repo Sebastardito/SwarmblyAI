@@ -87,6 +87,17 @@ const Chat = (() => {
       { value: "on", label: t("chat.thinkOn") },
       { value: "off", label: t("chat.thinkOff") }], loadThink(),
       (value) => saveThink(value), { "aria-label": t("chat.think") });
+    // Supervision: one choice for every question before something leaves
+    els.supervision = select([
+      { value: "manual", label: t("supervision.manual") },
+      { value: "automatic", label: t("supervision.automatic") }], supervisionMode(),
+      async (value) => {
+        try {
+          await App.saveConfig({ "privacy.supervision": value }, { quiet: true });
+          updateHint();
+          UI.toast(t(`supervision.${value}Toast`));
+        } catch (e) { UI.toast(e.message, "error"); els.supervision.value = supervisionMode(); }
+      }, { "aria-label": t("supervision.label") });
     els.useTools = h("input", { type: "checkbox" });
     els.useToolsRow = h("label.inline.small.tools-toggle",
       els.useTools, h("span", t("chat.useTools")));
@@ -101,8 +112,9 @@ const Chat = (() => {
       // every option keeps its name above it; the full value shows on hover
       h("div.composer-fields",
         field(t("chat.mode"), els.mode),
-        field(t("chat.model"), els.model, true),
+        field(t("chat.model"), els.model),
         field(t("chat.think"), els.think),
+        field(t("supervision.label"), els.supervision),
         field(t("skills.pick"), els.skill),
         field(t("chat.team"), els.team)),
       h("div.composer-bar",
@@ -537,13 +549,14 @@ const Chat = (() => {
   }
 
   function updateHint() {
+    if (els.supervision) els.supervision.value = supervisionMode();
     const mode = els.mode.value;
     const cfg = App.state.config || {};
     let key = `chat.hint.${mode}`;
     if (mode === "local" && cfg.model?.multi_model) key = "chat.hint.localMulti";
     if (mode !== "local" && (cfg.privacy?.tier || "LOCAL") === "LOCAL") key = "chat.hint.tierLocal";
     if (team) key = "chat.hint.team";
-    els.hint.textContent = t(key);
+    els.hint.textContent = t(key) + (supervisionMode() === "automatic" ? ` ${t("supervision.hint")}` : "");
     updateAuthorButton();
   }
 
@@ -933,6 +946,10 @@ const Chat = (() => {
       { value: "none", label: t("chat.readNone") }], loadReadMode(), null, { "aria-label": t("chat.readMode") });
   }
 
+  function supervisionMode() {
+    return App.state.config?.privacy?.supervision === "automatic" ? "automatic" : "manual";
+  }
+
   async function approveResearch(text) {
     let proposed = "", removed = [], empty = false;
     try {
@@ -941,6 +958,10 @@ const Chat = (() => {
       removed = offer.removed || [];
       empty = !!offer.empty;
     } catch (e) { proposed = ""; }
+    if (supervisionMode() === "automatic" && proposed && !empty) {
+      // The guard already took the private terms out of this query.
+      return { query: proposed, read_pages: "", author: "" };
+    }
     const q = h("input.text", { type: "text", value: proposed, "aria-label": t("chat.webQuery") });
     const author = h("input.text", { type: "text", value: "",
       "aria-label": t("chat.recipeResearchAuthor"),
@@ -1459,6 +1480,8 @@ const Chat = (() => {
      decides here what is personal: the person reads it. */
   function sendCard(m) {
     const card = m.meta.send_request;
+    const lookup = card.kind === "lookup";
+    if (lookup) Object.assign(card, { destinations: [], parts: [], goal: "" });
     const n = card.destinations.length;
     const block = (text) => h("pre.code-script",
       { style: "max-height: 16rem; overflow: auto; white-space: pre-wrap;", dir: "auto" }, text);
@@ -1486,19 +1509,21 @@ const Chat = (() => {
     // The name is whatever that person wrote: the key next to it is not.
     const who = card.destinations.map((d) => h("div", { dir: "auto" },
       d.name ? `${d.name} · ` : "", h("code", d.node), d.circle ? ` (${d.circle})` : ""));
-    const facts = [h("dt", t("chat.sendTo")), h("dd", who)];
+    const facts = lookup ? [] : [h("dt", t("chat.sendTo")), h("dd", who)];
     if (card.avoid?.length) facts.push(h("dt", t("chat.sendAvoid")), h("dd", card.avoid.join(", ")));
-    if (card.lookups?.length) {
+    if (card.lookups?.length && !lookup) {
       facts.push(h("dt", t("chat.sendLookups")), h("dd", card.lookups.join(" · ")));
     }
     const list = card.list && card.list.waves > 1
       ? [h("p", h("strong", t("chat.sendWholeList").replace("{n}", card.list.items.length))),
         block(card.list.items.map((x, i) => `${i + 1}. ${x}`).join("\n"))]
       : [];
-    const cardEl = h("section.agent-approval.send-request", { role: "group", "aria-label": t("chat.sendTitle") },
-      h("h3", t("chat.sendTitle")),
-      h("p", t(n === 1 ? "chat.sendBodyOne" : "chat.sendBody").replace("{n}", n)),
-      h("dl.facts", facts),
+    const title = t(lookup ? "chat.lookupTitle" : "chat.sendTitle");
+    const cardEl = h("section.agent-approval.send-request", { role: "group", "aria-label": title },
+      h("h3", title),
+      h("p", t(lookup ? "chat.lookupBody" : n === 1 ? "chat.sendBodyOne" : "chat.sendBody").replace("{n}", n)),
+      facts.length ? h("dl.facts", facts) : null,
+      lookup ? block(card.lookups.join("\n")) : null,
       card.goal ? h("p", h("strong", t("chat.sendGoal"))) : null,
       card.goal ? block(card.goal) : null,
       ...card.parts.flatMap((part, i) => [
@@ -1508,11 +1533,11 @@ const Chat = (() => {
             ` ${t(card.documents ? "chat.sendEarlierDocs" : "chat.sendEarlier")}`) : null),
         block(part.text)]),
       ...list,
-      h("details", h("summary", t("chat.sendExact")),
+      lookup ? null : h("details", h("summary", t("chat.sendExact")),
         block(card.parts.map((part) => part.exact).join("\n\n"))),
       h("div.msg-actions",
-        button(t("chat.sendYes"), () => answer(true), "primary small"),
-        button(t("chat.sendNo"), () => answer(false), "small")));
+        button(t(lookup ? "chat.lookupYes" : "chat.sendYes"), () => answer(true), "primary small"),
+        button(t(lookup ? "chat.lookupNo" : "chat.sendNo"), () => answer(false), "small")));
     return cardEl;
   }
 
@@ -1579,6 +1604,10 @@ const Chat = (() => {
     const sw = meta.swarm || {};
     const chips = [];
     if (meta.status === "stopped") chips.push(chip(t("chat.stopped"), "warn"));
+    if (meta.supervision === "automatic"
+        && (meta.executed === "distributed" || meta.web_search || meta.receipt?.consentimiento?.otorgado)) {
+      chips.push(chip(t("chat.autoChip"), "warn", t("chat.autoChipTitle")));
+    }
     if (meta.answer_status === "partial") chips.push(chip(t("chat.partial"), "warn",
       t("chat.partialTitle")));
     if (meta.executed === "distributed") {
