@@ -1483,10 +1483,9 @@ const Chat = (() => {
         buttons.forEach((b) => { b.disabled = false; });
       }
     };
-    const who = card.destinations.map((d) => {
-      const name = d.name || d.node;
-      return d.circle ? `${name} (${d.circle})` : name;
-    }).join(", ");
+    // The name is whatever that person wrote: the key next to it is not.
+    const who = card.destinations.map((d) => h("div", { dir: "auto" },
+      d.name ? `${d.name} · ` : "", h("code", d.node), d.circle ? ` (${d.circle})` : ""));
     const facts = [h("dt", t("chat.sendTo")), h("dd", who)];
     if (card.avoid?.length) facts.push(h("dt", t("chat.sendAvoid")), h("dd", card.avoid.join(", ")));
     if (card.lookups?.length) {
@@ -1504,7 +1503,9 @@ const Chat = (() => {
       card.goal ? block(card.goal) : null,
       ...card.parts.flatMap((part, i) => [
         h("p", h("strong", t("chat.sendPart").replace("{i}", i + 1).replace("{n}", card.parts.length)),
-          part.earlier_results ? h("span.muted", ` ${t("chat.sendEarlier")}`) : null),
+          part.search ? h("span.muted", ` ${t("chat.sendSearch")}`) : null,
+          part.earlier_results ? h("span.muted",
+            ` ${t(card.documents ? "chat.sendEarlierDocs" : "chat.sendEarlier")}`) : null),
         block(part.text)]),
       ...list,
       h("details", h("summary", t("chat.sendExact")),

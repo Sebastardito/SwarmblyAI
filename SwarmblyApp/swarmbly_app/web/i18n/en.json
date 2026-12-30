@@ -485,7 +485,9 @@
   "sendWholeList": "The whole list, sent in groups: {n} items",
   "sendExact": "The exact fields that are sent",
   "sendYes": "Send it",
-  "sendNo": "Answer on this computer"
+  "sendNo": "Answer on this computer",
+  "sendEarlierDocs": "(also receives the results of the parts it depends on, which may contain text from your documents; only computers allowed to receive passages get them)",
+  "sendSearch": "(that computer looks this text up on public websites)"
  },
  "explore": {
   "title": "How this answer was made",

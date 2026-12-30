@@ -485,7 +485,9 @@
   "sendWholeList": "La lista completa, se envía por grupos: {n} elementos",
   "sendExact": "Los campos exactos que se envían",
   "sendYes": "Enviar",
-  "sendNo": "Responder en este equipo"
+  "sendNo": "Responder en este equipo",
+  "sendEarlierDocs": "(también recibe los resultados de las partes de las que depende, que pueden contener texto de tus documentos; solo van a computadoras autorizadas a recibir pasajes)",
+  "sendSearch": "(esa computadora busca este texto en páginas públicas)"
  },
  "explore": {
   "title": "Cómo se construyó esta respuesta",

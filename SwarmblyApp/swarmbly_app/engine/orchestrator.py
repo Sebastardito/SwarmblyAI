@@ -817,7 +817,9 @@ class Orchestrator:
                                   and outline.sections[_order(task_id)].kind != "table"
                                   else None))))
             resolved[task_id] = outcome
-            if any(rep.executor == "corpus" for rep in replicas):
+            # A step that read document material may repeat it, so its own
+            # result counts as document material for the steps after it.
+            if requires_passages or any(rep.executor == "corpus" for rep in replicas):
                 sensitive_tasks.add(task_id)
             carries[task_id] = planner.summarize_fragment(outcome["text"], typed=True)
             return outcome
@@ -1327,13 +1329,14 @@ class Orchestrator:
                     seen = directory.classify_peer(node_id)
                 except Exception:
                     seen = {}
-                destinations.append({"node": node_id[:12],
+                destinations.append({"id": node_id, "node": node_id[:12],
                                      "name": str(seen.get("member_name") or ""),
                                      "circle": str(seen.get("circle_name") or "")})
             swarm_cfg = cfg.get("swarm") or {}
             shown = consent_preview(
                 [(tid, m, plans[tid].consumes) for tid, m in packets.items()],
-                destinations, lookups, int(swarm_cfg.get("k_min", 1) or 1))
+                destinations, lookups, int(swarm_cfg.get("k_min", 1) or 1),
+                roles={tid: plans[tid].role for tid in packets})
             agreed = ask(shown) is True
             if cancel is not None and cancel.is_set():
                 raise Cancelled("interrupted by the user")

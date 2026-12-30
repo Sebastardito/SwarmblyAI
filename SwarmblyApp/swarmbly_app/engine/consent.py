@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import unicodedata
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
@@ -51,16 +52,26 @@ def fingerprint(message: dict[str, Any]) -> str:
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
+def _plain(name: Any) -> str:
+    """A name another person chose, without invisible or reordering characters."""
+    return "".join(ch for ch in str(name or "")
+                   if unicodedata.category(ch) not in ("Cc", "Cf"))
+
+
 def preview(messages: list[tuple[str, dict[str, Any], bool]],
             destinations: list[dict[str, Any]],
             lookups: list[str] | None = None,
-            copies: int = 1) -> dict[str, Any]:
+            copies: int = 1, roles: dict[str, str] | None = None) -> dict[str, Any]:
     """What the person is asked about.
 
     ``messages`` is ``(task_id, packet, receives_earlier_results)``. ``goal``
     is shown once because every packet repeats it. ``exact`` holds the packed
-    fields as they travel, for whoever wants to read them.
+    fields as they travel, for whoever wants to read them. ``search`` marks a
+    part the other computer looks up on public websites; ``documents`` says
+    that an earlier step reads the user's documents, so a later part can carry
+    text from them (only to computers allowed to receive passages).
     """
+    roles = roles or {}
     parts = []
     goals: list[str] = []
     avoid: list[str] = []
@@ -76,9 +87,14 @@ def preview(messages: list[tuple[str, dict[str, Any], bool]],
             "task": task_id,
             "text": str((message.get("task") or {}).get("instruction") or ""),
             "earlier_results": bool(consumes),
+            "search": roles.get(task_id) == "search",
             "exact": json.dumps({"contract": contract, "task": message.get("task") or {}},
                                 ensure_ascii=False, indent=1, default=str)})
+    for place in destinations:
+        for key in ("name", "circle"):
+            place[key] = _plain(place.get(key))
     return {"goal": "\n".join(goals), "avoid": avoid, "parts": parts,
+            "documents": "corpus" in roles.values(),
             "destinations": destinations, "lookups": list(lookups or []),
             "copies": max(1, int(copies))}
 

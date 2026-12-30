@@ -1121,7 +1121,9 @@ class ChatService:
             ev_cfg = cfg.get("evidence") or {}
             from .local_context import wants_public
             want_public = (bool(ev_cfg.get("enabled")) and bool(ev_cfg.get("local_answers", True))
-                           and wants_public(user_text) and request.recipe != "documents")
+                           and wants_public(user_text) and request.recipe != "documents"
+                           # a no to sending also covers the names it listed
+                           and request.receipt_ctx.get("send_consent") != "no")
             lce_on = self.retriever is not None and self.retrieval_active(request.project_id)
             if lce_on and _general_task(user_text, context) \
                     and not self._named_documents(user_text, request.project_id):
@@ -3247,6 +3249,7 @@ class ChatService:
         withheld_reason = ""
         passage_peers: set[str] | None = None
         list_consent: list[bool] = []
+        list_receivers: set[str] = set()
         offset = 0
         try:
             orchestrator = self.orchestrator() if self.orchestrator is not None else None
@@ -3299,14 +3302,20 @@ class ChatService:
                 def ask_wave(shown: dict[str, Any], passages=tuple(wave_passages)
                              ) -> bool:
                     # One question for the whole list: the first one shows
-                    # every item. A later wave asks again only when it adds
-                    # text of the user's documents, which was not shown yet.
-                    if list_consent and (not list_consent[0] or not passages):
+                    # every item. A later wave asks again when it adds text of
+                    # the user's documents or a computer that was not shown.
+                    receivers = {str(d.get("id") or "") for d in shown["destinations"]}
+                    if list_consent and (not list_consent[0] or (
+                            not passages and receivers <= list_receivers)):
                         return list_consent[0]
+                    if shown["lookups"]:
+                        shown["lookups"] = list(job.items)
                     shown["list"] = {"operation": job.operation,
                                      "items": list(job.items),
                                      "wave": wave_no, "waves": len(waves)}
                     list_consent[:] = [self._ask_to_send(request, shown)]
+                    if list_consent[0]:
+                        list_receivers.update(receivers)
                     return list_consent[0]
                 try:
                     with egress.purpose(egress.QUESTION):

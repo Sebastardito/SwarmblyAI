@@ -281,3 +281,150 @@ def test_the_api_needs_an_explicit_answer(pair):
                        headers=headers).status_code == 200
     finished(member, conv, mid)
     assert sent == []
+
+
+# -- found by the independent review of 30 December 2026 --------------------------
+
+
+def _gates(monkeypatch):
+    from swarmbly_app.chat import ChatService
+    from swarmbly_app.engine.orchestrator import Orchestrator
+    monkeypatch.setattr(Orchestrator, "_classify", lambda self, text, cfg: {
+        "tier": "GLOBAL", "source": "test", "rationale": ""})
+    monkeypatch.setattr(Orchestrator, "_lane", lambda self, text: "PUBLIC")
+    monkeypatch.setattr(ChatService, "_personal_request", lambda self, *a, **k: False)
+
+
+def _spy(state):
+    sent: list[tuple[str, dict]] = []
+    real = state.nodes.dispatch_async
+
+    async def spy(node_id, packet, *args, **kw):
+        sent.append((node_id, json.loads(json.dumps(packet, default=str))))
+        return await real(node_id, packet, *args, **kw)
+    state.nodes.dispatch_async = spy
+    return sent
+
+
+@pytest.mark.parametrize("case", ["late_peer", "passages_first"])
+def test_a_later_wave_asks_before_using_another_computer(tmp_path, monkeypatch, case):
+    """One yes for the list used to cover whoever was connected at each wave."""
+    _gates(monkeypatch)
+    a, _ = make_node(tmp_path, "a", worker=True)
+    b, _ = make_node(tmp_path, "b", worker=True)
+    me, _ = make_node(tmp_path, "me")
+    try:
+        for state in (a, b, me):
+            state.config.update({"evidence.enabled": False, "compose.verify": False})
+        me.config.update({"swarm.n_fragments_max": 2, "swarm.min_items_per_fragment": 2})
+        circle = join_circle(a, me)
+        join_circle(b, me)
+        assert wait_for(lambda: len(me.nodes.available_workers()) == 2)
+        b_id = b.identity.node_id
+        sent = _spy(me)
+        hidden = {"b": case == "late_peer"}
+        real = me.nodes.available_workers
+        me.nodes.available_workers = lambda kind="generate": [
+            p for p in real(kind) if not (hidden["b"] and p.node_id == b_id)]
+        if case == "passages_first":
+            me.circles.set_circle_passages(circle["circle_id"], True)
+            me.chat.retriever = lambda q, e="", p="": ([{
+                "doc_id": "d", "source": "n.md", "rel": "n.md", "anchor": "p1",
+                "text": f"note about {q}", "score": .9}]
+                if q in ("palabra0", "palabra1") else [])
+            me.chat.retrieval_active = lambda p="": True
+        conv, mid, card = ask(me, "", recipe="list", list_job={
+            "operation": "Da el plural de cada palabra", "where": "swarm",
+            "items": [f"palabra{n}" for n in range(12)]})
+        assert [d["id"] for d in card["destinations"]] == [a.identity.node_id]
+        hidden["b"] = False
+        assert me.chat.answer_send(conv, mid, card["id"], True)
+        second: dict = {}
+
+        def asked_again():
+            meta = message(me, conv, mid)["meta"]
+            second.update(meta.get("send_request") or {})
+            return second.get("id") not in (None, card["id"])
+        assert wait_for(asked_again, timeout=20)
+        assert b_id in [d["id"] for d in second["destinations"]]
+        assert not [1 for node_id, _p in sent if node_id == b_id]
+        me.chat.answer_send(conv, mid, second["id"], False)
+        finished(me, conv, mid)
+        assert not [1 for node_id, _p in sent if node_id == b_id]
+    finally:
+        for state in (me, a, b):
+            state.stop()
+
+
+def test_document_text_does_not_travel_through_a_middle_step(tmp_path, monkeypatch):
+    """corpus → answer → check: the check gets the answer, which quotes the
+    document. It may only run where passages are allowed."""
+    from test_node_executors import _make_project
+    _gates(monkeypatch)
+    worker, _ = make_node(tmp_path, "w", worker=True, extra={
+        "swarm": {"worker_models": ["deepseek-r1:7b"]},
+        "model": {"model_name": "deepseek-r1:7b"},
+        "node_roles": {"reasoner_models": ["deepseek-r1:7b"]}})
+    me, model = make_node(tmp_path, "me")
+    try:
+        join_circle(worker, me)
+        project = _make_project(me, tmp_path, "Private", (
+            "# Notes\n\nEl piquero de patas azules lo vio Marta Quiroga con "
+            "Marta Quiroga en Bahia Secreta.\n"))
+        me.config.update({
+            "model": {"multi_model": True, "local_models": ["qwen2.5:3b", "llama3.1:8b"]},
+            "node_roles": {"corpus": {"project_id": project.id, "circle_ids": [],
+                                      "display_name": "Local set"}},
+            "evidence.enabled": False})
+        real = model.stream_chat
+
+        def quoting(messages, **kw):
+            result = real(messages, **kw)
+            result.text = ("The notes say Bahia Secreta."
+                           if "Bahia Secreta" in messages[-1]["content"] else "Nothing.")
+            return result
+        model.stream_chat = quoting
+        sent = _spy(me)
+        assert wait_for(lambda: "reasoner" in str(
+            me.nodes.available_workers()[0].advertisement.get("roles")))
+        assert not me.circles.peer_passages_allowed(worker.identity.node_id)[0]
+        cards: list[dict] = []
+        me.get_orchestrator().run("piquero", mode="lan", team={
+            "id": "x", "name": "T", "steps": [
+                {"id": "s1", "name": "Collect", "role": "corpus",
+                 "instruction": "piquero de patas azules"},
+                {"id": "s2", "name": "Answer", "role": "large_model",
+                 "depends_on": ["s1"], "instruction": "Answer from the passages above"},
+                {"id": "s3", "name": "Check", "role": "reasoner",
+                 "depends_on": ["s2"], "instruction": "Check the answer"}]},
+            ask_to_send=lambda shown: cards.append(shown) or True)
+        assert cards and cards[0]["documents"] is True
+        assert "Bahia" not in json.dumps([packet for _n, packet in sent])
+    finally:
+        me.stop()
+        worker.stop()
+
+
+def test_a_no_also_covers_the_public_lookups_of_the_local_answer(pair, monkeypatch):
+    import swarmbly_app.local_context as local_context
+    member, _owner, _model, _sent = pair
+    member.config.update({"evidence.enabled": True, "lce.enabled": False})
+    looked: list = []
+    monkeypatch.setattr(local_context, "public_evidence",
+                        lambda *a, **k: looked.append("names") or ([], None))
+    monkeypatch.setattr("swarmbly_app.engine.evidence.local_batch",
+                        lambda *a, **k: looked.append("batch") or ("", None))
+    conv, mid, card = ask(member, "For each species, say its current public status:\n"
+                                  "1. Mimus trifasciatus\n2. Panthera onca\n3. Puma concolor")
+    member.chat.answer_send(conv, mid, card["id"], False)
+    finished(member, conv, mid)
+    assert looked == []
+
+
+def test_a_name_cannot_disguise_who_receives_the_text():
+    shown = consent.preview([("t0", TestGrant.PACKET, False)], [
+        {"id": "n" * 40, "node": "n" * 12, "name": "My laptop\u202e (Home)", "circle": ""}],
+        roles={"t0": "search"})
+    assert shown["destinations"][0]["name"] == "My laptop (Home)"
+    assert shown["destinations"][0]["node"] == "n" * 12
+    assert shown["parts"][0]["search"] is True
