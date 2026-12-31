@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.11.0b2 — What the first real run showed (31 December 2026)
+
+The maintainer tried 0.11.0b1 on his two computers. Two of three requests were
+not shared, and the third came back with programs that did not fit together.
+
+- **Linked programs fit.** The three scripts of the test all read the original
+  table, so nothing the first did reached the third. Each part now says which
+  file it writes and which it reads («Reads limpio.csv · Writes orden.csv»).
+  Code writes that line, not the model, and a result that does not name its
+  files is asked for again, or marked.
+- **They are written at the same time**, because a file name is all they need
+  from each other.
+- **A request inside a project is divided** unless it is about the project's
+  documents. Any project with documents kept every question whole, and the
+  answer blamed the router; now it says «it needs your documents».
+- **No waiting for a second copy.** With two replicas per task, each part waited
+  for the slowest computer (154 s, against some 8 s per part here) and the
+  first answer won anyway. A part goes to one computer, and a free one takes
+  over what is not back in 15 seconds (`swarm.part_wait_s`).
+- **The best measured model reads the request**: qwen3.5:9b, when it is installed
+  and the computer has 24 GB of memory or more, even if you chat with another
+  (`swarm.understand_model`).
+- Answers wrapped whole in a Markdown fence no longer break the page.
+
+On 72 new texts (0.11.0b1), qwen3.5:9b divided right in 48 of 48 and missed 4 of
+24 personal requests; qwen2.5:7b, 45 of 48 and 9 of 24 (LIMITATIONS 55).
+
 ## 0.11.0b1 — Your own model divides the request (30 December 2026)
 
 Until now a request was divided only when it looked like a numbered list, or

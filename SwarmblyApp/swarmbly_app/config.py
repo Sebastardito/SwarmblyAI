@@ -103,7 +103,11 @@ DEFAULTS: dict[str, Any] = {
         # divides, writes the parts and says when it sees something personal.
         # Off: only the older rules (English cues, numbered lists).
         "understand": True,
-        "understand_model": "",       # empty: the chat model
+        # Empty: qwen3.5:9b when it is installed and fits beside the chat
+        # model (it read requests best when measured), else the chat model.
+        "understand_model": "",
+        # A free computer takes over a part another has not finished by then.
+        "part_wait_s": 15,
         # This computer works on parts too, next to the others.
         "own_model_helps": True,
     },

@@ -1552,6 +1552,16 @@ const Chat = (() => {
     return cardEl;
   }
 
+  /* The files that join a part to the others: written by code, sent with it. */
+  function filesLine(proposal, i) {
+    const part = proposal.parts[i];
+    const reads = part.reads || part.needs.map((n) => proposal.parts[n - 1].gives).filter(Boolean);
+    const bits = [];
+    if (reads.length) bits.push(t("chat.partReads").replace("{f}", reads.join(", ")));
+    if (part.gives) bits.push(t("chat.partGives").replace("{f}", part.gives));
+    return bits.length ? h("p.muted", bits.join(" · ")) : null;
+  }
+
   /* One text box per part. `changes()` is null when nothing was touched. */
   function partsEditor(proposal) {
     const area = (text, label) => h("textarea.text", { rows: Math.min(8, 1 + Math.ceil(text.length / 70)),
@@ -1569,7 +1579,7 @@ const Chat = (() => {
       row.el = h("div.send-part", h("p", h("strong", t("chat.sendPart").replace("{i}", i + 1)
         .replace("{n}", proposal.parts.length)),
       part.needs.length ? h("span.muted", ` ${t("chat.sendNeeds").replace("{list}", part.needs.join(", "))}`) : null),
-      box, toggle);
+      box, filesLine(proposal, i), toggle);
       return row;
     });
     return {
@@ -1596,13 +1606,15 @@ const Chat = (() => {
       sw.final?.by ? h("p.muted", t(sw.final.by === "local_model"
         ? "chat.partsFinalModel" : "chat.partsFinalJoined")) : null,
       sw.shared ? h("p", { dir: "auto" }, h("strong", `${t("chat.sendShared")}: `), sw.shared) : null,
-      h("ol", sw.parts.map((p) => {
+      h("ol", sw.parts.map((p, i) => {
         const body = h("div.md");
         body.innerHTML = Markdown.render(p.text || "");
         return h("li", { dir: "auto" }, h("strong", p.task),
           p.needs.length ? h("span.muted", ` (${t("chat.sendNeeds").replace("{list}", p.needs.join(", "))})`) : null,
           h("p.muted", p.text ? t("chat.partsBy").replace("{who}", who(p)).replace("{model}", p.model || "?")
             : t("chat.partsMissing")),
+          filesLine(sw, i),
+          p.unlinked?.length ? h("p.warn", t("chat.partUnlinked").replace("{f}", p.unlinked.join(", "))) : null,
           body);
       })));
   }

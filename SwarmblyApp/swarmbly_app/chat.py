@@ -999,14 +999,28 @@ class ChatService:
         return request.model_read in ("personal", "unknown")
 
     def _needs_own_sources(self, request: ActiveRequest, text: str,
-                           context: list[dict[str, Any]]) -> bool:
+                           context: list[dict[str, Any]], read: Any = None) -> bool:
         """Whether the answer needs documents that only this computer has: its
-        parts would be answered elsewhere without them."""
+        parts would be answered elsewhere without them.
+
+        The local model says so (``own_sources``), or the documents do: one is
+        named, or passages of them share the question's topic. A project alone
+        is no reason: in 0.11.0b1 it kept «the capital of Peru, Kenya…» whole.
+        """
+        if getattr(read, "own_sources", False) or text.startswith("Attached file `"):
+            return True                  # the second is how the page sends a file
+        if self.retriever is None or not self.retrieval_active(request.project_id):
+            return False
         if self._named_documents(text, request.project_id) or _DOCUMENT_CUE.search(text):
             return True
-        return bool(request.project_id and self.retriever is not None
-                    and self.retrieval_active(request.project_id)
-                    and not _general_task(text, context) and not _general_batch(text))
+        if _general_task(text, context) or _general_batch(text):
+            return False
+        from .compose import related, relevant_sources
+        try:
+            found = self.retriever(text, "", request.project_id) or []
+        except Exception:
+            return False
+        return bool(found) and related(text, found) and bool(relevant_sources(text, found))
 
     def _run_generation(self, request: ActiveRequest, mode: str, model: str) -> None:
         """Every outbound call of this request is checked and recorded (3.0.1)."""
@@ -1132,8 +1146,9 @@ class ChatService:
                     if request.team is not None:
                         # 3.5, D-019: a team replaces the planner, never a gate.
                         run_kwargs["team"] = request.team
-                    elif self._needs_own_sources(request, user_text, context):
-                        run_kwargs["divide"] = False
+                    else:
+                        run_kwargs["divide"] = lambda read: not self._needs_own_sources(
+                            request, user_text, context, read)
                     with egress.purpose(egress.QUESTION):
                         outcome = self.orchestrator().run(user_text, **run_kwargs)
                 except Exception as exc:
@@ -4368,9 +4383,11 @@ class ChatService:
                 if core is None or not proposal:
                     raise ValueError("these parts cannot be corrected")
                 before = core.Understanding(
-                    proposal["decision"], tuple(core.Part(p["task"], tuple(p["needs"]))
+                    proposal["decision"], tuple(core.Part(p["task"], tuple(p["needs"]),
+                                                            p.get("gives", ""))
                                                 for p in proposal["parts"]),
-                    proposal["shared"], proposal["language"])
+                    proposal["shared"], proposal["language"],
+                    bool(proposal.get("own_sources")))
                 after = core.edited(before, changes.get("parts") or [], changes.get("shared"),
                                     request.send_text)
                 if after.to_dict() != before.to_dict():

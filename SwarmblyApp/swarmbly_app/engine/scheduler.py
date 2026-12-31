@@ -398,7 +398,7 @@ class Scheduler:
                  speed: SpeedStats | None = None,
                  passage_texts: list[str] | None = None,
                  role_stats: RoleStats | None = None,
-                 credits: Any = None):
+                 credits: Any = None, hedge_max_s: float | None = None):
         self.nodes = nodes
         # Models below this size are not used (tags without a size always are).
         self.min_params_b = float(min_params_b)
@@ -427,6 +427,9 @@ class Scheduler:
         self.k_max = max(self.k_min, int(k_max))
         self.timeout_s = float(timeout_s)
         self.hedge_fallback_s = float(hedge_fallback_s)
+        # 0.11.0: for the parts of a request, a free computer takes over what
+        # another has not finished after this long.
+        self.hedge_max_s = hedge_max_s
         self.latency = latency
         self.kind = kind
         self._sem = asyncio.Semaphore(max(1, int(max_concurrency)))
@@ -790,6 +793,8 @@ class Scheduler:
         p95 = self.latency.p95(latency_key)
         base = p95 if p95 is not None else self.hedge_fallback_s
         source = "p95" if p95 is not None else "fallback"
+        if self.hedge_max_s is not None and base > self.hedge_max_s:
+            base, source = self.hedge_max_s, "part_wait"
         now = time.monotonic()
         best, late = None, None
         for attempt in attempts:
