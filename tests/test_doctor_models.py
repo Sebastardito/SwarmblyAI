@@ -102,3 +102,17 @@ class TestDoctor:
         app_state.config.update({"permissions.model_downloads": False})
         r = c.post("/api/models/pull", json={"name": "qwen2.5:1.5b", "consent": True})
         assert r.status_code == 403
+
+
+def test_the_pins_of_the_package_and_of_the_doctor_are_the_same():
+    """0.11.0b1 pinned a commit where SwarmblyCore is a folder, without saying
+    which: the App could not be installed on its own."""
+    import re
+    from pathlib import Path
+
+    from swarmbly_app.doctor import PINS
+    text = (Path(__file__).resolve().parent.parent / "pyproject.toml").read_text(encoding="utf-8")
+    pinned = {name: (commit, rest) for name, commit, rest in re.findall(
+        r'"(swarmbly-(?:v0|lce)) @ git\+https://[^@"]+@([0-9a-f]{40})([^"]*)"', text)}
+    assert {name: commit for name, (commit, _rest) in pinned.items()} == PINS
+    assert pinned["swarmbly-v0"][1] == "#subdirectory=SwarmblyCore"
