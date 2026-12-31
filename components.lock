@@ -33,11 +33,11 @@
       "folder": "SwarmblyApp",
       "source": "mirror",
       "package": "swarmbly-app",
-      "version": "0.11.0b2",
+      "version": "0.11.0b3",
       "repository": "https://github.com/Sebastardito/SwarmblyApp",
       "ref": "main",
-      "commit": "ff1d90e1d888034d9fd19ab39f3d4b0817e90fe3",
-      "tree": "a6e29712439832fadae99c6ccb6a653b1c846442",
+      "commit": "468196c1caf89f31bedbe037e6d3840b03bb76a4",
+      "tree": "253d9970998e57a0fdb4f4a78e3029b48d598388",
       "doi": "10.5281/zenodo.24617539"
     }
   }
