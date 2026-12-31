@@ -9,7 +9,7 @@
 | Repository | Local folder | Branch | Head |
 |---|---|---|---|
 | SwarmblyAI (umbrella) | `Swarmbly-AI_Clean` | `edge` (`main` = last release, 3.5.2) | see `git log` |
-| SwarmblyApp | `SwarmblyApp` | `main` | 0.11.0b2, unreleased (see `git log`) |
+| SwarmblyApp | `SwarmblyApp` | `main` | 0.11.0b3, unreleased (see `git log`) |
 | SwarmblyLCE | `LCE` | `main` | `25d4da5` (0.2.1 + packaging and README) |
 
 **Last releases:** Swarmbly AI 3.5.2 and SwarmblyApp 0.8.2 (28 Nov; DOIs pending), SwarmblyLCE 0.2.1 (10.5281/zenodo.24330449).
