@@ -286,14 +286,19 @@ def test_automatic_does_not_search_what_the_model_keeps(pair, monkeypatch, answe
 
 
 def test_a_request_about_documents_or_pages_is_not_divided(pair):
-    member, _here, _there, sent = pair
+    member, here, _there, sent = pair
+    conv, mid, card = ask(member, f"Attached file `datos.csv`:\n\n```\na,b\n```\n\n{REQUEST}")
+    finished(member, conv, mid)
+    assert not card and sent == []
     for extra in ({"recipe": "documents"}, {"read_urls": ["https://example.org/a"]}):
         conv, mid, card = ask(member, REQUEST, **extra)
         finished(member, conv, mid)
         assert not card and sent == []
-    conv, mid, card = ask(member, "Compara los métodos de los dos informes adjuntos.")
-    finished(member, conv, mid)
+    here.split = {**SPLIT, "own_sources": True}
+    conv, mid, card = ask(member, "Compara los métodos de mis dos informes de campo.")
+    done = finished(member, conv, mid)
     assert not card and sent == []
+    assert done["meta"]["local_reason"] == understanding.OWN_SOURCES
 
 
 def test_automatic_reads_the_steps_of_a_team_too(pair):
@@ -340,3 +345,94 @@ def test_a_worker_that_leaves_after_the_yes_does_not_lose_the_answer(pair, monke
     done = finished(member, conv, mid)
     assert done["meta"]["status"] == "done" and done["content"] == here.final
     assert all(p["here"] for p in done["meta"]["swarm"]["parts"])
+
+
+# -- what Seb's two computers showed (0.11.0b1) ---------------------------------------------
+def test_a_project_with_other_documents_does_not_stop_the_split(pair, monkeypatch):
+    member, _here, _there, sent = pair
+    passages = [{"text": "Los sinsontes de las islas comen semillas.", "title": "aves",
+                 "source": "aves.md", "path": "aves.md", "score": 1.0,
+                 "start": 0, "end": 40}]
+    monkeypatch.setattr(member.chat, "retriever", lambda *a, **k: list(passages))
+    monkeypatch.setattr(member.chat, "retrieval_active", lambda *a, **k: True)
+    conv, mid, card = ask(member, REQUEST)
+    assert card.get("proposal"), message(member, conv, mid)["meta"]
+    member.chat.answer_send(conv, mid, card["id"], False)
+    finished(member, conv, mid)
+    # documents about the question itself keep it here, and the answer says why
+    passages[0]["text"] = "Ensayo: el corcho y la lana para aislar el techo."
+    conv, mid, card = ask(member, REQUEST)
+    done = finished(member, conv, mid)
+    assert not card and sent == []
+    assert done["meta"].get("local_reason") == understanding.OWN_SOURCES, done
+
+
+LINKED = {"language": "Spanish", "own_sources": False, "decision": "split",
+          "shared": "CSV con cabecera.", "parts": [
+              {"task": "Escribe un script que rellene los huecos.", "gives": "limpio.csv", "needs": []},
+              {"task": "Escribe un script que ordene la tabla.", "gives": "orden.csv", "needs": [1]}]}
+
+
+def test_linked_programs_travel_with_the_files_that_join_them(pair):
+    member, here, there, sent = pair
+    here.split = LINKED
+    real = {id(m): m.stream_chat for m in (here, there)}
+    for model in (here, there):
+        def stream(messages, _real=real[id(model)], **kw):
+            got = _real(messages, **kw)
+            if "INPUT ← limpio.csv" in messages[-1]["content"]:
+                got.text = "```python\nleer('limpio.csv'); escribir('orden.csv')\n```"
+            elif "OUTPUT → limpio.csv" in messages[-1]["content"]:
+                got.text = "```markdown\nAsí:\n```python\nescribir('limpio.csv')\n```\n```"
+            return got
+        model.stream_chat = stream
+    conv, mid, card = ask(member, REQUEST)
+    assert card["proposal"]["parts"][1]["gives"] == "orden.csv"
+    member.chat.answer_send(conv, mid, card["id"], True)
+    done = finished(member, conv, mid)
+    parts = done["meta"]["swarm"]["parts"]
+    assert [(p["reads"], p["gives"], p["unlinked"]) for p in parts] == [
+        ([], "limpio.csv", []), (["limpio.csv"], "orden.csv", [])]
+    # the file name is enough: nobody waits for, or receives, the other program
+    assert {p["here"] for p in parts} == {True, False}
+    assert all(not packet.get("predecessors") for packet in sent)
+    assert "```markdown" not in done["content"]
+
+
+def test_a_program_that_does_not_name_its_files_is_asked_again_and_marked(pair):
+    member, here, _there, _sent = pair
+    here.split = LINKED                         # both models answer without the names
+    conv, mid, card = ask(member, REQUEST)
+    member.chat.answer_send(conv, mid, card["id"], True)
+    swarm = finished(member, conv, mid)["meta"]["swarm"]
+    assert swarm["parts"][1]["unlinked"] == ["limpio.csv", "orden.csv"]
+    assert swarm["rejected_quality"] >= 1
+
+
+def test_the_parts_do_not_wait_for_a_second_copy(pair):
+    import time
+    member, _here, there, _sent = pair
+    member.config.update({"swarm": {"k_min": 2, "k_max": 8, "part_wait_s": 1}})
+    real = there.stream_chat
+
+    def slow(messages, **kw):
+        time.sleep(6)
+        return real(messages, **kw)
+    there.stream_chat = slow
+    conv, mid, card = ask(member, REQUEST)
+    begun = time.monotonic()
+    member.chat.answer_send(conv, mid, card["id"], True)
+    done = finished(member, conv, mid)
+    assert time.monotonic() - begun < 5.5, done["meta"]["swarm"]["attempts"]
+    assert len(done["meta"]["swarm"]["parts"]) == 3
+
+
+@pytest.mark.parametrize("installed, ram, chosen, expected", [
+    (["qwen2.5:7b", "qwen3.5:9b"], 64, "", "qwen3.5:9b"),
+    (["qwen2.5:7b", "qwen3.5:9b"], 16, "", "qwen2.5:7b"),
+    (["qwen2.5:7b"], 64, "", "qwen2.5:7b"), (["qwen2.5:7b", "x"], 64, "x", "x")])
+def test_the_measured_model_reads_when_it_is_there_and_fits(installed, ram, chosen, expected):
+    class Listing:
+        def list_models(self):
+            return installed
+    assert understanding.reader_model(chosen, "qwen2.5:7b", Listing(), ram) == expected

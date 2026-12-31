@@ -213,14 +213,16 @@ class Orchestrator:
             team: Any = None,
             project_id: str = "",
             ask_to_send: AskToSend | None = None,
-            proposal: Any = None, divide: bool = True) -> dict[str, Any]:
+            proposal: Any = None,
+            divide: bool | Callable[[Any], bool] = True) -> dict[str, Any]:
         """Execute one request. Returns ``routed`` = distributed | local | error.
 
         ``proposal`` is an ``Understanding`` the caller already has (the waves
         of a list are read once); otherwise the local model reads the request
-        when another computer could receive something. ``divide=False``: the
-        answer needs what only this computer has (documents of a project), so
-        the model reads the request but does not share it out.
+        when another computer could receive something. ``divide`` (or its
+        answer for what the model read) is false when the reply needs what only
+        this computer has, such as the documents of a project: then the request
+        is read but not shared out.
 
         ``ask_to_send`` shows the person the exact packets and returns their
         answer. Without it, and unless ``privacy.ask_before_sending`` is off,
@@ -407,6 +409,8 @@ class Orchestrator:
         k_min = max(1, int(swarm_cfg.get("k_min", 1)))
         whole = False
         compose = self._composer_applies(text, adm, swarm_cfg, workers)
+        if callable(divide):
+            divide = bool(divide(read)) if read is not None else True
         # 0.11.0: a numbered batch keeps its own path (one vote per item) and a
         # long text its outline; for everything else the local model decides.
         batch = routing.decomposable and adm.admitted and adm.path == "enumerated"
@@ -415,6 +419,12 @@ class Orchestrator:
                 return self._run_parts(
                     text, read, decision, lane, routing_meta, directory, tracker,
                     request_id, started, cancel, mode, ask_to_send, declined)
+            if read.decision == "split" and not divide:
+                tracker.complete("ROUTING / DECOMPOSABILITY", decomposable=False,
+                                 path="whole: it needs documents of this computer",
+                                 remote_allowed=not egress_block)
+                return local(understanding.OWN_SOURCES, routing=routing_meta,
+                             router={"decomposable": False, "by": "own_sources"})
             if read.decision == "whole" and not (pool is not None and k_min >= 2):
                 tracker.complete("ROUTING / DECOMPOSABILITY", decomposable=False,
                                  path="whole: decided by the local model",
@@ -493,11 +503,21 @@ class Orchestrator:
         swarm_cfg = self.config()["swarm"]
         if not swarm_cfg.get("understand", True):
             return None
-        model = str(swarm_cfg.get("understand_model") or "") or self.local_model
+        model = self._reader_model(str(swarm_cfg.get("understand_model") or ""))
         reader = getattr(self, "_reader", None)
         if reader is None or reader.model != model or reader.stream is not self.local_stream:
             reader = self._reader = understanding.Reader(self.local_stream, model)
         return reader.read(text, cancel, parts)
+
+    def _reader_model(self, chosen: str) -> str:
+        key = (chosen, self.local_model, id(self.local_stream))
+        if getattr(self, "_reader_for", None) != key:
+            import psutil
+            self._reader_name = understanding.reader_model(
+                chosen, self.local_model, self.local_stream,
+                psutil.virtual_memory().total / 1e9)
+            self._reader_for = key
+        return self._reader_name
 
     def _run_parts(self, text, proposal, decision, lane, routing_meta, directory, tracker,
                    request_id, started, cancel, mode, ask, declined):
@@ -640,6 +660,11 @@ class Orchestrator:
         for level_no, level in enumerate(levels):
             for index, task_id in enumerate(sorted(level, key=_order)):
                 positions[task_id] = (level_no, index)
+        if proposal is not None:
+            # Each part once: with two replicas (``k_min`` 2) every part waited
+            # for the slowest computer, and the fastest answer won anyway.
+            swarm_cfg = {**swarm_cfg, "k_min": 1,
+                         "k_max": max(2, int(swarm_cfg.get("k_max", 2)))}
         max_tokens = self._budget(cfg["model"], request, len(plan.tasks),
                                   whole or proposal is not None)
         budgets = {t.task_id: max_tokens for t in plan.tasks}
@@ -797,7 +822,9 @@ class Orchestrator:
             min_params_b=float(swarm_cfg.get("min_model_params_b", 1.5)),
             queue_retries=not (self.local_stream is not None and self.local_model),
             speed=self.speed, passage_texts=passage_texts,
-            role_stats=self.role_stats, credits=self.credits)
+            role_stats=self.role_stats, credits=self.credits,
+            hedge_max_s=(float(swarm_cfg.get("part_wait_s", 15))
+                         if proposal is not None else None))
         carries: dict[str, str] = {}
         resolved: dict[str, dict[str, Any]] = {}
         local_fallbacks: list[str] = []
@@ -969,7 +996,10 @@ class Orchestrator:
             return outcome
 
         plan_by_id = {t.task_id: t for t in plan.tasks}
-        validators = self._validators(plan, path, outline)
+        validators = (self._validators(plan, path, outline) if proposal is None else {
+            f"t{i}": understanding.FilesCheck(proposal, i + 1)
+            for i in range(len(proposal.parts))
+            if understanding.core.missing_files(proposal, i + 1, "")})
         required_by_task = ({f"t{i}": [k for req in sec.must_include
                                        for k in composer.requirement_keys(req)]
                              for i, sec in enumerate(outline.sections) if sec.kind != "table"}
@@ -1137,10 +1167,12 @@ class Orchestrator:
             bridge_backend = LocalPromptBackend(None, "")
         final_meta = None
         if proposal is not None:
+            for value in resolved.values():
+                value["text"] = understanding.unwrap(value["text"])
             texts, final_meta = understanding.final_answer(
-                text, [(t.instruction, resolved[t.task_id]["text"])
-                       for t in plan.tasks if t.task_id in resolved],
-                [plan_by_id[s["step"]].instruction for s in missing_steps],
+                text, [(p.task, resolved[f"t{i}"]["text"])
+                       for i, p in enumerate(proposal.parts) if f"t{i}" in resolved],
+                [proposal.parts[_order(s["step"])].task for s in missing_steps],
                 proposal.language, self.local_stream, self.local_model,
                 MAX_BUDGET_TOKENS,
                 cancel) if resolved else ("", {"by": "none", "why": "no part came back"})
@@ -1211,7 +1243,7 @@ class Orchestrator:
             "partial_note": partial_note,
             "team": team_meta,
             **({"shared": proposal.shared, "final": final_meta,
-                "parts": self._parts_report(plan, resolved, steps_meta, directory)}
+                "parts": self._parts_report(proposal, resolved, steps_meta, directory)}
                if proposal is not None else {}),
             **({"request_sent_to_circle": circle_request_sends}
                if circle_request_sends else {}),
@@ -1295,24 +1327,28 @@ class Orchestrator:
             directory.add_local(pool)
 
     @staticmethod
-    def _parts_report(plan, resolved, steps_meta, directory) -> list[dict[str, Any]]:
+    def _parts_report(proposal, resolved, steps_meta, directory) -> list[dict[str, Any]]:
         """Each part, who worked on it and what came back."""
         state = {s["step"]: s for s in steps_meta}
         local_id = directory.local.peer.node_id[:12] if directory.local is not None else ""
         out = []
-        for number, task in enumerate(plan.tasks, 1):
-            got = resolved.get(task.task_id) or {}
+        for number, part in enumerate(proposal.parts, 1):
+            got = resolved.get(f"t{number - 1}") or {}
             meta = (got.get("replica_meta") or [{}])[0]
-            step = state.get(task.task_id) or {}
+            step = state.get(f"t{number - 1}") or {}
             node = str(meta.get("node") or "")
-            out.append({"part": number, "task": task.instruction,
-                        "needs": [_order(d) + 1 for d in task.depends_on],
+            text = str(got.get("text") or "")
+            out.append({"part": number, "task": part.task, "needs": list(part.needs),
+                        "reads": list(understanding.core.receives(proposal, number)),
+                        "gives": part.gives,
+                        "unlinked": (list(understanding.core.missing_files(
+                            proposal, number, text)) if text else []),
                         "status": step.get("status", ""), "reason": step.get("reason", ""),
                         "node": node, "model": str(meta.get("model") or ""),
                         "here": bool(node and node == local_id) or bool(step.get("fallback")),
                         "member": str(meta.get("member_name") or ""),
                         "circle": str(meta.get("circle_name") or ""),
-                        "text": str(got.get("text") or "")})
+                        "text": text})
         return out
 
     @staticmethod

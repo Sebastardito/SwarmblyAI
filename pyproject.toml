@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "swarmbly-app"
-version = "0.11.0b1"
+version = "0.11.0b2"
 description = "Swarmbly App — integrated decentralized AI client and network dashboard for SwarmblyAI + SwarmblyLCE. Fragments the problem, not the model."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -30,7 +30,7 @@ classifiers = [
   "Topic :: System :: Distributed Computing",
 ]
 dependencies = [
-  "swarmbly-v0 @ git+https://github.com/Sebastardito/SwarmblyAI.git@480fa1b1fd1f4a31a2fefdfa0f4375d2777d9008#subdirectory=SwarmblyCore",
+  "swarmbly-v0 @ git+https://github.com/Sebastardito/SwarmblyAI.git@b8beee2b983be45766cd92a1041d8993799c9cd6#subdirectory=SwarmblyCore",
   "swarmbly-lce @ git+https://github.com/Sebastardito/SwarmblyLCE.git@050d4ed0503431b1d46ba02a38997692ba0d4768",
   "fastapi>=0.110",
   "uvicorn[standard]>=0.29",

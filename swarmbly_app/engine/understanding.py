@@ -25,6 +25,7 @@ ANSWER_TOKENS = 1500
 CARRY_CHARS = 12000                 # results of earlier parts, for one part
 
 PERSONAL = ("your model sees something personal in it: answered on this device")
+OWN_SOURCES = ("it needs your documents, which stay here: answered on this device")
 WHOLE = ("your model answers it better in one go: not divided")
 
 
@@ -86,6 +87,52 @@ class Reader:
             while len(self._seen) > 32:
                 self._seen.popitem(last=False)
         return found
+
+
+# Models that read requests best in the test of 30 December 2026, best first
+# (``bench/understand/results`` in the distribution).
+MEASURED = ("qwen3.5:9b",)
+READER_RAM_GB = 24                  # room for a second model next to the chat's
+
+
+def reader_model(chosen: str, chat_model: str, stream: Any, ram_gb: float) -> str:
+    """Who reads the request: the one chosen in the settings, a measured one
+    when it is installed and fits beside the chat model, else the chat model."""
+    if chosen:
+        return chosen
+    if chat_model in MEASURED or ram_gb < READER_RAM_GB or stream is None:
+        return chat_model
+    try:
+        installed = set(stream.list_models() or [])
+    except Exception:
+        return chat_model
+    return next((m for m in MEASURED if m in installed), chat_model)
+
+
+class FilesCheck:
+    """A program must name the files that join it to the others (validator)."""
+
+    def __init__(self, proposal: Any, number: int):
+        self.proposal, self.number = proposal, number
+
+    def __call__(self, text: str) -> bool:
+        return not core.missing_files(self.proposal, self.number, text)
+
+    def explain(self, text: str) -> str:
+        return "does not name " + ", ".join(
+            core.missing_files(self.proposal, self.number, text))
+
+
+def unwrap(text: str) -> str:
+    """A whole answer inside one ```markdown fence, without it: the fences of
+    the code in it closed the outer one too early on the page."""
+    lines = (text or "").strip().split("\n")
+    if not re.fullmatch(r"```\s*(?:markdown|md)\s*", lines[0], re.I):
+        return text
+    fences = [i for i, line in enumerate(lines) if line.strip().startswith(_FENCE)]
+    if len(fences) % 2 == 0:
+        del lines[fences[-1]]
+    return "\n".join(lines[1:]).strip()
 
 
 def carry(text: str, sources: int) -> str:
