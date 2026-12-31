@@ -2,7 +2,7 @@
 
 Limitations are documented, never hidden. Each one stays here until a change removes it and a measurement shows it.
 
-> **Updated for 0.11.0b2** (December 2026) · **[English](#english)** · **[Español](#español)** · Item numbers are stable: other documents cite them.
+> **Updated for 0.11.0b3** (December 2026) · **[English](#english)** · **[Español](#español)** · Item numbers are stable: other documents cite them.
 
 ---
 

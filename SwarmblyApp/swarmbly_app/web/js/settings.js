@@ -231,6 +231,10 @@ const Settings = (() => {
     const help = t(`setting.${id}.help`, "");
     const save = (v) => {
       if (f.key === "language") return App.setLanguage(v);
+      if (f.key === "privacy.supervision" && v === "automatic") {
+        return Supervision.confirm().then((yes) => (yes
+          ? App.saveConfig(nested(f.key, v)).catch(() => renderTab()) : renderTab()));
+      }
       return App.saveConfig(nested(f.key, v)).then(() => {
         if (["model.multi_model", "profile", "roles.writer.backend",
              "roles.embeddings.backend", "node_roles.corpus.project_id"].includes(f.key)) renderTab();

@@ -507,3 +507,21 @@ def test_tools_ask_in_automatic_too(alone):
     import inspect
     from swarmbly_app import agent_adapter
     assert "supervision" not in inspect.getsource(agent_adapter)
+
+
+def test_nobody_turns_automatic_on_without_reading_its_risks():
+    """The text is in both languages, and every place that offers Automatic
+    goes through it."""
+    import json
+    from pathlib import Path
+
+    import swarmbly_app
+    web = Path(swarmbly_app.__file__).parent / "web"
+    texts = {lang: json.loads((web / "i18n" / f"{lang}.json").read_text(encoding="utf-8"))
+             ["supervision"] for lang in ("en", "es")}
+    assert set(texts["en"]) == set(texts["es"])
+    for text in texts.values():
+        assert len(text["risks"].splitlines()) == len(text["when"].splitlines()) == 4
+    for page in ("chat.js", "settings.js"):
+        assert "Supervision.confirm()" in (web / "js" / page).read_text(encoding="utf-8")
+    assert "Supervision.guide()" in (web / "js" / "wizard.js").read_text(encoding="utf-8")
