@@ -6,6 +6,10 @@ import importlib.util
 import json
 from pathlib import Path
 
+import pytest
+
+pytest.importorskip("numpy", reason="SwarmblyCore needs it")
+
 ROOT = Path(__file__).resolve().parent.parent
 _spec = importlib.util.spec_from_file_location("run_understand", ROOT / "bench" / "run_understand.py")
 ru = importlib.util.module_from_spec(_spec)
