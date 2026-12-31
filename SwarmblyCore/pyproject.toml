@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "swarmbly-v0"
-version = "0.2.0"
+version = "0.2.1"
 description = "V0 coherence-tax harness for the Swarmbly AI protocol: measures the quality cost of fragmenting a prompt and reassembling it locally."
 readme = "README.md"
 requires-python = ">=3.10"

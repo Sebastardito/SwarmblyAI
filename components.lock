@@ -7,7 +7,7 @@
       "folder": "SwarmblyCore",
       "source": "in-tree",
       "package": "swarmbly-v0",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "repository": "https://github.com/Sebastardito/SwarmblyAI",
       "doi": "10.5281/zenodo.21956743"
     },

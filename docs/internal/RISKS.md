@@ -23,6 +23,6 @@
 | R-019 | The installer and the App untested on Python 3.14 and on a clean machine | Failed installs in the beta | Clean installs on each system before the beta (T16.2) | open |
 | R-020 | The SwarmblyLCE history holds about 1.2 GB of adapter weights from R11 | Slow clones of LCE on its own | History kept (pre-registrations and DOIs cite its commits); the README documents a partial clone; the distribution carries LCE without history | accepted |
 | R-021 | The open network between strangers: false nodes, false answers, a saturated relay, illegal content reaching a volunteer | Harm to volunteers and wrong answers | Off by default; trial period, control questions, limits per address, blocking and reporting; legal advice before opening. Several nodes run by one person stay only partly mitigated | open |
-| R-022 | A person approves the text without reading it | Private text leaves | The exact text and who receives it are shown first; a local model can warn too, but it missed 20 to 31 of 80 personal requests in stage 2, so its silence means nothing | open |
+| R-022 | A person approves the text without reading it | Private text leaves | The exact text and who receives it are shown first; a local model can warn too, but it missed 20 to 31 of 80 personal requests in stage 2, so its silence means nothing; in Automatic 3 of 24 new personal requests would have been sent, with the private fact | open |
 
 Updated 29 December 2026.

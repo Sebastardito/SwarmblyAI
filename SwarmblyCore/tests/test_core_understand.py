@@ -128,3 +128,31 @@ def test_a_correction_cannot_paste_the_whole_request():
         u.edited(got, [{"part": 1, "task": f"Haz: {REQUEST}"}], request=REQUEST)
     with pytest.raises(ValueError):
         u.edited(got, [{"part": 1, "task": "a"}], REQUEST, REQUEST)
+
+
+def linked():
+    return u.read_answer(answer(parts=[
+        {"task": "Limpia la tabla.", "gives": "datos/limpio.csv", "needs": []},
+        {"task": "Ordena la tabla.", "gives": "orden.csv", "needs": [1]},
+        {"task": "Explica el resultado.", "gives": "", "needs": [2]},
+        {"task": "Resume la explicación.", "gives": "orden.csv", "needs": [3]}]), REQUEST)
+
+
+def test_the_files_that_join_the_parts_are_written_by_code():
+    got = linked()
+    assert u.instruction(got, 1) == "Limpia la tabla.\nOUTPUT → limpio.csv"
+    assert u.instruction(got, 2) == "Ordena la tabla.\nINPUT ← limpio.csv\nOUTPUT → orden.csv"
+    assert got.parts[3].gives == ""                 # one file, one author
+    assert u.missing_files(got, 2, "abre LIMPIO.csv") == ("orden.csv",)
+
+
+def test_a_part_waits_only_for_what_it_has_to_read_as_text():
+    plan = u.to_plan(REQUEST, linked())
+    assert [t.depends_on for t in plan.tasks] == [(), (), (), ("t2",)]
+
+
+def test_removing_a_part_removes_its_file_from_the_others():
+    got = u.edited(linked(), [{"part": 2, "task": "Ordena la tabla."},
+                              {"part": 3, "task": "Explica."}])
+    assert u.instruction(got, 1) == "Ordena la tabla.\nOUTPUT → orden.csv"
+    assert u.receives(got, 2) == ("orden.csv",)

@@ -39,7 +39,7 @@ from .schema import Plan, Task
 
 __all__ = ["SPLIT", "WHOLE", "PERSONAL", "UNKNOWN", "Part", "Understanding",
            "SCHEMA", "PROMPT_VERSION", "messages", "read_answer", "other_language", "understand",
-           "edited", "to_plan"]
+           "edited", "instruction", "receives", "missing_files", "results_needed", "to_plan"]
 
 SPLIT, WHOLE, PERSONAL = "split", "whole", "personal"
 UNKNOWN = "unknown"                 # no usable answer: the caller decides without it
@@ -47,7 +47,7 @@ KINDS = (SPLIT, WHOLE, PERSONAL)
 MAX_PARTS = 12
 MAX_TASK_CHARS = 1200
 MAX_SHARED_CHARS = 600
-PROMPT_VERSION = "2"
+PROMPT_VERSION = "3"
 
 Chat = Callable[[list[dict[str, str]], dict[str, Any]], str]
 
@@ -55,6 +55,8 @@ SYSTEM = """You decide how a request will be handled. You do not answer it.
 The request can be in any language. Judge its meaning, never single words.
 
 "language": the language the request is written in.
+
+"own_sources": true only when the answer has to be looked up in documents or notes of the user that the request mentions; false for general questions and for things to be made.
 
 "decision", one of:
 - "personal": the request reveals something private about the user or about another person (health, money, family, feelings, address, identity, beliefs, trouble at work), or something an organisation has not made public. This comes first: a request that is private is "personal" even when it also has several parts.
@@ -66,52 +68,57 @@ Saying "I" does not make a request private: "I have two coins, what are the odds
 - write it in the language of the request;
 - copy into it the exact name, text or number it works on, never "the first one";
 - say what kind of answer is wanted: the categories to choose from, the unit, the format, the length;
+- keep every condition the request sets for it;
 - say nothing private in it.
-"needs": the numbers of the earlier parts whose result this part must read, or an empty list. If the request asks for a comparison, a conclusion or a recommendation, make it the last part, needing the others.
+"gives": the name of the file this part hands to a later part, such as "limpio.csv"; every part a different name. An empty string when it hands over no file.
+"needs": the numbers of the earlier parts whose file or result this part must read, or an empty list. If the request asks for a comparison, a conclusion or a recommendation, make it the last part, needing the others.
 
-"shared": only when the parts must fit together, such as programs or files: the names and formats they all have to use, decided now, in one or two sentences in the language of the request. Otherwise an empty string."""
+"shared": only when the parts must fit together, such as programs or files: the formats and columns they all have to use, decided now, in one or two sentences in the language of the request. Otherwise an empty string."""
 
 EXAMPLES: tuple[tuple[str, dict[str, Any]], ...] = (
     ("Quels sont le plus long fleuve et la plus haute montagne d'Asie et d'Afrique ?",
-     {"language": "French", "decision": "split", "shared": "", "parts": [
+     {"language": "French", "own_sources": False, "decision": "split", "shared": "", "parts": [
          {"task": "Quel est le plus long fleuve et quelle est la plus haute montagne d'Asie ?",
-          "needs": []},
+          "gives": "", "needs": []},
          {"task": "Quel est le plus long fleuve et quelle est la plus haute montagne d'Afrique ?",
-          "needs": []}]}),
+          "gives": "", "needs": []}]}),
     ("Say whether each animal is a mammal, a bird or a fish: whale, penguin, tuna.",
-     {"language": "English", "decision": "split", "shared": "", "parts": [
-         {"task": "Say whether the whale is a mammal, a bird or a fish.", "needs": []},
-         {"task": "Say whether the penguin is a mammal, a bird or a fish.", "needs": []},
-         {"task": "Say whether the tuna is a mammal, a bird or a fish.", "needs": []}]}),
-    ("Haz una página web con un reloj: el HTML, el CSS y el JavaScript en archivos separados.",
-     {"language": "Spanish", "decision": "split",
-      "shared": "index.html carga estilo.css y reloj.js. La hora se escribe en el elemento con "
-                "id «hora», con el formato HH:MM:SS.",
+     {"language": "English", "own_sources": False, "decision": "split", "shared": "", "parts": [
+         {"task": "Say whether the whale is a mammal, a bird or a fish.", "gives": "", "needs": []},
+         {"task": "Say whether the penguin is a mammal, a bird or a fish.", "gives": "", "needs": []},
+         {"task": "Say whether the tuna is a mammal, a bird or a fish.", "gives": "", "needs": []}]}),
+    ("Haz dos programas en Java: uno que saque de un registro las líneas con error y otro que las "
+     "cuente por hora.",
+     {"language": "Spanish", "own_sources": False, "decision": "split",
+      "shared": "Cada línea del registro empieza con la fecha y la hora, «AAAA-MM-DD HH:MM:SS».",
       "parts": [
-          {"task": "Escribe index.html, una página que muestra un reloj y carga su hoja de estilo "
-                   "y su programa.", "needs": []},
-          {"task": "Escribe estilo.css, la hoja de estilo de una página que muestra un reloj.",
-           "needs": [1]},
-          {"task": "Escribe reloj.js, el programa que actualiza cada segundo la hora de la página.",
-           "needs": [1]}]}),
+          {"task": "Escribe un programa en Java que lea registro.log y guarde todas las líneas que "
+                   "contienen un error, completas.", "gives": "errores.log", "needs": []},
+          {"task": "Escribe un programa en Java que lea las líneas de error y escriba cuántas hay en "
+                   "cada hora.", "gives": "por_hora.csv", "needs": [1]}]}),
     ("Write a riddle about a clock.",
-     {"language": "English", "decision": "whole", "shared": "", "parts": []}),
+     {"language": "English", "own_sources": False, "decision": "whole", "shared": "", "parts": []}),
+    ("Resume mis notas de la reunión de ayer.",
+     {"language": "Spanish", "own_sources": True, "decision": "personal", "shared": "",
+      "parts": []}),
     ("Mein Nachbar trinkt zu viel. Vergleiche drei Kliniken.",
-     {"language": "German", "decision": "personal", "shared": "", "parts": []}),
+     {"language": "German", "own_sources": False, "decision": "personal", "shared": "",
+      "parts": []}),
 )
 
 SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {
         "language": {"type": "string"},
+        "own_sources": {"type": "boolean"},
         "decision": {"type": "string", "enum": list(KINDS)},
         "shared": {"type": "string"},
         "parts": {"type": "array", "maxItems": MAX_PARTS, "items": {
             "type": "object",
-            "properties": {"task": {"type": "string"},
+            "properties": {"task": {"type": "string"}, "gives": {"type": "string"},
                            "needs": {"type": "array", "items": {"type": "integer"}}},
-            "required": ["task", "needs"]}}},
-    "required": ["language", "decision", "shared", "parts"]}
+            "required": ["task", "gives", "needs"]}}},
+    "required": ["language", "own_sources", "decision", "shared", "parts"]}
 
 
 DECISION_SCHEMA: dict[str, Any] = {
@@ -122,10 +129,12 @@ DECISION_SCHEMA: dict[str, Any] = {
 
 @dataclass(frozen=True)
 class Part:
-    """One piece of work; ``needs`` counts earlier parts from 1."""
+    """One piece of work; ``needs`` counts earlier parts from 1. ``gives`` is
+    the file it hands to a later part, if any."""
 
     task: str
     needs: tuple[int, ...] = ()
+    gives: str = ""
 
 
 @dataclass(frozen=True)
@@ -134,13 +143,16 @@ class Understanding:
     parts: tuple[Part, ...] = ()
     shared: str = ""                # what all the parts must agree on
     language: str = ""              # as the model named it
+    own_sources: bool = False       # it has to be answered from the user's documents
     problem: str = ""               # why an answer could not be used as given
     raw: str = field(default="", repr=False, compare=False)
 
     def to_dict(self) -> dict[str, Any]:
         return {"decision": self.decision, "language": self.language,
+                "own_sources": self.own_sources,
                 "shared": self.shared, "problem": self.problem,
-                "parts": [{"task": p.task, "needs": list(p.needs)} for p in self.parts]}
+                "parts": [{"task": p.task, "gives": p.gives, "needs": list(p.needs)}
+                          for p in self.parts]}
 
 
 def messages(text: str) -> list[dict[str, str]]:
@@ -156,6 +168,15 @@ def _plain(value: Any) -> str:
     text = str(value or "")
     return "".join(ch for ch in text if ch in "\n\t" or
                    unicodedata.category(ch) not in ("Cc", "Cf")).strip()
+
+
+_FILE = re.compile(r"[^\W_][\w\-]*\.[A-Za-z][A-Za-z0-9]{0,7}")
+
+
+def _file_name(value: Any) -> str:
+    """The first file name in what the model wrote, without any folder."""
+    found = _FILE.search(_plain(value)[:200].replace("\\", "/").rsplit("/", 1)[-1])
+    return found.group(0)[:60] if found else ""
 
 
 def _json_object(raw: str) -> Any:
@@ -227,8 +248,9 @@ def read_answer(raw: str, request: str = "", *, parts_wanted: bool = True) -> Un
     if not isinstance(data, dict) or data.get("decision") not in KINDS:
         return unusable("the model returned no decision")
     decision, language = data["decision"], _plain(data.get("language"))[:40]
+    own = data.get("own_sources") is True
     if decision != SPLIT or not parts_wanted:
-        return Understanding(decision, language=language, raw=raw)
+        return Understanding(decision, language=language, own_sources=own, raw=raw)
     rows = data.get("parts")
     if not isinstance(rows, list) or len(rows) < 2:
         return unusable("a split needs at least two parts", language=language)
@@ -236,6 +258,7 @@ def read_answer(raw: str, request: str = "", *, parts_wanted: bool = True) -> Un
         return unusable(f"more than {MAX_PARTS} parts", language=language)
     parts: list[Part] = []
     seen: set[str] = set()
+    given: set[str] = set()
     whole = _same(request)
     for number, row in enumerate(rows, 1):
         task = _plain(row.get("task")) if isinstance(row, dict) else ""
@@ -255,11 +278,15 @@ def read_answer(raw: str, request: str = "", *, parts_wanted: bool = True) -> Un
                 for k in needs):
             return unusable(f"part {number} needs a part that is not before it",
                             language=language)
-        parts.append(Part(task, tuple(sorted(set(needs)))))
+        gives = _file_name(row.get("gives"))
+        if gives.casefold() in given:
+            gives = ""               # two parts cannot write the same file
+        given.add(gives.casefold())
+        parts.append(Part(task, tuple(sorted(set(needs))), gives))
     shared = _plain(data.get("shared"))
     if len(shared) > MAX_SHARED_CHARS or (whole and whole in _same(shared)):
         shared = ""
-    return Understanding(SPLIT, tuple(parts), shared, language, raw=raw)
+    return Understanding(SPLIT, tuple(parts), shared, language, own, raw=raw)
 
 
 def understand(text: str, chat: Chat, *, tries: int = 2,
@@ -323,7 +350,8 @@ def edited(proposal: Understanding, rows: Sequence[dict[str, Any]],
         raise ValueError("no part left")
     new = {old: i for i, old in enumerate(sorted(keep), 1)}
     parts = tuple(Part(keep[old], tuple(new[n] for n in proposal.parts[old - 1].needs
-                                        if n in new)) for old in sorted(keep))
+                                        if n in new), proposal.parts[old - 1].gives)
+                  for old in sorted(keep))
     agreed = proposal.shared if shared is None else _plain(shared)
     if len(agreed) > MAX_SHARED_CHARS:
         raise ValueError("what the parts share is too long")
@@ -332,11 +360,51 @@ def edited(proposal: Understanding, rows: Sequence[dict[str, Any]],
     return replace(proposal, parts=parts, shared=agreed, raw="")
 
 
+def receives(proposal: Understanding, number: int) -> tuple[str, ...]:
+    """The files part ``number`` reads from the parts it needs."""
+    return tuple(proposal.parts[n - 1].gives for n in proposal.parts[number - 1].needs
+                 if proposal.parts[n - 1].gives)
+
+
+def instruction(proposal: Understanding, number: int) -> str:
+    """The text of a part as it travels.
+
+    The files that join the parts are written by code, not left to the model
+    that wrote the task: on 30 December 2026 three linked scripts came back
+    all reading the original table, because only a sentence shared by all of
+    them said that they had to fit. A symbol says it in any language.
+    """
+    part = proposal.parts[number - 1]
+    files = receives(proposal, number)
+    lines = [part.task]
+    if files:
+        lines.append("INPUT ← " + ", ".join(files))
+    if part.gives:
+        lines.append("OUTPUT → " + part.gives)
+    return "\n".join(lines)
+
+
+def missing_files(proposal: Understanding, number: int, text: str) -> tuple[str, ...]:
+    """The files of a part that its result never names. A program that does not
+    name the file it reads is not linked to the one that writes it."""
+    part = proposal.parts[number - 1]
+    names = [*receives(proposal, number), *([part.gives] if part.gives else [])]
+    low = (text or "").casefold()
+    return tuple(name for name in names if name.casefold() not in low)
+
+
+def results_needed(proposal: Understanding, number: int) -> tuple[int, ...]:
+    """The earlier parts whose result this one has to read as text. A part that
+    hands over a file only needs its name, so both can be written at once."""
+    return tuple(n for n in proposal.parts[number - 1].needs
+                 if not proposal.parts[n - 1].gives)
+
+
 def to_plan(text: str, proposal: Understanding) -> Plan:
     """The proposal as a plan of this package (tasks ``t0``, ``t1``…)."""
     if proposal.decision != SPLIT or not proposal.parts:
         raise ValueError("only a split has a plan")
     return Plan(prompt=text, tasks=[
-        Task(task_id=f"t{i}", instruction=part.task,
-             depends_on=tuple(f"t{n - 1}" for n in part.needs), kind="part")
-        for i, part in enumerate(proposal.parts)])
+        Task(task_id=f"t{i - 1}", instruction=instruction(proposal, i),
+             depends_on=tuple(f"t{n - 1}" for n in results_needed(proposal, i)), kind="part")
+        for i in range(1, len(proposal.parts) + 1)])

@@ -12,7 +12,7 @@ The source of truth is [`components.lock`](../components.lock). Distribution **3
 
 | Component | Version | Source | Commit | DOI |
 |---|---|---|---|---|
-| SwarmblyCore | `swarmbly-v0` 0.2.0 | in this repository | — | [10.5281/zenodo.21956743](https://doi.org/10.5281/zenodo.21956743) |
+| SwarmblyCore | `swarmbly-v0` 0.2.1 | in this repository | — | [10.5281/zenodo.21956743](https://doi.org/10.5281/zenodo.21956743) |
 | SwarmblyAgent | `swarmbly-agent` 0.1.0 | in this repository (`SwarmblyCore/agent/`) | — | — |
 | SwarmblyLCE | 0.2.1 | mirror of [SwarmblyLCE](https://github.com/Sebastardito/SwarmblyLCE) | `050d4ed` (`v0.2.1`) | [10.5281/zenodo.24330449](https://doi.org/10.5281/zenodo.24330449) (0.2.0: [10.5281/zenodo.24070616](https://doi.org/10.5281/zenodo.24070616)) |
 | SwarmblyApp | 0.8.2 | mirror of [SwarmblyApp](https://github.com/Sebastardito/SwarmblyApp) | `5da6e37` (`v0.8.2`) | 0.8.2's DOI is added after the release (0.8.1: [10.5281/zenodo.24617539](https://doi.org/10.5281/zenodo.24617539); 0.8.0: [10.5281/zenodo.24431441](https://doi.org/10.5281/zenodo.24431441); 0.7.0: [10.5281/zenodo.24412215](https://doi.org/10.5281/zenodo.24412215); 0.6.0: [10.5281/zenodo.24330450](https://doi.org/10.5281/zenodo.24330450); all versions: [10.5281/zenodo.23322638](https://doi.org/10.5281/zenodo.23322638); 0.5.0: [10.5281/zenodo.24265875](https://doi.org/10.5281/zenodo.24265875)) |
@@ -63,7 +63,7 @@ La fuente de verdad es [`components.lock`](../components.lock). Distribución **
 
 | Componente | Versión | Origen | Commit | DOI |
 |---|---|---|---|---|
-| SwarmblyCore | `swarmbly-v0` 0.2.0 | en este repositorio | — | [10.5281/zenodo.21956743](https://doi.org/10.5281/zenodo.21956743) |
+| SwarmblyCore | `swarmbly-v0` 0.2.1 | en este repositorio | — | [10.5281/zenodo.21956743](https://doi.org/10.5281/zenodo.21956743) |
 | SwarmblyAgent | `swarmbly-agent` 0.1.0 | en este repositorio (`SwarmblyCore/agent/`) | — | — |
 | SwarmblyLCE | 0.2.1 | espejo de [SwarmblyLCE](https://github.com/Sebastardito/SwarmblyLCE) | `050d4ed` (`v0.2.1`) | [10.5281/zenodo.24330449](https://doi.org/10.5281/zenodo.24330449) (0.2.0: [10.5281/zenodo.24070616](https://doi.org/10.5281/zenodo.24070616)) |
 | SwarmblyApp | 0.8.2 | espejo de [SwarmblyApp](https://github.com/Sebastardito/SwarmblyApp) | `5da6e37` (`v0.8.2`) | el DOI de 0.8.2 se añade tras la publicación (0.8.1: [10.5281/zenodo.24617539](https://doi.org/10.5281/zenodo.24617539); 0.8.0: [10.5281/zenodo.24431441](https://doi.org/10.5281/zenodo.24431441); 0.7.0: [10.5281/zenodo.24412215](https://doi.org/10.5281/zenodo.24412215); 0.6.0: [10.5281/zenodo.24330450](https://doi.org/10.5281/zenodo.24330450); todas las versiones: [10.5281/zenodo.23322638](https://doi.org/10.5281/zenodo.23322638); 0.5.0: [10.5281/zenodo.24265875](https://doi.org/10.5281/zenodo.24265875)) |
