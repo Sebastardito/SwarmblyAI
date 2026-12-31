@@ -46,7 +46,7 @@ PYTHON_DEPS: list[tuple[str, str, str, str, bool]] = [
 ]
 PINS = {
     "swarmbly-v0": "480fa1b1fd1f4a31a2fefdfa0f4375d2777d9008",
-    "swarmbly-lce": "b659ac4d77b42d186609799f925520837db94bb3",
+    "swarmbly-lce": "050d4ed0503431b1d46ba02a38997692ba0d4768",
 }
 OLLAMA_URL = "http://127.0.0.1:11434"
 
