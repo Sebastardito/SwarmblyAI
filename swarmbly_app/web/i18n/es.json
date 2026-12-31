@@ -1250,7 +1250,7 @@
   },
   "privacy__supervision": {
    "label": "Supervisión",
-   "help": "Manual pregunta antes de cada paso que saca algo de esta computadora. Automática da esos pasos sin preguntar. Herramientas, código, memoria y descargas preguntan en las dos."
+   "help": "Manual pregunta antes de cada paso que saca algo de esta computadora. Automática da esos pasos sin preguntar, así que puede salir texto personal sin que lo veas: usa Manual para lo que trate de ti, de otra persona o de un trabajo que aún no es público. Herramientas, código, memoria y descargas preguntan en las dos."
   },
   "privacy__public_lookup_consent": {
    "label": "Preguntar antes de consultar nombres",
@@ -2115,19 +2115,28 @@
   }
  },
  "supervision": {
+  "riskTitle": "Qué puede pasar en Automática",
+  "risks": "Tus círculos reciben partes de tus peticiones que tú no has leído, y quien usa esas computadoras podría leerlas y guardarlas.\nLa app deja aquí lo que reconoce como personal, pero no lo reconoce todo: en nuestras pruebas, al mejor modelo se le escaparon 4 de 24 peticiones personales, y a otro, 9.\nLas fuentes públicas y los buscadores pueden recibir palabras de tu pregunta.\nLo que ya salió no se puede recuperar.",
+  "whenTitle": "Usa Manual cuando tu mensaje trate de",
+  "when": "Tu salud, tu dinero, tu dirección, tus creencias o tus relaciones.\nOtra persona, con o sin su nombre.\nTu trabajo, si aún no es público: un acuerdo, un despido, un resultado, un cliente.\nCualquier cosa que no dirías en voz alta delante de tu círculo.",
+  "whenRule": "Automática va bien para preguntas públicas: datos, comparaciones, traducciones, código sin datos reales. Si dudas, Manual: ves cada parte y puedes corregirla o quitarla antes de que salga.",
+  "whenLink": "¿Cuándo usar Manual?",
+  "confirmTitle": "Antes de activar Automática",
+  "keepManual": "Seguir en Manual",
+  "useAutomatic": "Lo entiendo, usar Automática",
   "label": "Supervisión",
   "manual": "Manual",
   "automatic": "Automática",
   "manualAdds": "pregunta antes de cada paso",
   "automaticAdds": "da todos los pasos sin preguntar",
   "manualNote": "Ves el texto exacto antes de que vaya a otra computadora, los nombres antes de consultarlos y la búsqueda antes de hacerla.",
-  "automaticNote": "Consulta, busca en internet y reparte partes entre tus círculos para llegar a la respuesta mejor respaldada que pueda. Puede salir texto personal sin que lo veas: la app reconoce poco. El recibo de cada respuesta dice qué salió.",
+  "automaticNote": "Consulta, busca en internet y envía partes de tus peticiones a tus círculos para llegar a la respuesta mejor respaldada que pueda. Puede salir texto personal sin que lo veas. El recibo de cada respuesta dice qué salió.",
   "always": "En las dos, la app pregunta antes de usar herramientas, ejecutar código, guardar en la memoria o descargar. Mientras tu nivel de privacidad sea LOCAL, ninguna parte de una petición va a otras computadoras; las consultas públicas y las búsquedas siguen esta elección.",
   "manualToast": "Manual: la app preguntará antes de cada paso.",
-  "automaticToast": "Automática: la app buscará y compartirá sin preguntar. Lo que escribas puede salir sin que lo veas.",
+  "automaticToast": "Automática: la app buscará y compartirá sin preguntar. Para algo personal, cambia antes a Manual.",
   "lookupAsk": "Preguntar siempre",
   "lookupPersonal": "Solo si trata de mí o de mis documentos",
   "lookupAlways": "No preguntar nunca",
-  "hint": "Supervisión automática: no preguntará antes."
+  "hint": "Supervisión automática: no preguntará antes. Para algo personal, cambia a Manual."
  }
 }

@@ -2,7 +2,7 @@
 
 How to use Swarmbly App once it is running. Installing it is in [INSTALL.md](INSTALL.md), or, for the whole distribution, in the [Swarmbly AI installer](https://github.com/Sebastardito/SwarmblyAI/blob/main/docs/INSTALL.md).
 
-> **Updated for 0.11.0b2** (December 2026) · **[English](#english)** · **[Español](#español)** · What is partial or unmeasured: [Known limitations](LIMITATIONS.md).
+> **Updated for 0.11.0b3** (December 2026) · **[English](#english)** · **[Español](#español)** · What is partial or unmeasured: [Known limitations](LIMITATIONS.md).
 
 ---
 
@@ -116,7 +116,16 @@ Swarmbly never sends your question to a search engine on its own.
 | What the app recognises as personal or sensitive | Stays here; public lookups are asked | Stays here; public lookups are offered, not made |
 | Tools, code, saving to memory, downloads | Asks | Asks |
 
-Automatic aims at the best supported answer without interrupting you. The price: the app misses a good part of personal text ([limitation 55](LIMITATIONS.md)), so some can leave without you seeing it. An answer in which it took a step by itself carries the *automatic* label, and its receipt says what left. A yes or a no covers one question only.
+Automatic aims at the best supported answer without interrupting you. The price: parts of your requests go to your circles without you reading them. The app keeps here what it recognises as personal, but it misses some ([limitation 55](LIMITATIONS.md)), and what has left cannot be called back. The app says so before it turns Automatic on.
+
+| Use Manual for | Automatic suits |
+|---|---|
+| Your health, money, address, beliefs or relationships | Facts and public figures |
+| Another person, with or without their name | Comparisons and explanations |
+| Work that is not public yet: a deal, a dismissal, a result, a client | Translations and texts about public subjects |
+| Anything you would not say aloud in front of your circle | Code without real data |
+
+If in doubt, Manual: you see each part and can correct or remove it. Change it next to the message box **before** sending. An answer in which it took a step by itself carries the *automatic* label, and its receipt says what left. A yes or a no covers one question only.
 
 ### 4. Explore processing
 
@@ -364,7 +373,16 @@ Swarmbly nunca envía tu pregunta a un buscador por su cuenta.
 | Lo que la app reconoce como personal o sensible | Se queda aquí; las consultas públicas se preguntan | Se queda aquí; las consultas públicas se ofrecen, no se hacen |
 | Herramientas, código, guardar en la memoria, descargas | Pregunta | Pregunta |
 
-Automática busca la respuesta mejor respaldada sin interrumpirte. El precio: a la app se le escapa buena parte del texto personal ([limitación 55](LIMITATIONS.md)), así que puede salir algo sin que lo veas. Una respuesta en la que dio un paso por su cuenta lleva la etiqueta *automática*, y su recibo dice qué salió. Un sí o un no vale para una sola pregunta.
+Automática busca la respuesta mejor respaldada sin interrumpirte. El precio: partes de tus peticiones van a tus círculos sin que las leas. La app deja aquí lo que reconoce como personal, pero se le escapa una parte ([limitación 55](LIMITATIONS.md)), y lo que ya salió no se puede recuperar. La app lo dice antes de activar Automática.
+
+| Usa Manual para | Automática va bien para |
+|---|---|
+| Tu salud, tu dinero, tu dirección, tus creencias o tus relaciones | Datos y cifras públicas |
+| Otra persona, con o sin su nombre | Comparaciones y explicaciones |
+| Un trabajo que aún no es público: un acuerdo, un despido, un resultado, un cliente | Traducciones y textos sobre temas públicos |
+| Cualquier cosa que no dirías en voz alta delante de tu círculo | Código sin datos reales |
+
+Si dudas, Manual: ves cada parte y puedes corregirla o quitarla. Cámbialo junto al cuadro de mensaje **antes** de enviar. Una respuesta en la que dio un paso por su cuenta lleva la etiqueta *automática*, y su recibo dice qué salió. Un sí o un no vale para una sola pregunta.
 
 ### 4. Explorar el procesamiento
 

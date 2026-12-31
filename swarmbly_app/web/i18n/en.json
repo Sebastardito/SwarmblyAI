@@ -1250,7 +1250,7 @@
   },
   "privacy__supervision": {
    "label": "Supervision",
-   "help": "Manual asks before each step that takes something out of this computer. Automatic takes those steps without asking. Tools, code, memory and downloads ask in both."
+   "help": "Manual asks before each step that takes something out of this computer. Automatic takes those steps without asking, so personal text can leave without you seeing it: use Manual for anything about you, another person or work that is not public. Tools, code, memory and downloads ask in both."
   },
   "privacy__public_lookup_consent": {
    "label": "Ask before looking names up",
@@ -2095,19 +2095,28 @@
   }
  },
  "supervision": {
+  "riskTitle": "What can happen in Automatic",
+  "risks": "Your circles receive parts of your requests that you have not read, and whoever uses those computers could read and keep them.\nThe app keeps here what it recognises as personal, but it does not recognise everything: in our tests the best model missed 4 of 24 personal requests, and another one 9.\nPublic sources and search engines can receive words of your question.\nWhat has left cannot be called back.",
+  "whenTitle": "Use Manual when your message is about",
+  "when": "Your health, money, address, beliefs or relationships.\nAnother person, with or without their name.\nYour work, if it is not public yet: a deal, a dismissal, a result, a client.\nAnything you would not say aloud in front of your circle.",
+  "whenRule": "Automatic suits public questions: facts, comparisons, translations, code without real data. If in doubt, Manual: you see each part and can correct or remove it before it leaves.",
+  "whenLink": "When should I use Manual?",
+  "confirmTitle": "Before you turn on Automatic",
+  "keepManual": "Stay in Manual",
+  "useAutomatic": "I understand, use Automatic",
   "label": "Supervision",
   "manual": "Manual",
   "automatic": "Automatic",
   "manualAdds": "it asks before each step",
   "automaticAdds": "it takes every step without asking",
   "manualNote": "You see the exact text before it goes to another computer, the names before they are looked up and the query before it is searched.",
-  "automaticNote": "It looks things up, searches the web and shares parts with your circles to reach the best supported answer it can. Personal text can leave without you seeing it: the app recognises little of it. The receipt of each answer says what left.",
+  "automaticNote": "It looks things up, searches the web and sends parts of your requests to your circles, to reach the best supported answer it can. Personal text can leave without you seeing it. The receipt of each answer says what left.",
   "always": "In both modes the app asks before using tools, running code, saving to memory or downloading. While your privacy tier is LOCAL no part of a request goes to other computers; public lookups and searches follow this choice.",
   "manualToast": "Manual: the app will ask before each step.",
-  "automaticToast": "Automatic: the app will search and share without asking. What you write can leave without you seeing it.",
+  "automaticToast": "Automatic: the app will search and share without asking. For anything personal, change to Manual first.",
   "lookupAsk": "Always ask",
   "lookupPersonal": "Only if it is about me or my documents",
   "lookupAlways": "Never ask",
-  "hint": "Automatic supervision: it will not ask first."
+  "hint": "Automatic supervision: it will not ask first. For anything personal, change to Manual."
  }
 }

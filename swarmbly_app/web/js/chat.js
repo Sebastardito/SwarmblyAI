@@ -92,6 +92,10 @@ const Chat = (() => {
       { value: "manual", label: t("supervision.manual") },
       { value: "automatic", label: t("supervision.automatic") }], supervisionMode(),
       async (value) => {
+        if (value === "automatic" && !(await Supervision.confirm())) {
+          els.supervision.value = supervisionMode();
+          return;
+        }
         try {
           await App.saveConfig({ "privacy.supervision": value }, { quiet: true });
           updateHint();
@@ -556,7 +560,11 @@ const Chat = (() => {
     if (mode === "local" && cfg.model?.multi_model) key = "chat.hint.localMulti";
     if (mode !== "local" && (cfg.privacy?.tier || "LOCAL") === "LOCAL") key = "chat.hint.tierLocal";
     if (team) key = "chat.hint.team";
-    els.hint.textContent = t(key) + (supervisionMode() === "automatic" ? ` ${t("supervision.hint")}` : "");
+    els.hint.textContent = t(key);
+    if (supervisionMode() === "automatic") {
+      els.hint.append(` ${t("supervision.hint")} `,
+        button(t("supervision.whenLink"), () => Supervision.show(), "ghost small"));
+    }
     updateAuthorButton();
   }
 

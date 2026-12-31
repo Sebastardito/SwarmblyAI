@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.11.0b3 — Automatic says what it risks (31 December 2026)
+
+Automatic keeps sending the parts of a request to your circles without asking,
+by decision of the maintainer, taken after a test where 3 of 24 invented
+personal requests would have left with the private fact in them. So whoever
+turns it on must know:
+
+- **Before it turns on**, next to the message box or in Settings, a dialog says
+  what can happen and when to use Manual. The first setup shows the same text.
+- **While it is on**, a line under the message box says to change to Manual for
+  anything personal, with the list one click away.
+- The user guide has the same list, with what suits each mode.
+
 ## 0.11.0b2 — What the first real run showed (31 December 2026)
 
 The maintainer tried 0.11.0b1 on his two computers. Two of three requests were

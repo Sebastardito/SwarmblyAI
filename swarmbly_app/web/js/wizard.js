@@ -161,6 +161,7 @@ const Wizard = (() => {
           h("span.level-adds", h("strong", t(`supervision.${mode}`)), " — ", t(`supervision.${mode}Adds`)),
           h("span.muted", t(`supervision.${mode}Note`))));
       }
+      if (answers.supervision === "automatic") list.appendChild(Supervision.guide());
     };
     paint();
     body.appendChild(list);
