@@ -14,7 +14,7 @@ Chat with the models on your own computer, over your own documents, with the pub
 <a href="https://github.com/Sebastardito/SwarmblyApp/actions/workflows/tests.yml"><img alt="Tests" src="https://github.com/Sebastardito/SwarmblyApp/actions/workflows/tests.yml/badge.svg"></a>
 <a href="LICENSE"><img alt="Licence: AGPL-3.0-or-later" src="https://img.shields.io/badge/licence-AGPL--3.0--or--later-2b6f4a"></a>
 <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3cc8dc">
-<img alt="Version 0.11.0b3, beta" src="https://img.shields.io/badge/version-0.11.0b3%20beta-e9b949">
+<img alt="Version 0.11.0b4, beta" src="https://img.shields.io/badge/version-0.11.0b4%20beta-e9b949">
 <a href="https://doi.org/10.5281/zenodo.23322638"><img alt="DOI" src="https://zenodo.org/badge/DOI/10.5281/zenodo.23322638.svg"></a>
 <a href="https://buymeacoffee.com/swarmbly"><img alt="Buy Me a Coffee" src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support%20Swarmbly-FFDD00?logo=buymeacoffee&logoColor=black"></a>
 </p>
@@ -187,7 +187,7 @@ The preview's workers answer with canned text, listen on loopback only and are n
 | [SwarmblyLCE](https://github.com/Sebastardito/SwarmblyLCE) | Local Cognitive Extension: memory that stays on your device; the App uses level C1 | 0.2.1 |
 | **SwarmblyApp** | Desktop client, network layer, local interface, observability | 0.8.2 released; 0.9.0 here |
 
-Installed on its own, the App pins SwarmblyCore (`swarmbly-v0` at `b8beee2`) and SwarmblyLCE (`v0.2.1`, `050d4ed`) as packages and never copies their code; the distribution installs the versions tested together ([`components.lock`](https://github.com/Sebastardito/SwarmblyAI/blob/main/components.lock)).
+Installed on its own, the App pins SwarmblyCore (`swarmbly-v0` at `8afd4bc`) and SwarmblyLCE (`v0.2.1`, `050d4ed`) as packages and never copies their code; the distribution installs the versions tested together ([`components.lock`](https://github.com/Sebastardito/SwarmblyAI/blob/main/components.lock)).
 
 ### Honesty is a feature
 
@@ -367,7 +367,7 @@ Los trabajadores de la vista previa responden con texto fijo, escuchan solo en e
 | [SwarmblyLCE](https://github.com/Sebastardito/SwarmblyLCE) | Extensión Cognitiva Local: memoria que se queda en tu dispositivo; la App usa el nivel C1 | 0.2.1 |
 | **SwarmblyApp** | Cliente de escritorio, capa de red, interfaz local, observabilidad | 0.8.2 publicada; 0.9.0 aquí |
 
-Instalada sola, la App fija SwarmblyCore (`swarmbly-v0` en `b8beee2`) y SwarmblyLCE (`v0.2.1`, `050d4ed`) como paquetes y nunca copia su código; la distribución instala las versiones probadas juntas ([`components.lock`](https://github.com/Sebastardito/SwarmblyAI/blob/main/components.lock)).
+Instalada sola, la App fija SwarmblyCore (`swarmbly-v0` en `8afd4bc`) y SwarmblyLCE (`v0.2.1`, `050d4ed`) como paquetes y nunca copia su código; la distribución instala las versiones probadas juntas ([`components.lock`](https://github.com/Sebastardito/SwarmblyAI/blob/main/components.lock)).
 
 ### La honestidad es una función
 

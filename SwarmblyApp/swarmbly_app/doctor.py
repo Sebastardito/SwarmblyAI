@@ -41,11 +41,11 @@ PYTHON_DEPS: list[tuple[str, str, str, str, bool]] = [
     ("cryptography", "cryptography", "41", "Ed25519 identity and TLS certificates", True),
     ("zeroconf", "zeroconf", "0.132", "mDNS discovery of other Swarmbly nodes", True),
     ("numpy", "numpy", "1.24", "embeddings and alignment (via swarmbly-v0)", True),
-    ("swarmbly_v0", "swarmbly-v0", "0.2.1", "SwarmblyAI protocol engine (pinned)", True),
+    ("swarmbly_v0", "swarmbly-v0", "0.2.2", "SwarmblyAI protocol engine (pinned)", True),
     ("swarmbly_lce", "swarmbly-lce", "0.1.0", "Local Cognitive Extension (pinned)", True),
 ]
 PINS = {
-    "swarmbly-v0": "b8beee2b983be45766cd92a1041d8993799c9cd6",
+    "swarmbly-v0": "8afd4bc4ca6e6d76f7b617b2e9f6dc20661d63ab",
     "swarmbly-lce": "050d4ed0503431b1d46ba02a38997692ba0d4768",
 }
 OLLAMA_URL = "http://127.0.0.1:11434"

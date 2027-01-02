@@ -215,7 +215,7 @@ PARTS = [("Capital de Perú", "Lima, 10 millones"), ("Capital de Kenia", "Nairob
 
 def final(text, parts=PARTS):
     model = Scripted(SPLIT, final=text)
-    return understanding.final_answer("Dame las dos capitales", parts, [], "Spanish", model, "m", 500)
+    return understanding.final_answer("Dame las dos capitales", parts, [], [], "es", model, "m", 500)
 
 
 def test_the_answer_is_written_from_the_results():
@@ -259,7 +259,7 @@ def test_without_a_model_the_older_rules_decide():
 def test_a_final_answer_that_was_cut_off_is_not_used():
     model = Scripted(SPLIT, final="Lima tiene 10 millones y Nairobi 4,4 mill")
     model.finish = "length"
-    answer, report = understanding.final_answer("Dame las dos", PARTS, [], "", model, "m", 4000)
+    answer, report = understanding.final_answer("Dame las dos", PARTS, [], [], "", model, "m", 4000)
     assert report["by"] == "joined" and "4,4 millones" in answer
 
 
@@ -367,7 +367,7 @@ def test_a_project_with_other_documents_does_not_stop_the_split(pair, monkeypatc
     assert done["meta"].get("local_reason") == understanding.OWN_SOURCES, done
 
 
-LINKED = {"language": "Spanish", "own_sources": False, "decision": "split",
+LINKED = {"language": "es", "own_sources": False, "decision": "split", "programs": True,
           "shared": "CSV con cabecera.", "parts": [
               {"task": "Escribe un script que rellene los huecos.", "gives": "limpio.csv", "needs": []},
               {"task": "Escribe un script que ordene la tabla.", "gives": "orden.csv", "needs": [1]}]}
@@ -387,12 +387,12 @@ def test_linked_programs_travel_with_the_files_that_join_them(pair):
             return got
         model.stream_chat = stream
     conv, mid, card = ask(member, REQUEST)
-    assert card["proposal"]["parts"][1]["gives"] == "orden.csv"
+    assert card["proposal"]["parts"][0]["gives"] == "limpio.csv"
     member.chat.answer_send(conv, mid, card["id"], True)
     done = finished(member, conv, mid)
     parts = done["meta"]["swarm"]["parts"]
     assert [(p["reads"], p["gives"], p["unlinked"]) for p in parts] == [
-        ([], "limpio.csv", []), (["limpio.csv"], "orden.csv", [])]
+        ([], "limpio.csv", []), (["limpio.csv"], "", [])]
     # the file name is enough: nobody waits for, or receives, the other program
     assert {p["here"] for p in parts} == {True, False}
     assert all(not packet.get("predecessors") for packet in sent)
@@ -405,7 +405,7 @@ def test_a_program_that_does_not_name_its_files_is_asked_again_and_marked(pair):
     conv, mid, card = ask(member, REQUEST)
     member.chat.answer_send(conv, mid, card["id"], True)
     swarm = finished(member, conv, mid)["meta"]["swarm"]
-    assert swarm["parts"][1]["unlinked"] == ["limpio.csv", "orden.csv"]
+    assert swarm["parts"][1]["unlinked"] == ["limpio.csv"]
     assert swarm["rejected_quality"] >= 1
 
 
@@ -436,3 +436,129 @@ def test_the_measured_model_reads_when_it_is_there_and_fits(installed, ram, chos
         def list_models(self):
             return installed
     assert understanding.reader_model(chosen, "qwen2.5:7b", Listing(), ram) == expected
+
+
+# -- facts for each part (0.11.0b4) --------------------------------------------------------
+def wikidata(calls):
+    """A tiny Wikidata: one country, its population twice, its capital."""
+    def row(value, rank="normal", **qualifiers):
+        kind = "wikibase-item" if "id" in value else "quantity"
+        return {"rank": rank, "mainsnak": {"snaktype": "value", "datatype": kind,
+                                           "datavalue": {"value": value}},
+                "qualifiers": {k: [{"datavalue": {"value": {"time": v}}}]
+                               for k, v in qualifiers.items()}}
+    country = {"labels": {"es": {"value": "Kenia"}}, "claims": {
+        "P1082": [row({"amount": "+48000000", "unit": "1"}, "preferred", P585="+2017-00-00"),
+                  row({"amount": "+56000000", "unit": "1"}, P585="+2024-00-00")],
+        "P6343": [row({"amount": "+38000000", "unit": "1"}, P585="+2022-00-00")],
+        "P36": [row({"id": "Q9"}, P582="+1905-00-00"), row({"id": "Q3870"})]}}
+    names = {"P1082": ("población", ["habitantes"]), "P6343": ("población rural", []),
+             "P36": ("capital", []), "Q3870": ("Nairobi", [])}
+
+    def fetch(url, _timeout, _agent):
+        from urllib.parse import parse_qs, urlsplit
+
+        from swarmbly_app import egress
+        egress.record_public_query(url, provider="www.wikidata.org")
+        q = {k: v[0] for k, v in parse_qs(urlsplit(url).query).items()}
+        calls.append(q)
+        if q["action"] == "wbsearchentities":
+            body = {"search": [{"id": "Q114"}] if q["search"] == "Kenia" else []}
+        elif "claims" in q["props"]:
+            body = {"entities": {"Q114": country}}
+        else:
+            body = {"entities": {i: {"labels": {"es": {"value": names[i][0]}},
+                                     "aliases": {"es": [{"value": a} for a in names[i][1]]}}
+                                 for i in q["ids"].split("|")}}
+        egress.learn_public(json.dumps({**body, "ids": [{"id": i} for i in names]}))
+        return body
+    return fetch
+
+
+FACTS = {"language": "es", "own_sources": False, "decision": "split", "programs": False,
+         "shared": "", "parts": [
+             {"task": "Indica la capital y la población de Kenia.", "about": "Kenia",
+              "gives": "kenia.txt", "needs": []},
+             {"task": "Explica cómo aísla la lana.", "about": "", "gives": "", "needs": []}]}
+
+
+def test_the_newest_statement_is_taken_and_only_what_is_asked():
+    from types import SimpleNamespace
+
+    from swarmbly_app.engine import factsheet
+    part = SimpleNamespace(about="Kenia", task=FACTS["parts"][0]["task"])
+    sheets, report = factsheet.gather(SimpleNamespace(parts=[part]), "es", fetch=wikidata([]))
+    assert sheets[1].lines() == ["capital: Nairobi", "población: 56000000 (2024)"]
+    assert report["used"] == 1 and report["sources"][0]["url"].endswith("/Q114")
+
+
+def test_no_network_leaves_the_parts_without_facts():
+    from types import SimpleNamespace
+
+    from swarmbly_app.engine import factsheet
+
+    def broken(*_a):
+        raise OSError("offline")
+    part = SimpleNamespace(about="Kenia", task="capital de Kenia")
+    sheets, report = factsheet.gather(SimpleNamespace(parts=[part]), "es", fetch=broken)
+    assert sheets == {} and report["errors"] == ["OSError"]
+
+
+def test_a_fact_is_shown_first_travels_with_its_part_and_wins(pair, monkeypatch):
+    from swarmbly_app.engine import factsheet
+    member, here, _there, sent = pair
+    calls: list[dict] = []
+    monkeypatch.setattr(factsheet, "_http_get_json", wikidata(calls))
+    member.config.update({"evidence.enabled": True})
+    here.split, here.final = FACTS, "Nairobi, 56000000 habitantes (2024)."
+    conv, mid, card = ask(member, REQUEST)
+    assert card["lookups"] == ["Kenia"] and calls == []     # nothing before the yes
+    member.chat.answer_send(conv, mid, card["id"], True)
+    done = finished(member, conv, mid)
+    swarm = done["meta"]["swarm"]
+    assert calls[0]["search"] == "Kenia"
+    assert swarm["parts"][0]["source"]["facts"][1] == {
+        "label": "población", "value": "56000000", "date": "2024"}
+    assert swarm["parts"][1]["source"] is None
+    assert "Kenia — población: 56000000 (2024) [Wikidata]" in here.finals[0]
+    assert done["content"] == here.final
+    worked = here.parts + _there.parts
+    assert any("- población: 56000000 (2024)" in p for p in worked)
+    assert not any("kenia.txt" in p for p in worked)
+
+
+def test_a_no_also_covers_the_lookup(pair, monkeypatch):
+    from swarmbly_app.engine import factsheet
+    member, here, _there, sent = pair
+    calls: list[dict] = []
+    monkeypatch.setattr(factsheet, "_http_get_json", wikidata(calls))
+    member.config.update({"evidence.enabled": True})
+    here.split = FACTS
+    conv, mid, card = ask(member, REQUEST)
+    member.chat.answer_send(conv, mid, card["id"], False)
+    finished(member, conv, mid)
+    assert calls == [] and sent == []
+
+
+def test_figures_without_a_source_are_marked():
+    assert final("Lima tiene 10 millones y Nairobi 4,4 millones.")[1]["unsourced"] is True
+    model = Scripted(SPLIT, final="Lima tiene 10 millones.")
+    _text, report = understanding.final_answer(
+        "Capital de Perú", PARTS, ["Perú — población: 10 (2024)"], [], "es", model, "m", 500)
+    assert report["by"] == "local_model" and report["unsourced"] is False
+
+
+@pytest.mark.parametrize("text", ["Perú: 34,2 millones.", "Perú: 34 millones.", "秘鲁人口3416万。",
+                                  "Perú: 34.157.732 habitantes.", "Perú: 34 157 732 habitantes."])
+def test_a_fact_may_be_written_rounded(text):
+    model = Scripted(SPLIT, final=text)
+    _text, report = understanding.final_answer(
+        "Perú", PARTS, ["Perú — población: 34157732 (2025)"], [], "es", model, "m", 500)
+    assert report == {"by": "local_model", "why": "", "unsourced": False}
+
+
+def test_another_figure_is_not_a_rounding_and_the_facts_are_listed():
+    model = Scripted(SPLIT, final="Perú: 35 millones.")
+    text, report = understanding.final_answer(
+        "Perú", PARTS, ["Perú — población: 34157732 (2025)"], [], "es", model, "m", 500)
+    assert report["by"] == "joined" and text.endswith("- Perú — población: 34157732 (2025)")

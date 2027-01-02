@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.11.0b4 — Each part brings its facts (2 January 2027)
+
+The three requests of 0.11.0b1 were run again between the maintainer's two
+computers. All three were shared, but only the capitals gave a good answer. The
+transport comparison had invented figures and a recommendation that did not
+follow from them, and the three scripts came back wrapped in JSON and did not
+read each other's files.
+
+- **Facts for a part.** Your model names what each part asks about («Kenya»).
+  After your yes, the app looks that name up in Wikidata, keeps only what the
+  part asks for, with its year, and sends it with the part. In the final answer
+  a fact beats what a helper remembered. «How it was shared» links the source.
+  The names are matched in the language of the request, without word lists.
+- **Figures without a source are marked** under the answer: prices, times and
+  emissions are still what the models remember.
+- **Only programs hand over files.** A model gave file names to plain facts, and
+  correct answers were refused for not naming them. A comparison now receives
+  the text of the parts it compares, and each script of a series reads what the
+  one before wrote.
+- The final answer is written by the model that read the request, and no part is
+  asked for in JSON because its text mentions JSON.
+- If you rewrite a part about another thing, the old name is not looked up.
+
+Measured before building it: on capital and population of 8 countries that small
+models get wrong, two local models went from 5 to 10 right populations of 16
+with the facts in front; in the other 6 they repeated the figure of the source,
+which was older than the reference. Capitals, 15 to 16 of 16. In five languages
+tried against the real source, Arabic found nothing and Chinese missed the
+melting point (LIMITATIONS 58).
+
 ## 0.11.0b3 — Automatic says what it risks (31 December 2026)
 
 Automatic keeps sending the parts of a request to your circles without asking,

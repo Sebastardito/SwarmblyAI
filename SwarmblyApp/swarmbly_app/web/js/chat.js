@@ -1438,6 +1438,7 @@ const Chat = (() => {
       if (meta.conflicts?.length) article.appendChild(conflictBox(meta.conflicts));
       if (meta.coverage?.missing?.length) article.appendChild(coverageBox(meta.coverage.missing));
       if (meta.verification?.flagged?.length) article.appendChild(verificationBox(meta.verification));
+      if (meta.swarm?.final?.unsourced) article.appendChild(h("p.note", t("chat.partsUnsourced")));
       if (meta.swarm?.parts?.length) article.appendChild(partsBox(meta.swarm));
       if (meta.memory_proposals) article.appendChild(memoryCard(m));
       if (meta.code) article.appendChild(codeResult(m));
@@ -1622,6 +1623,10 @@ const Chat = (() => {
           h("p.muted", p.text ? t("chat.partsBy").replace("{who}", who(p)).replace("{model}", p.model || "?")
             : t("chat.partsMissing")),
           filesLine(sw, i),
+          p.source ? h("p.muted", `${t("chat.partSource")} `,
+            h("a", { href: p.source.url, target: "_blank", rel: "noopener noreferrer" },
+              `Wikidata · ${p.source.title}`), " — ",
+            p.source.facts.map((f) => `${f.label}: ${f.value}${f.date ? ` (${f.date})` : ""}`).join("; ")) : null,
           p.unlinked?.length ? h("p.warn", t("chat.partUnlinked").replace("{f}", p.unlinked.join(", "))) : null,
           body);
       })));

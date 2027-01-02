@@ -384,7 +384,8 @@ _TOKEN = re.compile(r"[^\W_]+", re.U)
 _OPERATORS = frozenset({"and", "or", "not"})      # PubMed's, never the user's
 # What a second request may repeat from an answer: names and identifiers, not
 # the text of an article, which has too many words to be a limit.
-_LEARNED_KEYS = frozenset({"title", "label", "id", "value", "text", "idlist"})
+_LEARNED_KEYS = frozenset({"title", "label", "id", "value", "text", "idlist",
+                           "property", "unit"})
 
 
 def _words(text: str) -> set[str]:
