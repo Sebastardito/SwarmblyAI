@@ -31,7 +31,7 @@ from ..inference.base import StreamBackend
 from ..p2p.messages import new_session_id
 from ..p2p.node import NodeManager
 from . import admission as admission_mod
-from . import composer, understanding
+from . import composer, factsheet, understanding
 from .consent import (DECLINED, NOT_ASKED, AskToSend, SendDeclined, SendGrant,
                       preview as consent_preview)
 from .directory import Directory
@@ -713,6 +713,10 @@ class Orchestrator:
             gammas[task.task_id] = gamma_for(contract, objective, task.instruction,
                                              self._clamp(budgets[task.task_id], workers),
                                              lang)
+            if proposal is not None:
+                # «… en un archivo JSON» in a part made every answer come back
+                # wrapped in JSON: the part itself says what format it wants.
+                gammas[task.task_id]["format"] = "markdown"
         timeout_s = float(swarm_cfg.get("timeout_ms", 60000)) / 1000.0
         temperature = float(cfg["model"].get("temperature", 0.2))
 
@@ -740,7 +744,10 @@ class Orchestrator:
         # afterwards are the only thing added to them.
         send_consent = self._consent_to_send(
             directory, packets(), plans, cfg, ask_to_send,
-            lookup=self._lookup_plan(plan, path, lane, cfg), cancel=cancel,
+            lookup=(self._lookup_plan(plan, path, lane, cfg) if proposal is None else
+                    {"names": (factsheet.wanted(proposal) if lane == "PUBLIC" and
+                               (cfg.get("evidence") or {}).get("enabled") else []),
+                     "topic": ""}), cancel=cancel,
             proposal=proposal,
             # a team's own instructions were not in what the model read
             read="" if team is not None else str(
@@ -750,7 +757,18 @@ class Orchestrator:
             # After the question on purpose: only the other computers are in it.
             self._join_own_model(directory)
             workers = directory.available_workers()
-        if send_consent["lookups"]:
+        sheets: dict[int, Any] = {}
+        if proposal is not None:
+            evidence_report = {"skipped": "no part names a public subject"}
+            if factsheet.wanted(proposal) and (cfg.get("evidence") or {}).get("enabled"):
+                if send_consent["lookups"]:
+                    sheets, evidence_report = factsheet.gather(
+                        proposal, understanding.language_code(proposal.language, lang))
+                    evidence_blocks = {f"t{n - 1}": factsheet.block(s)
+                                       for n, s in sheets.items()}
+                else:
+                    evidence_report = {"skipped": "not approved by the person"}
+        elif send_consent["lookups"]:
             evidence_blocks, evidence_report = self._evidence(plan, path, lang, lane, cfg)
         else:
             evidence_blocks, evidence_report = {}, {"skipped": "not approved by the person"}
@@ -1172,8 +1190,11 @@ class Orchestrator:
             texts, final_meta = understanding.final_answer(
                 text, [(p.task, resolved[f"t{i}"]["text"])
                        for i, p in enumerate(proposal.parts) if f"t{i}" in resolved],
+                [line for s in sheets.values() for line in
+                 (f"{s.title} — {x} [Wikidata]" for x in s.lines())],
                 [proposal.parts[_order(s["step"])].task for s in missing_steps],
-                proposal.language, self.local_stream, self.local_model,
+                proposal.language, self.local_stream,
+                self._reader_model(str(swarm_cfg.get("understand_model") or "")),
                 MAX_BUDGET_TOKENS,
                 cancel) if resolved else ("", {"by": "none", "why": "no part came back"})
             if cancel is not None and cancel.is_set():
@@ -1243,7 +1264,7 @@ class Orchestrator:
             "partial_note": partial_note,
             "team": team_meta,
             **({"shared": proposal.shared, "final": final_meta,
-                "parts": self._parts_report(proposal, resolved, steps_meta, directory)}
+                "parts": self._parts_report(proposal, resolved, steps_meta, directory, sheets)}
                if proposal is not None else {}),
             **({"request_sent_to_circle": circle_request_sends}
                if circle_request_sends else {}),
@@ -1327,7 +1348,8 @@ class Orchestrator:
             directory.add_local(pool)
 
     @staticmethod
-    def _parts_report(proposal, resolved, steps_meta, directory) -> list[dict[str, Any]]:
+    def _parts_report(proposal, resolved, steps_meta, directory,
+                      sheets) -> list[dict[str, Any]]:
         """Each part, who worked on it and what came back."""
         state = {s["step"]: s for s in steps_meta}
         local_id = directory.local.peer.node_id[:12] if directory.local is not None else ""
@@ -1341,6 +1363,7 @@ class Orchestrator:
             out.append({"part": number, "task": part.task, "needs": list(part.needs),
                         "reads": list(understanding.core.receives(proposal, number)),
                         "gives": part.gives,
+                        "source": sheets[number].to_dict() if number in sheets else None,
                         "unlinked": (list(understanding.core.missing_files(
                             proposal, number, text)) if text else []),
                         "status": step.get("status", ""), "reason": step.get("reason", ""),

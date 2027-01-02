@@ -4384,7 +4384,8 @@ class ChatService:
                     raise ValueError("these parts cannot be corrected")
                 before = core.Understanding(
                     proposal["decision"], tuple(core.Part(p["task"], tuple(p["needs"]),
-                                                            p.get("gives", ""))
+                                                            p.get("gives", ""),
+                                                            p.get("about", ""))
                                                 for p in proposal["parts"]),
                     proposal["shared"], proposal["language"],
                     bool(proposal.get("own_sources")))

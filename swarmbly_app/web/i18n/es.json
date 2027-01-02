@@ -501,6 +501,8 @@
   "partsFinalModel": "El modelo de este equipo escribió la respuesta a partir de estos resultados.",
   "partsFinalJoined": "Los resultados se muestran como llegaron.",
   "partsMissing": "sin respuesta",
+  "partSource": "Fuente:",
+  "partsUnsourced": "Hay cifras sin fuente: son lo que recuerdan los modelos. Compruébalas antes de usarlas.",
   "partReads": "Lee {f}",
   "partGives": "Escribe {f}",
   "partUnlinked": "Este resultado no menciona {f}: comprueba que encaje con los demás.",

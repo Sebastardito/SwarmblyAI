@@ -501,6 +501,8 @@
   "partsFinalModel": "This computer's model wrote the answer from these results.",
   "partsFinalJoined": "The results are shown as they came back.",
   "partsMissing": "not answered",
+  "partSource": "Source:",
+  "partsUnsourced": "Some figures come from no source: they are what the models remember. Check them before you use them.",
   "partReads": "Reads {f}",
   "partGives": "Writes {f}",
   "partUnlinked": "This result does not mention {f}: check that it fits the others.",

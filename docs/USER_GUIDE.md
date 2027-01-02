@@ -2,7 +2,7 @@
 
 How to use Swarmbly App once it is running. Installing it is in [INSTALL.md](INSTALL.md), or, for the whole distribution, in the [Swarmbly AI installer](https://github.com/Sebastardito/SwarmblyAI/blob/main/docs/INSTALL.md).
 
-> **Updated for 0.11.0b3** (December 2026) · **[English](#english)** · **[Español](#español)** · What is partial or unmeasured: [Known limitations](LIMITATIONS.md).
+> **Updated for 0.11.0b4** (January 2027) · **[English](#english)** · **[Español](#español)** · What is partial or unmeasured: [Known limitations](LIMITATIONS.md).
 
 ---
 
@@ -44,7 +44,11 @@ Two conditions must hold before anything is shared: a swarm mode **and** a priva
 | Something better answered in one go (a poem, a proof, one fact) | Answered here |
 | Two or more parts (several items, things to compare, sections, programs that fit together) | It writes the parts |
 
-The other computers receive **only the parts**, never your request. In Manual the card shows them and **you can correct the text of a part or remove it** before sending. If the parts must fit together, a line says what they all agree on, and each one shows the file it reads and the file it writes. Your computer works on parts too, and its model writes the final answer; results that hold code are shown as they came. *How it was shared*, under the answer, shows who answered each part. A good first test:
+The other computers receive **only the parts**, never your request. In Manual the card shows them and **you can correct the text of a part or remove it** before sending. If the parts must fit together, a line says what they all agree on, and each one shows the file it reads and the file it writes. Your computer works on parts too, and its model writes the final answer; results that hold code are shown as they came. *How it was shared*, under the answer, shows who answered each part.
+
+When a part asks about one public thing, such as a country, the card also shows its name: your yes lets the app look it up in Wikidata, and the facts found go with the part, with their year. The panel links them. When a figure of the answer comes from no source, a line says so: check it before you use it.
+
+A good first test:
 
 > Create three Python scripts that work together: the first fills the missing data of a CSV with NA, the second sorts by the first two columns and the third exports to TSV and XLSX.
 
@@ -301,7 +305,11 @@ Para compartir algo hacen falta dos condiciones: un modo de enjambre **y** un ni
 | Algo que sale mejor de una vez (un poema, una demostración, un dato) | Se responde aquí |
 | Dos o más partes (varios ítems, cosas que comparar, secciones, programas que encajan) | Escribe las partes |
 
-Las otras computadoras reciben **solo las partes**, nunca tu petición. En Manual la tarjeta las muestra y **puedes corregir el texto de una parte o quitarla** antes de enviar. Si las partes deben encajar, una línea dice lo que todas acuerdan, y cada una muestra el archivo que lee y el que escribe. Tu computadora también trabaja en las partes, y su modelo escribe la respuesta final; los resultados con código se muestran como llegaron. *Cómo se repartió*, bajo la respuesta, enseña quién respondió cada parte. Una buena primera prueba:
+Las otras computadoras reciben **solo las partes**, nunca tu petición. En Manual la tarjeta las muestra y **puedes corregir el texto de una parte o quitarla** antes de enviar. Si las partes deben encajar, una línea dice lo que todas acuerdan, y cada una muestra el archivo que lee y el que escribe. Tu computadora también trabaja en las partes, y su modelo escribe la respuesta final; los resultados con código se muestran como llegaron. *Cómo se repartió*, bajo la respuesta, enseña quién respondió cada parte.
+
+Cuando una parte pregunta por una cosa pública, como un país, la tarjeta muestra también su nombre: tu sí permite buscarlo en Wikidata, y los datos encontrados van con la parte, con su año. El panel los enlaza. Cuando una cifra de la respuesta no viene de ninguna fuente, una línea lo dice: compruébala antes de usarla.
+
+Una buena primera prueba:
 
 > Crea tres scripts de Python que trabajen juntos: el primero rellena con NA los datos que faltan en un CSV, el segundo ordena por las dos primeras columnas y el tercero exporta a TSV y XLSX.
 
