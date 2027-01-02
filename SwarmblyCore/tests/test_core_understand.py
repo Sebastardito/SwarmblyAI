@@ -131,7 +131,7 @@ def test_a_correction_cannot_paste_the_whole_request():
 
 
 def linked():
-    return u.read_answer(answer(parts=[
+    return u.read_answer(answer(programs=True, parts=[
         {"task": "Limpia la tabla.", "gives": "datos/limpio.csv", "needs": []},
         {"task": "Ordena la tabla.", "gives": "orden.csv", "needs": [1]},
         {"task": "Explica el resultado.", "gives": "", "needs": [2]},
@@ -156,3 +156,34 @@ def test_removing_a_part_removes_its_file_from_the_others():
                               {"part": 3, "task": "Explica."}])
     assert u.instruction(got, 1) == "Ordena la tabla.\nOUTPUT → orden.csv"
     assert u.receives(got, 2) == ("orden.csv",)
+
+
+def test_a_file_joins_programs_and_nothing_else():
+    """The 9B gave «peru.txt» to «the capital of Peru», and a comparison that
+    the recommendation then never saw (first run of 0.11.0b3)."""
+    parts = [{"task": "Di la capital de Perú.", "about": "Perú", "gives": "peru.txt", "needs": []},
+             {"task": "Di la capital de Chile.", "about": "Chile", "gives": "chile.txt", "needs": []},
+             {"task": "Compara las dos.", "gives": "", "needs": [1, 2]}]
+    got = u.read_answer(answer(programs=False, parts=parts), REQUEST)
+    assert [p.gives for p in got.parts] == ["", "", ""]
+    assert [p.about for p in got.parts] == ["Perú", "Chile", ""]
+    assert u.to_plan(REQUEST, got).by_id("t2").depends_on == ("t0", "t1")
+
+
+def test_a_program_nobody_reads_is_asked_about_once():
+    parts = [{"task": "Limpia la tabla.", "gives": "a.csv", "needs": []},
+             {"task": "Ordena la tabla.", "gives": "b.csv", "needs": [1]},
+             {"task": "Exporta la tabla.", "gives": "c.csv", "needs": [1]}]
+    loose = answer(programs=True, parts=parts)
+    model = Model(loose, loose)
+    got = u.understand(REQUEST, model)
+    assert 'no part reads "b.csv"' in model.talks[1][-1]["content"]
+    assert got.decision == u.SPLIT and [p.gives for p in got.parts] == ["a.csv", "", ""]
+
+
+def test_a_part_rewritten_about_another_thing_loses_its_subject():
+    proposal = u.Understanding(u.SPLIT, parts=(u.Part("Capital de Kenia.", about="Kenia"),
+                                               u.Part("Capital de Perú.", about="Perú")))
+    new = u.edited(proposal, [{"part": 1, "task": "Capital de Uganda."},
+                              {"part": 2, "task": "Solo la capital de Perú."}])
+    assert [p.about for p in new.parts] == ["", "Perú"]
